@@ -53,6 +53,12 @@ export default function Navbar() {
             Mock Tests
           </button>
           <button
+            className={`nav-link ${pathname.startsWith('/drills') ? 'active' : ''}`}
+            onClick={() => navigate('/drills')}
+          >
+            Daily Drills
+          </button>
+          <button
             className={`nav-link ${pathname.startsWith('/community') ? 'active' : ''}`}
             onClick={() => navigate('/community')}
           >

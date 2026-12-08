@@ -543,10 +543,6 @@ export type DecimalFieldUpdateOperationsInput = {
   divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
-export type EnumExamFieldUpdateOperationsInput = {
-  set?: $Enums.Exam
-}
-
 export type EnumContestStatusFieldUpdateOperationsInput = {
   set?: $Enums.ContestStatus
 }

@@ -1,0 +1,789 @@
+import { useCallback, useEffect, useState } from 'react'
+import api from '../lib/api'
+import Navbar from '../components/Navbar'
+import { useExams } from '../lib/exams'
+import type { Exam, Section } from '../lib/types'
+
+/**
+ * The daily drill engine's controls.
+ *
+ * Three things an admin needs and cannot get anywhere else:
+ *
+ *   Settings    every number the selection engine weighs, as a form. None of
+ *               them is knowable in advance, so none of them is a constant in
+ *               the code.
+ *   Coverage    which concepts have too few questions to drill. A topic with
+ *               two eligible questions serves the same two for weeks, and
+ *               this is where that is noticed before candidates notice it.
+ *   Engagement  whether the feature is being used at all.
+ *
+ * Questions themselves are managed on the Questions page, where they already
+ * are. There is deliberately no separate drill question bank — a drill draws
+ * from the same questions as the papers, and the only drill-specific thing
+ * about a question is one switch on its form.
+ */
+
+type Tab = 'settings' | 'coverage' | 'metrics'
+
+interface Distribution {
+  WEAKNESS: number
+  REVISION: number
+  EXPLORATION: number
+  PROGRESSION: number
+}
+
+interface Weights {
+  weakness: number
+  revision: number
+  recentFailure: number
+  learningProgress: number
+  exploration: number
+  recentExposure: number
+}
+
+interface MasteryParams {
+  gain: Record<'EASY' | 'MEDIUM' | 'HARD', number>
+  loss: Record<'EASY' | 'MEDIUM' | 'HARD', number>
+  skipPenalty: number
+  maxDeltaPerAttempt: number
+  ceilingBase: number
+  ceilingPerAttempt: number
+  slowFactor: number
+  fastFactor: number
+  baselineSeconds: number
+  promoteAfter: number
+  demoteAfter: number
+}
+
+interface DrillConfig {
+  enabled: boolean
+  questionCount: number
+  distribution: Distribution
+  weights: Weights
+  revisionIntervals: number[]
+  cooldownDays: number
+  wrongCooldownDays: number
+  conceptGranularity: 'TOPIC' | 'SUBTOPIC'
+  subjects: Section[]
+  weakThreshold: number
+  strongThreshold: number
+  rampDrills: number
+  diagnosticConcepts: number
+  exposureWindow: number
+  secondsPerQuestion: number
+  mastery: MasteryParams
+}
+
+interface ConfigResponse {
+  exams: {
+    exam: Exam
+    label: string
+    sections: { key: Section; label: string; short: string }[]
+    config: DrillConfig
+    customisedAt: string | null
+  }[]
+  defaults: DrillConfig
+}
+
+interface Coverage {
+  exam: Exam
+  conceptGranularity: string
+  eligible: number
+  totalInBank: number
+  excludedCounts: { unreleased: number; adminDisabled: number; nonMcq: number }
+  bySubject: { subject: Section; enabled: boolean; concepts: number; questions: number; critical: number }[]
+  concepts: {
+    conceptId: string
+    label: string
+    subject: Section
+    topic: string | null
+    total: number
+    difficulties: Record<'EASY' | 'MEDIUM' | 'HARD', number>
+    bandsCovered: number
+    health: 'GOOD' | 'THIN' | 'CRITICAL'
+  }[]
+}
+
+interface Metrics {
+  windowDays: number
+  since: string
+  generated: number
+  completed: number
+  started: number
+  untouched: number
+  expired: number
+  completionRate: number | null
+  activeLearners: number
+  enrolledLearners: number
+  averageStreak: number
+  longestStreak: number
+  lifetimeDrillsCompleted: number
+  lifetimeQuestions: number
+  lifetimeAccuracy: number | null
+  conceptRows: number
+  averageMastery: number
+  perDay: { date: string; generated: number; completed: number }[]
+}
+
+const HEALTH_LABEL: Record<string, string> = {
+  GOOD: 'Healthy',
+  THIN: 'Thin',
+  CRITICAL: 'Too few',
+}
+const HEALTH_COLOR: Record<string, string> = {
+  GOOD: '#16a34a',
+  THIN: '#d97706',
+  CRITICAL: '#dc2626',
+}
+
+export default function Drills() {
+  const { catalogue } = useExams()
+  const [tab, setTab] = useState<Tab>('settings')
+  const [exam, setExam] = useState<Exam>('SSC_CGL')
+
+  const [config, setConfig] = useState<ConfigResponse | null>(null)
+  const [draft, setDraft] = useState<DrillConfig | null>(null)
+  const [coverage, setCoverage] = useState<Coverage | null>(null)
+  const [metrics, setMetrics] = useState<Metrics | null>(null)
+
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  /**
+   * Fetches, and nothing else.
+   *
+   * Kept free of state writes so both the effect below and the save handler
+   * can call it and each decide for itself what to do with the result — the
+   * effect has a cancellation flag to respect, the handler does not.
+   */
+  const fetchConfig = useCallback(() => api.get<ConfigResponse>('/admin/drills/config').then(r => r.data), [])
+
+  const applyConfig = useCallback(
+    (data: ConfigResponse, which: Exam) => {
+      setConfig(data)
+      const mine = data.exams.find(e => e.exam === which)
+      setDraft(mine ? structuredClone(mine.config) : null)
+    },
+    [],
+  )
+
+  // `loading` starts true, and switching examination raises it from the
+  // handler rather than from here — a synchronous state write inside an
+  // effect costs a cascading render for no gain.
+  useEffect(() => {
+    let cancelled = false
+
+    void (async () => {
+      try {
+        const [cfg, cov, met] = await Promise.all([
+          fetchConfig(),
+          api.get<Coverage>('/admin/drills/coverage', { params: { exam } }).then(r => r.data),
+          api.get<Metrics>('/admin/drills/metrics', { params: { exam, days: 30 } }).then(r => r.data),
+        ])
+        if (cancelled) return
+        applyConfig(cfg, exam)
+        setCoverage(cov)
+        setMetrics(met)
+      } catch {
+        if (!cancelled) setError('Could not load the drill settings.')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [exam, fetchConfig, applyConfig])
+
+  const current = config?.exams.find(e => e.exam === exam) ?? null
+
+  function patch<K extends keyof DrillConfig>(key: K, value: DrillConfig[K]) {
+    setDraft(d => (d ? { ...d, [key]: value } : d))
+    setMessage('')
+  }
+
+  async function save() {
+    if (!draft) return
+    setSaving(true)
+    setMessage('')
+    setError('')
+    try {
+      // The whole draft is sent. The endpoint only writes the keys that are
+      // present, and every key the form can touch is present here.
+      await api.put(`/admin/drills/config/${exam}`, draft)
+      setMessage('Saved. The next drill generated for each candidate uses these settings.')
+      applyConfig(await fetchConfig(), exam)
+    } catch (e) {
+      const payload = (e as { response?: { data?: { error?: unknown } } }).response?.data?.error
+      setError(typeof payload === 'string' ? payload : 'Those settings were refused. Check the figures.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function reset() {
+    setSaving(true)
+    setMessage('')
+    setError('')
+    try {
+      await api.post(`/admin/drills/config/${exam}/reset`)
+      applyConfig(await fetchConfig(), exam)
+      setMessage('Back to the defaults.')
+    } catch {
+      setError('Could not reset the settings.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const sections = current?.sections ?? []
+  const slotTotal = draft
+    ? draft.distribution.WEAKNESS + draft.distribution.REVISION + draft.distribution.EXPLORATION + draft.distribution.PROGRESSION
+    : 0
+
+  return (
+    <>
+      <Navbar />
+      <div className="page page-wide">
+        <div className="page-header">
+          <div>
+            <h1 style={{ margin: 0 }}>Daily Drills</h1>
+            <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '6px 0 0' }}>
+              The adaptive practice engine. Drills draw from the same question bank as papers — a question
+              becomes drillable once a contest it is on has ended or a mock test holding it is published.
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 10, marginBottom: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+          <select
+            className="input"
+            style={{ width: 180 }}
+            value={exam}
+            onChange={e => {
+              setLoading(true)
+              setError('')
+              setMessage('')
+              setExam(e.target.value as Exam)
+            }}
+          >
+            {(catalogue?.exams ?? [{ key: 'SSC_CGL', label: 'SSC CGL' }, { key: 'CAT', label: 'CAT' }]).map(e => (
+              <option key={e.key} value={e.key}>
+                {e.label}
+              </option>
+            ))}
+          </select>
+          {([
+            ['settings', 'Settings'],
+            ['coverage', 'Coverage'],
+            ['metrics', 'Engagement'],
+          ] as [Tab, string][]).map(([key, label]) => (
+            <button
+              key={key}
+              className={`btn btn-sm ${tab === key ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+          {current && (
+            <span style={{ fontSize: 12.5, color: 'var(--text-muted)', marginLeft: 'auto' }}>
+              {current.customisedAt
+                ? `Customised ${new Date(current.customisedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                : 'Using the defaults'}
+            </span>
+          )}
+        </div>
+
+        {error && (
+          <div className="card" style={{ borderColor: 'var(--danger)', color: 'var(--danger)', marginBottom: 14 }}>
+            {error}
+          </div>
+        )}
+        {message && (
+          <div className="card" style={{ borderColor: 'var(--success)', color: 'var(--success)', marginBottom: 14 }}>
+            {message}
+          </div>
+        )}
+
+        {loading ? (
+          <p style={{ color: 'var(--text-muted)' }}>Loading…</p>
+        ) : tab === 'settings' ? (
+          !draft ? (
+            <p className="empty">No settings for this examination.</p>
+          ) : (
+            <>
+              <div className="card">
+                <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>The session</h2>
+                <p className="drill-help">
+                  How long a drill is, and how its questions are divided between reinforcing weaknesses,
+                  revising what is known, exploring new topics and pushing harder where the candidate is strong.
+                </p>
+
+                <label className="drill-switch">
+                  <input
+                    type="checkbox"
+                    checked={draft.enabled}
+                    onChange={e => patch('enabled', e.target.checked)}
+                  />
+                  <span>
+                    <b>Daily drills are on for {current?.label}</b>
+                    <i>Turned off, the dashboard card says so instead of offering a drill.</i>
+                  </span>
+                </label>
+
+                <div className="form-row" style={{ marginTop: 14 }}>
+                  <Field
+                    label="Questions per drill"
+                    hint="5 to 50."
+                    value={draft.questionCount}
+                    onChange={v => patch('questionCount', v)}
+                  />
+                  <Field
+                    label="Seconds per question (estimate)"
+                    hint="Only used for the “~12 min” on the dashboard card."
+                    value={draft.secondsPerQuestion}
+                    onChange={v => patch('secondsPerQuestion', v)}
+                  />
+                </div>
+
+                <h3 className="drill-sub">Slots per category</h3>
+                <p className="drill-help">
+                  Written as counts because that is how they read on the card. They are rescaled
+                  proportionally if they do not add up to the question count — currently they total{' '}
+                  <b>{slotTotal}</b> against {draft.questionCount} questions
+                  {slotTotal !== draft.questionCount && ', so they will be scaled'}.
+                </p>
+                <div className="section-limits-grid">
+                  {(Object.keys(draft.distribution) as (keyof Distribution)[]).map(key => (
+                    <div className="section-limit-item" key={key}>
+                      <span className="section-limit-label">{SLOT_LABEL[key]}</span>
+                      <input
+                        className="input"
+                        type="number"
+                        min={0}
+                        max={50}
+                        value={draft.distribution[key]}
+                        onChange={e =>
+                          patch('distribution', { ...draft.distribution, [key]: Number(e.target.value) })
+                        }
+                      />
+                      <span className="section-limit-unit">{SLOT_HINT[key]}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <h3 className="drill-sub">Sections drills may use</h3>
+                <p className="drill-help">
+                  Untick a section to keep it out of drills entirely. All of them is the normal setting.
+                </p>
+                <div className="mk-chips drill-chips">
+                  {sections.map(s => {
+                    const on = draft.subjects.includes(s.key)
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        className={`btn btn-sm ${on ? 'btn-primary' : 'btn-ghost'}`}
+                        onClick={() =>
+                          patch(
+                            'subjects',
+                            on ? draft.subjects.filter(x => x !== s.key) : [...draft.subjects, s.key],
+                          )
+                        }
+                      >
+                        {s.short}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div className="card">
+                <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>Selection weights</h2>
+                <p className="drill-help">
+                  Each concept gets a priority, and the weights decide what that priority is made of. Every
+                  term is normalised to 0–1 first, which is the only reason these numbers are comparable to one
+                  another. Raise <i>exploration</i> to spread drills wider; raise <i>recent exposure</i> to stop
+                  the same topic appearing every morning.
+                </p>
+                <div className="section-config-grid">
+                  {(Object.keys(draft.weights) as (keyof Weights)[]).map(key => (
+                    <div className="section-limit-item" key={key}>
+                      <span className="section-limit-label">{WEIGHT_LABEL[key]}</span>
+                      <input
+                        className="input"
+                        type="number"
+                        step={0.1}
+                        min={0}
+                        max={5}
+                        value={draft.weights[key]}
+                        onChange={e => patch('weights', { ...draft.weights, [key]: Number(e.target.value) })}
+                      />
+                      <span className="section-limit-unit">
+                        default {config?.defaults.weights[key]}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="card">
+                <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>Revision and repetition</h2>
+                <p className="drill-help">
+                  How long before a concept comes back, and how long before the same question may be asked
+                  again.
+                </p>
+                <div className="form-group">
+                  <label>Revision intervals (days)</label>
+                  <input
+                    className="input"
+                    value={draft.revisionIntervals.join(', ')}
+                    onChange={e =>
+                      patch(
+                        'revisionIntervals',
+                        e.target.value
+                          .split(',')
+                          .map(x => Number(x.trim()))
+                          .filter(x => Number.isFinite(x) && x > 0),
+                      )
+                    }
+                  />
+                  <span className="section-limit-unit">
+                    One per successful reinforcement; the last repeats for ever after. Default 1, 3, 7, 14, 30.
+                  </span>
+                </div>
+                <div className="form-row">
+                  <Field
+                    label="Question cooldown after a correct answer (days)"
+                    hint="Nothing left to learn from it soon."
+                    value={draft.cooldownDays}
+                    onChange={v => patch('cooldownDays', v)}
+                  />
+                  <Field
+                    label="Cooldown after a wrong answer or a skip (days)"
+                    hint="Much shorter on purpose — revisiting what you could not do is the point. Set it as long as the one above and a thin topic can only offer one question a day."
+                    value={draft.wrongCooldownDays}
+                    onChange={v => patch('wrongCooldownDays', v)}
+                  />
+                </div>
+                <div className="form-row">
+                  <Field
+                    label="Drills looked back over for exposure"
+                    hint="How far back “this topic keeps coming up” is measured."
+                    value={draft.exposureWindow}
+                    onChange={v => patch('exposureWindow', v)}
+                  />
+                  <div className="form-group">
+                    <label>Concept granularity</label>
+                    <select
+                      className="input"
+                      value={draft.conceptGranularity}
+                      onChange={e => patch('conceptGranularity', e.target.value as 'TOPIC' | 'SUBTOPIC')}
+                    >
+                      <option value="TOPIC">Topic</option>
+                      <option value="SUBTOPIC">Subtopic (where tagged)</option>
+                    </select>
+                    <span className="section-limit-unit">
+                      Subtopic is finer and better, but only once questions carry SUBTOPIC tags — until then it
+                      produces one concept per topic anyway.
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="card">
+                <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>Mastery</h2>
+                <p className="drill-help">
+                  Mastery is 0–100 per concept and deliberately slow: one attempt is capped in how far it can
+                  move the number, and the number cannot pass a ceiling that rises with the attempt count — so
+                  nobody reads as “Mastered” off one lucky guess. It is unrelated to contest rating.
+                </p>
+                <div className="form-row">
+                  <Field label="Weak below" hint="A concept at or under this counts as a weakness." value={draft.weakThreshold} onChange={v => patch('weakThreshold', v)} />
+                  <Field label="Strong at or above" hint="Worth revising and pushing harder." value={draft.strongThreshold} onChange={v => patch('strongThreshold', v)} />
+                </div>
+                <div className="form-row">
+                  <Field label="Drills before full personalisation" hint="Before this, drills blend towards a diagnostic." value={draft.rampDrills} onChange={v => patch('rampDrills', v)} />
+                  <Field label="Concepts before personalisation starts" hint="Below this, a drill is still a diagnostic." value={draft.diagnosticConcepts} onChange={v => patch('diagnosticConcepts', v)} />
+                </div>
+
+                <h3 className="drill-sub">Per attempt</h3>
+                <div className="section-config-grid">
+                  {(['EASY', 'MEDIUM', 'HARD'] as const).map(band => (
+                    <div className="section-limit-item" key={`gain-${band}`}>
+                      <span className="section-limit-label">Gain · {band.toLowerCase()}</span>
+                      <input
+                        className="input"
+                        type="number"
+                        step={0.5}
+                        min={0}
+                        value={draft.mastery.gain[band]}
+                        onChange={e =>
+                          patch('mastery', {
+                            ...draft.mastery,
+                            gain: { ...draft.mastery.gain, [band]: Number(e.target.value) },
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                  {(['EASY', 'MEDIUM', 'HARD'] as const).map(band => (
+                    <div className="section-limit-item" key={`loss-${band}`}>
+                      <span className="section-limit-label">Loss · {band.toLowerCase()}</span>
+                      <input
+                        className="input"
+                        type="number"
+                        step={0.5}
+                        min={0}
+                        value={draft.mastery.loss[band]}
+                        onChange={e =>
+                          patch('mastery', {
+                            ...draft.mastery,
+                            loss: { ...draft.mastery.loss, [band]: Number(e.target.value) },
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="drill-help" style={{ marginTop: 8 }}>
+                  Missing an easy question costs more than missing a hard one: it says more about a gap.
+                </p>
+
+                <div className="section-config-grid" style={{ marginTop: 12 }}>
+                  <Field label="Skip penalty" value={draft.mastery.skipPenalty} onChange={v => patch('mastery', { ...draft.mastery, skipPenalty: v })} compact />
+                  <Field label="Max move per attempt" value={draft.mastery.maxDeltaPerAttempt} onChange={v => patch('mastery', { ...draft.mastery, maxDeltaPerAttempt: v })} compact />
+                  <Field label="Ceiling base" value={draft.mastery.ceilingBase} onChange={v => patch('mastery', { ...draft.mastery, ceilingBase: v })} compact />
+                  <Field label="Ceiling per attempt" value={draft.mastery.ceilingPerAttempt} onChange={v => patch('mastery', { ...draft.mastery, ceilingPerAttempt: v })} compact />
+                  <Field label="Slow factor" step={0.1} value={draft.mastery.slowFactor} onChange={v => patch('mastery', { ...draft.mastery, slowFactor: v })} compact />
+                  <Field label="Fast factor" step={0.05} value={draft.mastery.fastFactor} onChange={v => patch('mastery', { ...draft.mastery, fastFactor: v })} compact />
+                  <Field label="Baseline seconds" value={draft.mastery.baselineSeconds} onChange={v => patch('mastery', { ...draft.mastery, baselineSeconds: v })} compact />
+                  <Field label="Promote after" value={draft.mastery.promoteAfter} onChange={v => patch('mastery', { ...draft.mastery, promoteAfter: v })} compact />
+                  <Field label="Demote after" value={draft.mastery.demoteAfter} onChange={v => patch('mastery', { ...draft.mastery, demoteAfter: v })} compact />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 10, marginTop: 16, flexWrap: 'wrap' }}>
+                <button className="btn btn-primary" disabled={saving} onClick={save}>
+                  {saving ? 'Saving…' : 'Save settings'}
+                </button>
+                <button className="btn btn-ghost" disabled={saving} onClick={reset}>
+                  Reset to defaults
+                </button>
+              </div>
+            </>
+          )
+        ) : tab === 'coverage' ? (
+          !coverage ? (
+            <p className="empty">No coverage data.</p>
+          ) : (
+            <>
+              <div className="card">
+                <h2 style={{ fontSize: 16, margin: '0 0 10px' }}>What drills can draw on</h2>
+                <div className="section-config-stats" style={{ gap: 28, flexWrap: 'wrap' }}>
+                  <Stat value={coverage.eligible} label="Eligible questions" />
+                  <Stat value={coverage.totalInBank} label="In the bank" />
+                  <Stat value={coverage.excludedCounts.unreleased} label="Not yet released" />
+                  <Stat value={coverage.excludedCounts.nonMcq} label="Not MCQ" />
+                  <Stat value={coverage.excludedCounts.adminDisabled} label="Switched off" />
+                  <Stat value={coverage.concepts.length} label="Concepts" />
+                </div>
+                <p className="drill-help" style={{ marginTop: 12 }}>
+                  “Not yet released” is almost always the whole of the gap. A drill hands over the answer key
+                  the moment a question is submitted, so a question only becomes drillable once a paper it was
+                  written for has finished — the same rule the practice problemset runs on. Publishing a mock
+                  test is the quickest way to release a batch.
+                </p>
+              </div>
+
+              <div className="card">
+                <h2 style={{ fontSize: 16, margin: '0 0 10px' }}>By section</h2>
+                <table className="drill-table">
+                  <thead>
+                    <tr>
+                      <th>Section</th>
+                      <th>In drills</th>
+                      <th>Concepts</th>
+                      <th>Questions</th>
+                      <th>Too thin</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {coverage.bySubject.map(s => (
+                      <tr key={s.subject}>
+                        <td>{s.subject}</td>
+                        <td>{s.enabled ? 'Yes' : 'No'}</td>
+                        <td>{s.concepts}</td>
+                        <td>{s.questions}</td>
+                        <td style={{ color: s.critical > 0 ? 'var(--danger)' : undefined }}>{s.critical}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="card">
+                <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>Concepts, thinnest first</h2>
+                <p className="drill-help">
+                  A drill asks a concept at the candidate's own level and withholds what they have seen
+                  recently, so a concept needs several questions <i>per difficulty</i> — not several in total.
+                  Anything marked “too few” will repeat itself within a fortnight.
+                </p>
+                <table className="drill-table">
+                  <thead>
+                    <tr>
+                      <th>Concept</th>
+                      <th>Section</th>
+                      <th>Easy</th>
+                      <th>Medium</th>
+                      <th>Hard</th>
+                      <th>Total</th>
+                      <th>Health</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {coverage.concepts.map(c => (
+                      <tr key={c.conceptId}>
+                        <td>{c.label}</td>
+                        <td>{c.subject}</td>
+                        <td>{c.difficulties.EASY}</td>
+                        <td>{c.difficulties.MEDIUM}</td>
+                        <td>{c.difficulties.HARD}</td>
+                        <td>
+                          <b>{c.total}</b>
+                        </td>
+                        <td style={{ color: HEALTH_COLOR[c.health], fontWeight: 600 }}>
+                          {HEALTH_LABEL[c.health]}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )
+        ) : !metrics ? (
+          <p className="empty">No engagement data.</p>
+        ) : (
+          <>
+            <div className="card">
+              <h2 style={{ fontSize: 16, margin: '0 0 10px' }}>Last {metrics.windowDays} days</h2>
+              <div className="section-config-stats" style={{ gap: 28, flexWrap: 'wrap' }}>
+                <Stat value={metrics.generated} label="Drills generated" />
+                <Stat value={metrics.completed} label="Completed" />
+                <Stat value={metrics.completionRate === null ? '—' : `${metrics.completionRate}%`} label="Completion rate" />
+                <Stat value={metrics.activeLearners} label="Active candidates" />
+                <Stat value={metrics.untouched} label="Never opened" />
+                <Stat value={metrics.expired} label="Left unfinished" />
+              </div>
+            </div>
+
+            <div className="card">
+              <h2 style={{ fontSize: 16, margin: '0 0 10px' }}>All time</h2>
+              <div className="section-config-stats" style={{ gap: 28, flexWrap: 'wrap' }}>
+                <Stat value={metrics.enrolledLearners} label="Candidates with a record" />
+                <Stat value={metrics.lifetimeDrillsCompleted} label="Drills completed" />
+                <Stat value={metrics.lifetimeQuestions} label="Questions answered" />
+                <Stat value={metrics.lifetimeAccuracy === null ? '—' : `${metrics.lifetimeAccuracy}%`} label="Accuracy" />
+                <Stat value={metrics.averageStreak} label="Average streak" />
+                <Stat value={metrics.longestStreak} label="Longest streak" />
+                <Stat value={metrics.conceptRows} label="Concept records" />
+                <Stat value={metrics.averageMastery} label="Average mastery" />
+              </div>
+            </div>
+
+            <div className="card">
+              <h2 style={{ fontSize: 16, margin: '0 0 10px' }}>Day by day</h2>
+              {metrics.perDay.length === 0 ? (
+                <p className="empty">Nothing in this window.</p>
+              ) : (
+                <table className="drill-table">
+                  <thead>
+                    <tr>
+                      <th>Day</th>
+                      <th>Generated</th>
+                      <th>Completed</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...metrics.perDay].reverse().map(d => (
+                      <tr key={d.date}>
+                        <td>{d.date}</td>
+                        <td>{d.generated}</td>
+                        <td>{d.completed}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
+const SLOT_LABEL: Record<keyof Distribution, string> = {
+  WEAKNESS: 'Weak concepts',
+  REVISION: 'Revision',
+  EXPLORATION: 'New concepts',
+  PROGRESSION: 'Step up',
+}
+const SLOT_HINT: Record<keyof Distribution, string> = {
+  WEAKNESS: 'Getting these wrong',
+  REVISION: 'Due to see again',
+  EXPLORATION: 'Not met yet',
+  PROGRESSION: 'Strong, asked harder',
+}
+const WEIGHT_LABEL: Record<keyof Weights, string> = {
+  weakness: 'Weakness',
+  revision: 'Revision urgency',
+  recentFailure: 'Recent failure',
+  learningProgress: 'Learning progress',
+  exploration: 'Exploration',
+  recentExposure: 'Recent exposure (subtracted)',
+}
+
+function Field({
+  label,
+  hint,
+  value,
+  onChange,
+  step,
+  compact,
+}: {
+  label: string
+  hint?: string
+  value: number
+  onChange: (v: number) => void
+  step?: number
+  compact?: boolean
+}) {
+  return (
+    <div className={compact ? 'section-limit-item' : 'form-group'}>
+      <label className={compact ? 'section-limit-label' : undefined}>{label}</label>
+      <input
+        className="input"
+        type="number"
+        step={step ?? 1}
+        value={value}
+        onChange={e => onChange(Number(e.target.value))}
+      />
+      {hint && <span className="section-limit-unit">{hint}</span>}
+    </div>
+  )
+}
+
+function Stat({ value, label }: { value: number | string; label: string }) {
+  return (
+    <div className="section-stat">
+      <span className="section-stat-val">{value}</span>
+      <span className="section-stat-label">{label}</span>
+    </div>
+  )
+}

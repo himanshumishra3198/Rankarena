@@ -870,3 +870,43 @@ tr:hover td { background: var(--surface-raised); }
   font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
   color: var(--primary); padding: 0 6px; white-space: nowrap;
 }
+
+/* ── Daily drills ──────────────────────────────────────────────────────────
+   The engine's controls. Mostly numbers in a form, so the work here is
+   explanatory: every parameter carries a line saying what moving it does,
+   because none of them is self-evident from its name.
+   ───────────────────────────────────────────────────────────────────────── */
+.drill-help {
+  font-size: 13px; line-height: 1.65; color: var(--text-muted); margin: 0 0 14px;
+  max-width: 78ch;
+}
+.drill-sub {
+  font-size: 13px; font-weight: 700; letter-spacing: .03em; color: var(--heading);
+  margin: 20px 0 6px;
+}
+.drill-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* A checkbox whose label needs two lines: the setting, and what it does. */
+.drill-switch {
+  display: flex; align-items: flex-start; gap: 11px; cursor: pointer;
+  padding: 13px 15px; border-radius: var(--radius);
+  background: var(--bg); border: 1px solid var(--border);
+}
+.drill-switch input { margin-top: 2px; flex-shrink: 0; }
+.drill-switch span { display: flex; flex-direction: column; gap: 3px; }
+.drill-switch b { font-size: 13.5px; font-weight: 600; color: var(--heading); }
+.drill-switch i {
+  font-style: normal; font-size: 12.5px; line-height: 1.6; color: var(--text-muted);
+}
+
+.drill-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.drill-table th {
+  text-align: left; padding: 0 12px 9px 0; font-size: 11px; font-weight: 600;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted);
+  border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.drill-table td {
+  padding: 9px 12px 9px 0; color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.drill-table tr:last-child td { border-bottom: none; }

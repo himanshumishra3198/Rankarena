@@ -1,0 +1,425 @@
+import type { Exam, Section, Difficulty, QuestionType } from './types'
+import type { Language } from './language'
+import type { AnswerKeyFields } from './answers'
+
+/**
+ * What the daily drill screens share.
+ *
+ * The API's shapes, as types, plus the handful of labels and format helpers
+ * the card, the room, the summary and the analytics page all need. The
+ * question itself deliberately reuses the platform's existing types —
+ * `AnswerKeyFields`, `QuestionType`, `Section` — so a drill question renders
+ * through the same `QuestionContent` and `AnswerInput` components a contest
+ * and a mock test do, and a new answer format lands in all four at once.
+ */
+
+export type DrillStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'EXPIRED'
+export type DrillResult = 'CORRECT' | 'INCORRECT' | 'SKIPPED'
+export type SelectionReason =
+  | 'WEAKNESS'
+  | 'REVISION'
+  | 'EXPLORATION'
+  | 'PROGRESSION'
+  | 'DIAGNOSTIC'
+  | 'FILLER'
+
+export interface MasteryLevel {
+  level: number
+  name: string
+}
+
+/** One concept today's drill is training, as the card lists it. */
+export interface DrillFocus {
+  conceptId: string
+  label: string
+  subject: Section
+  reason: SelectionReason
+  questions: number
+  masteryScore: number | null
+}
+
+/** The dashboard card's figures. */
+export interface DrillSummary {
+  id: string
+  exam: Exam
+  drillDate: string
+  status: DrillStatus
+  language: Language
+  totalQuestions: number
+  answeredCount: number
+  estimatedMinutes: number
+  startedAt: string | null
+  completedAt: string | null
+  diagnostic: boolean
+  focus: DrillFocus[]
+  /** The pool could not fill the configured question count. */
+  short: boolean
+  /** The pool was exhausted and recently-seen questions were reused. */
+  cooldownRelaxed: boolean
+  streak: number
+  longestStreak: number
+  totalDrillsCompleted: number
+}
+
+export interface DrillTodayResponse {
+  available: boolean
+  reason?: 'DISABLED' | 'NO_QUESTIONS'
+  exam: Exam
+  drillDate: string
+  drill: DrillSummary | null
+}
+
+/**
+ * A drill question as the room receives it.
+ *
+ * The answer-key fields are present only once the question has been answered
+ * — the server strips them, and the solution, from anything still to come. So
+ * they are optional here, and the client must never assume them: `answered`
+ * is the discriminator.
+ */
+export interface DrillQuestion extends AnswerKeyFields {
+  id: string
+  questionType: QuestionType
+  exam?: Exam
+  text: string
+  imageUrl?: string | null
+  optionA: string
+  optionB: string
+  optionC: string
+  optionD: string
+  subject: Section
+  topic: string | null
+  difficulty: Difficulty
+  structuredData?: { statements: string[]; conclusions: string[] } | null
+  passage?: {
+    id: string
+    title: string
+    content: string
+    type: 'TEXT' | 'TABLE'
+    tableData?: { headers: string[]; rows: string[][] } | null
+    translated?: boolean
+  } | null
+  /** Present once answered. */
+  solution?: string | null
+  /** Present before answering: whether an explanation is coming. */
+  hasSolution?: boolean
+  language?: Language
+  translated?: boolean
+  /** Only ever set on a type-in question, which drills do not use. */
+  inputKind?: 'NUMERIC' | 'TEXT' | null
+  /** Marks and negative marks do not exist in a drill — nothing is scored. */
+  marks?: number
+  negativeMarks?: number
+}
+
+export interface DrillAttempt {
+  answer: unknown
+  result: DrillResult
+  timeTakenSeconds: number
+  masteryDelta: number
+  answeredAt?: string
+}
+
+export interface DrillRoomQuestion {
+  position: number
+  questionId: string
+  selectionReason: SelectionReason
+  conceptId: string
+  conceptLabel: string
+  difficulty: Difficulty
+  availableLanguages: Language[]
+  answered: boolean
+  question: DrillQuestion
+  attempt?: DrillAttempt
+}
+
+export interface DrillRoomResponse extends DrillSummary {
+  language: Language
+  questions: DrillRoomQuestion[]
+}
+
+export interface MasteryMovement {
+  conceptId: string
+  label: string
+  subject: Section
+  before: number
+  after: number
+  delta: number
+  level: MasteryLevel
+  difficultyChange: 'UP' | 'DOWN' | 'SAME'
+  nextRevisionAt: string | null
+}
+
+export interface DrillCompletion {
+  currentStreak: number
+  longestStreak: number
+  totalDrillsCompleted: number
+  newAchievements: string[]
+}
+
+/** The response to one answer or skip. */
+export interface SubmitResponse {
+  duplicate: boolean
+  result: DrillResult
+  correct: boolean
+  reveal: { correctOption: string | null; correctOptions: string[] | null }
+  solution: string | null
+  mastery: MasteryMovement
+  answeredCount: number
+  totalQuestions: number
+  drillStatus: DrillStatus
+  completion: DrillCompletion | null
+  timeTakenSeconds: number
+}
+
+export interface DrillResultResponse {
+  id: string
+  exam: Exam
+  drillDate: string
+  status: DrillStatus
+  language: Language
+  totalQuestions: number
+  answered: number
+  correct: number
+  wrong: number
+  skipped: number
+  accuracy: number
+  totalSeconds: number
+  averageSeconds: number
+  diagnostic: boolean
+  streak: number
+  longestStreak: number
+  totalDrillsCompleted: number
+  masteryChanges: {
+    conceptId: string
+    label: string
+    subject: Section
+    delta: number
+    correct: number
+    total: number
+    masteryScore: number | null
+    level: MasteryLevel
+  }[]
+  needsPractice: {
+    conceptId: string
+    label: string
+    subject: Section
+    missed: number
+    nextRevisionAt: string | null
+  }[]
+  questions: {
+    position: number
+    questionId: string
+    conceptId: string
+    conceptLabel: string
+    selectionReason: SelectionReason
+    difficulty: Difficulty
+    availableLanguages: Language[]
+    question: DrillQuestion
+    attempt: DrillAttempt | null
+  }[]
+}
+
+export interface DrillHistoryRow {
+  id: string
+  drillDate: string
+  status: DrillStatus
+  totalQuestions: number
+  language: Language
+  answered: number
+  correct: number
+  wrong: number
+  skipped: number
+  accuracy: number | null
+  totalSeconds: number
+  diagnostic: boolean
+  focus: string[]
+  completedAt: string | null
+}
+
+export interface DrillStatsResponse {
+  exam: Exam
+  streak: number
+  longestStreak: number
+  totalDrillsCompleted: number
+  totalQuestionsAttempted: number
+  totalCorrect: number
+  totalSkipped: number
+  bestAccuracy: number
+  lastCompletedDate: string | null
+  conceptsTouched: number
+  conceptsMastered: number
+  conceptsDue: number
+  activity: Record<string, number>
+  accuracyOverTime: { date: string; accuracy: number; questions: number }[]
+  difficultyOverTime: { date: string; EASY: number; MEDIUM: number; HARD: number }[]
+  subjectMastery: {
+    subject: Section
+    concepts: number
+    averageMastery: number
+    attempts: number
+    accuracy: number | null
+  }[]
+  achievements: {
+    code: string
+    label: string
+    description: string
+    icon: string
+    unlockedAt: string | null
+  }[]
+  masteryLevels: { level: number; name: string; min: number; max: number }[]
+}
+
+export type ConceptState = 'NEEDS_WORK' | 'DUE' | 'MASTERED' | 'NEW' | 'LEARNING'
+
+export interface ConceptMastery {
+  conceptId: string
+  label: string
+  subject: Section
+  topic: string | null
+  masteryScore: number
+  level: MasteryLevel
+  currentDifficulty?: Difficulty
+  totalAttempts?: number
+  correctAttempts?: number
+  incorrectAttempts?: number
+  skippedAttempts?: number
+  consecutiveCorrect?: number
+  consecutiveIncorrect?: number
+  accuracy?: number | null
+  avgTimeSeconds?: number
+  lastAttemptedAt?: string | null
+  nextRevisionAt?: string | null
+  revisionStage?: number
+  state: ConceptState
+  questionsAvailable: number
+}
+
+export interface MasteryResponse {
+  exam: Exam
+  weakThreshold: number
+  strongThreshold: number
+  concepts: ConceptMastery[]
+  unexplored: ConceptMastery[]
+  masteryLevels: { level: number; name: string; min: number; max: number }[]
+}
+
+// ── Labels ─────────────────────────────────────────────────────────────────
+
+/**
+ * Why a question is in today's drill, in the candidate's own terms.
+ *
+ * The engine's category names are internal: "WEAKNESS" is accurate and reads
+ * like an accusation. These are what the screens show.
+ */
+export const REASON_LABEL: Record<SelectionReason, string> = {
+  WEAKNESS: 'Needs work',
+  REVISION: 'Revision',
+  EXPLORATION: 'Something new',
+  PROGRESSION: 'Step up',
+  DIAGNOSTIC: 'Finding your level',
+  FILLER: 'Extra practice',
+}
+
+export const REASON_HINT: Record<SelectionReason, string> = {
+  WEAKNESS: 'You have been getting these wrong, so here is another one.',
+  REVISION: 'You know this. Checking it is still there.',
+  EXPLORATION: 'A topic you have not met yet.',
+  PROGRESSION: 'You are strong here, so this one is harder.',
+  DIAGNOSTIC: 'Working out where to start you.',
+  FILLER: 'A little more practice.',
+}
+
+export const REASON_COLOR: Record<SelectionReason, string> = {
+  WEAKNESS: '#f87171',
+  REVISION: '#60a5fa',
+  EXPLORATION: '#a78bfa',
+  PROGRESSION: '#34d399',
+  DIAGNOSTIC: '#fbbf24',
+  FILLER: '#94a3b8',
+}
+
+export const CONCEPT_STATE_LABEL: Record<ConceptState, string> = {
+  NEEDS_WORK: 'Needs work',
+  DUE: 'Due for revision',
+  MASTERED: 'Mastered',
+  LEARNING: 'Learning',
+  NEW: 'Not started',
+}
+
+export const CONCEPT_STATE_COLOR: Record<ConceptState, string> = {
+  NEEDS_WORK: '#f87171',
+  DUE: '#fbbf24',
+  MASTERED: '#34d399',
+  LEARNING: '#60a5fa',
+  NEW: '#697891',
+}
+
+/** The five bands, for a meter's colour. */
+export function masteryColor(score: number): string {
+  if (score >= 81) return '#34d399'
+  if (score >= 61) return '#4ade80'
+  if (score >= 41) return '#fbbf24'
+  if (score >= 21) return '#fb923c'
+  return '#f87171'
+}
+
+/** "+5", "-3", "0" — a mastery movement, signed. */
+export function signed(n: number): string {
+  return n > 0 ? `+${n}` : String(n)
+}
+
+/** "10m 24s", the way the summary reads it. */
+export function duration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds))
+  if (s < 60) return `${s}s`
+  const m = Math.floor(s / 60)
+  const rest = s % 60
+  return rest ? `${m}m ${rest}s` : `${m}m`
+}
+
+/** "8 Dec", for a history row. */
+export function drillDateLabel(day: string): string {
+  const d = new Date(`${day}T00:00:00Z`)
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+}
+
+/** "Today", "Yesterday", or the date. */
+export function relativeDay(day: string, today: string): string {
+  if (day === today) return 'Today'
+  const yesterday = new Date(`${today}T00:00:00Z`)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
+  if (day === yesterday.toISOString().slice(0, 10)) return 'Yesterday'
+  return drillDateLabel(day)
+}
+
+/**
+ * Today, in the same timezone the server cuts the drill day in.
+ *
+ * The browser's own date is not good enough: a candidate in London at 8pm is
+ * already on tomorrow's drill in IST, and a card that disagreed with the
+ * server about which day it is would show "Today" against yesterday's drill.
+ */
+export function istToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now)
+}
+
+/** The verb on the card's button, and the route it leads to. */
+export function drillCta(summary: DrillSummary | null): { label: string; to: string } | null {
+  if (!summary) return null
+  if (summary.status === 'COMPLETED') return { label: 'Review Drill', to: `/drills/${summary.id}/result` }
+  if (summary.status === 'EXPIRED') {
+    // An expired drill with work in it is worth reading; an untouched one is
+    // not, and today's is what the candidate wants instead.
+    return summary.answeredCount > 0
+      ? { label: 'Review Drill', to: `/drills/${summary.id}/result` }
+      : { label: "Start Today's Drill", to: '/drills/today' }
+  }
+  if (summary.answeredCount > 0) return { label: 'Resume Drill', to: `/drills/${summary.id}` }
+  return { label: "Start Today's Drill", to: `/drills/${summary.id}` }
+}

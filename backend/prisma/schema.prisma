@@ -27,6 +27,14 @@ model User {
   contestEmails Boolean  @default(true) @map("contest_emails")
   role          Role     @default(STUDENT)
   rating        Int      @default(1500)
+  // Which examination this candidate is preparing for.
+  //
+  // The platform had no such field: a reader picked an exam per page, through
+  // ?exam= on the catalogues. Daily drills need a standing answer rather than
+  // a per-page one — a drill is generated for one exam before the candidate
+  // asks for anything — so the choice is stored here. SSC CGL is the default
+  // because every account that exists predates CAT.
+  preferredExam Exam     @default(SSC_CGL) @map("preferred_exam")
   createdAt     DateTime @default(now()) @map("created_at")
 
   participations  Participation[]
@@ -44,6 +52,9 @@ model User {
   notifications   Notification[]   @relation("NotificationRecipient")
   actedNotifications Notification[] @relation("NotificationActor")
   authTokens      AuthToken[]
+  drills          DailyDrill[]
+  conceptMastery  UserConceptMastery[]
+  drillStats      UserDrillStats[]
 
   @@map("users")
 }
@@ -308,6 +319,14 @@ model Question {
   structuredData Json?        @map("structured_data") // for SYLLOGISM: { statements: string[], conclusions: string[] }
   solution       String?      // rich-text detailed solution / explanation (HTML)
   fingerprint    String?      // normalized hash of text + options, for exact-duplicate detection
+  // Whether daily drills may draw this question.
+  //
+  // An exclusion only. It cannot make a question drillable that is not
+  // already released — a drill reveals the answer the moment it is submitted,
+  // so the archive rule in lib/questionSafety.ts still decides what is
+  // eligible, and this narrows that set further for a question an admin would
+  // rather keep to papers.
+  drillEnabled   Boolean      @default(true) @map("drill_enabled")
 
   translations      QuestionTranslation[]
 
@@ -317,10 +336,12 @@ model Question {
   reports           QuestionReport[]
   bookmarks         Bookmark[]
   tags              QuestionTag[]
+  drillQuestions    DailyDrillQuestion[]
 
   @@index([fingerprint])
   @@index([subject, topic])
   @@index([exam, subject])
+  @@index([exam, subject, difficulty, drillEnabled])
   @@map("questions")
 }
 
@@ -694,4 +715,286 @@ model PassageTranslation {
 
   @@unique([passageId, language])
   @@map("passage_translations")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Daily Drills — the personalised practice engine.
+//
+// A drill is not a paper. Contests and mock tests are the same questions for
+// everybody, marked against one key and ranked; a drill is one candidate's
+// own training session, assembled from what they got wrong, what they are due
+// to revise and what they have not met yet. Nothing here touches a rating, a
+// leaderboard or a contest standing, and that separation is deliberate: the
+// questions differ per person and per difficulty, so a number derived from
+// them would not be comparable between two candidates.
+//
+// Progress is kept per examination. Switching from SSC CGL to CAT must not
+// read, move or corrupt the other exam's mastery, so every row below that
+// holds learning state is keyed by (user, exam).
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * One candidate's drill for one day of one examination.
+ *
+ * `drillDate` is a YYYY-MM-DD string in Asia/Kolkata rather than a timestamp.
+ * The day is the identity here — "the drill for the 4th" — and a string makes
+ * the unique index below mean exactly that, with no timezone to get wrong at
+ * either end. It is also the same shape the daily challenge already uses.
+ *
+ * The unique index is what makes a drill official: one per candidate, per
+ * exam, per day, so a second generation request cannot hand out a fresh set
+ * of questions and no amount of reloading produces a different drill.
+ */
+model DailyDrill {
+  id        String      @id @default(uuid())
+  userId    String      @map("user_id")
+  exam      Exam
+  drillDate String      @map("drill_date")
+  status    DrillStatus @default(NOT_STARTED)
+  // The language the drill was generated in, and what its review defaults to.
+  // Mastery is language-independent — a Hindi reader and an English one
+  // answering the same question move the same concept — so this is only ever
+  // presentation.
+  language  Language    @default(EN)
+  totalQuestions Int    @map("total_questions")
+  // Which revision of the selection engine built this drill. Stamped so a
+  // past drill can still be explained after the algorithm changes.
+  algorithmVersion Int  @default(1) @map("algorithm_version")
+  /**
+   * How this drill was put together: the slot allocation it was built to, the
+   * weights in force, and the concepts it is training. Stored rather than
+   * recomputed because the engine's inputs — mastery, revision due dates —
+   * have all moved on by the time anybody reads the drill back.
+   */
+  plan      Json?
+  startedAt   DateTime? @map("started_at")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questions DailyDrillQuestion[]
+
+  @@unique([userId, exam, drillDate])
+  @@index([userId, exam, createdAt])
+  @@map("daily_drills")
+}
+
+enum DrillStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  // The day rolled over with questions still unanswered. Answers already
+  // given are kept and still readable; no further answer is accepted.
+  EXPIRED
+}
+
+/**
+ * One question's place in a drill, and a copy of the question as it was asked.
+ *
+ * `snapshot` is the copy. The platform has no question versioning, so an
+ * admin fixing a typo — or correcting an answer key — would otherwise rewrite
+ * what a candidate was shown and marked against weeks ago. The snapshot
+ * freezes the stem, the options, the key, the solution, the passage and the
+ * translations at the moment the drill was built, and every later read and
+ * re-mark goes through it. `questionId` survives for exposure and cooldown
+ * accounting, and goes null if the question is deleted outright rather than
+ * taking the drill's history with it.
+ */
+model DailyDrillQuestion {
+  id              String               @id @default(uuid())
+  drillId         String               @map("drill_id")
+  questionId      String?              @map("question_id")
+  position        Int
+  selectionReason DrillSelectionReason @map("selection_reason")
+  // The concept this question was chosen to train, as the engine identified
+  // it. Stored so mastery is credited to the same concept the drill aimed at,
+  // even if the question is retagged afterwards.
+  conceptId       String               @map("concept_id")
+  difficultyAtAssignment Difficulty    @map("difficulty_at_assignment")
+  snapshot        Json
+
+  drill    DailyDrill            @relation(fields: [drillId], references: [id], onDelete: Cascade)
+  question Question?             @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  attempt  DrillQuestionAttempt?
+
+  @@unique([drillId, position])
+  @@index([drillId])
+  @@index([questionId])
+  @@map("daily_drill_questions")
+}
+
+/** Why the engine put a question in front of this candidate today. */
+enum DrillSelectionReason {
+  // A concept they are getting wrong.
+  WEAKNESS
+  // A concept they have learned and are due to see again.
+  REVISION
+  // A concept they have not met yet.
+  EXPLORATION
+  // A concept they are strong in, asked harder.
+  PROGRESSION
+  // A spread across the syllabus, for somebody with no history to learn from.
+  DIAGNOSTIC
+  // A slot its own category could not fill, taken from the eligible pool.
+  FILLER
+}
+
+/**
+ * What the candidate answered, and how it was marked.
+ *
+ * One row per drill question, enforced by the unique key. That is the whole
+ * of the anti-replay story: an answer cannot be changed once given, a retried
+ * request finds the existing row and returns it unchanged, and mastery
+ * therefore moves exactly once per question however many times the submit is
+ * sent.
+ */
+model DrillQuestionAttempt {
+  id              String      @id @default(uuid())
+  drillQuestionId String      @unique @map("drill_question_id")
+  // A letter, or a list of letters for multiple-select — the same shape the
+  // contest and mock attempts store, so `evaluate()` marks all three alike.
+  // Null for a skip.
+  answer          Json?
+  result          DrillResult
+  timeTakenSeconds Int        @default(0) @map("time_taken_seconds")
+  // What this single answer did to the concept's mastery, as calculated at
+  // the time. Kept so the result page can show a real figure rather than a
+  // number invented for the summary.
+  masteryDelta    Int         @default(0) @map("mastery_delta")
+  answeredAt      DateTime    @default(now()) @map("answered_at")
+
+  drillQuestion DailyDrillQuestion @relation(fields: [drillQuestionId], references: [id], onDelete: Cascade)
+
+  @@map("drill_question_attempts")
+}
+
+/** A skip is tracked apart from a wrong answer: it is not the same mistake. */
+enum DrillResult {
+  CORRECT
+  INCORRECT
+  SKIPPED
+}
+
+/**
+ * How well one candidate knows one concept of one examination.
+ *
+ * A concept is the finest label the question bank actually carries — a
+ * syllabus topic today, a subtopic tag where one has been attached. See
+ * src/lib/drills/concepts.ts, which owns the identity in `conceptId` and is
+ * the only thing that mints one.
+ *
+ * `masteryScore` is 0–100 and is deliberately slow: a single attempt is
+ * capped in how far it can move the number, and the number cannot pass a
+ * ceiling that rises with the attempt count, so nobody is "Mastered" off one
+ * lucky guess. It has nothing to do with `user_ratings` and must not be
+ * mixed with it — one is learning, the other is competition.
+ */
+model UserConceptMastery {
+  id        String  @id @default(uuid())
+  userId    String  @map("user_id")
+  exam      Exam
+  conceptId String  @map("concept_id")
+  // Denormalised from the questions that minted the concept, so the mastery
+  // list can be grouped, filtered and labelled without joining the bank.
+  subject   Subject
+  topic     String?
+  label     String
+
+  masteryScore      Int        @default(0) @map("mastery_score")
+  currentDifficulty Difficulty @default(EASY) @map("current_difficulty")
+
+  totalAttempts      Int @default(0) @map("total_attempts")
+  correctAttempts    Int @default(0) @map("correct_attempts")
+  incorrectAttempts  Int @default(0) @map("incorrect_attempts")
+  skippedAttempts    Int @default(0) @map("skipped_attempts")
+  consecutiveCorrect Int @default(0) @map("consecutive_correct")
+  consecutiveIncorrect Int @default(0) @map("consecutive_incorrect")
+  // Running mean seconds per answered question, for the "right but slow"
+  // rule. Stored as the mean rather than a list: the rule only needs a
+  // baseline to compare one answer against.
+  avgTimeSeconds     Int @default(0) @map("avg_time_seconds")
+
+  lastAttemptedAt DateTime? @map("last_attempted_at")
+  lastCorrectAt   DateTime? @map("last_correct_at")
+  // When this concept should come back for revision. Null until it has been
+  // learned well enough to be worth revising.
+  nextRevisionAt  DateTime? @map("next_revision_at")
+  // How many successful reinforcements deep it is, which picks the interval.
+  revisionStage   Int       @default(0) @map("revision_stage")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, exam, conceptId])
+  @@index([userId, exam, nextRevisionAt])
+  @@index([userId, exam, masteryScore])
+  @@map("user_concept_mastery")
+}
+
+/**
+ * The counters behind the streak and the achievements.
+ *
+ * Derived data, kept rather than recomputed: a streak is a walk over every
+ * drill a candidate has ever finished, and the dashboard asks for it on every
+ * load. Updated inside the same transaction that completes a drill, and
+ * guarded by `lastCompletedDate` so finishing the same day twice — two tabs,
+ * a retried request — cannot advance it.
+ */
+model UserDrillStats {
+  userId String @map("user_id")
+  exam   Exam
+
+  currentStreak           Int @default(0) @map("current_streak")
+  longestStreak           Int @default(0) @map("longest_streak")
+  totalDrillsCompleted    Int @default(0) @map("total_drills_completed")
+  totalQuestionsAttempted Int @default(0) @map("total_questions_attempted")
+  totalCorrect            Int @default(0) @map("total_correct")
+  totalSkipped            Int @default(0) @map("total_skipped")
+  // Best single-drill accuracy, as a whole percentage.
+  bestAccuracy            Int @default(0) @map("best_accuracy")
+  // The IST day of the last completed drill, YYYY-MM-DD, matching
+  // `daily_drills.drill_date`.
+  lastCompletedDate String? @map("last_completed_date")
+  /** Unlocked milestones: { "<code>": "<ISO date>" }. */
+  achievements      Json    @default("{}")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, exam])
+  @@map("user_drill_stats")
+}
+
+/**
+ * The learning parameters, per examination, as data an admin can change.
+ *
+ * Every number the engine weighs is here rather than in the code, because
+ * none of them is knowable in advance: how many questions a drill should hold,
+ * how hard to push weak concepts, how long before a learned concept comes
+ * back. A row is created on demand from the defaults in
+ * src/lib/drills/config.ts, so an exam with no row behaves exactly like one
+ * with an untouched row.
+ */
+model DrillConfig {
+  exam Exam @id
+
+  questionCount Int @default(15) @map("question_count")
+  /** Slots per category: { "WEAKNESS": 6, "REVISION": 3, ... }. */
+  distribution  Json
+  /** Priority weights: { "weakness": 1, "revision": 1, ... }. */
+  weights       Json
+  /** Days between successive revisions of a concept, by stage. */
+  revisionIntervals Int[] @map("revision_intervals")
+  /** Days a question is withheld after a candidate has seen it in a drill. */
+  cooldownDays  Int @default(14) @map("cooldown_days")
+  /** TOPIC or SUBTOPIC — how finely a concept is cut. */
+  conceptGranularity String @default("TOPIC") @map("concept_granularity")
+  /** Sections drills may draw from. Empty means every section of the exam. */
+  subjects      Subject[]
+  enabled       Boolean @default(true)
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("drill_configs")
 }

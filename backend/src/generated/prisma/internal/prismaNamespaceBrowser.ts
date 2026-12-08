@@ -74,7 +74,13 @@ export const ModelName = {
   Tag: 'Tag',
   QuestionTag: 'QuestionTag',
   QuestionTranslation: 'QuestionTranslation',
-  PassageTranslation: 'PassageTranslation'
+  PassageTranslation: 'PassageTranslation',
+  DailyDrill: 'DailyDrill',
+  DailyDrillQuestion: 'DailyDrillQuestion',
+  DrillQuestionAttempt: 'DrillQuestionAttempt',
+  UserConceptMastery: 'UserConceptMastery',
+  UserDrillStats: 'UserDrillStats',
+  DrillConfig: 'DrillConfig'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -104,6 +110,7 @@ export const UserScalarFieldEnum = {
   contestEmails: 'contestEmails',
   role: 'role',
   rating: 'rating',
+  preferredExam: 'preferredExam',
   createdAt: 'createdAt'
 } as const
 
@@ -259,7 +266,8 @@ export const QuestionScalarFieldEnum = {
   passageId: 'passageId',
   structuredData: 'structuredData',
   solution: 'solution',
-  fingerprint: 'fingerprint'
+  fingerprint: 'fingerprint',
+  drillEnabled: 'drillEnabled'
 } as const
 
 export type QuestionScalarFieldEnum = (typeof QuestionScalarFieldEnum)[keyof typeof QuestionScalarFieldEnum]
@@ -433,6 +441,113 @@ export const PassageTranslationScalarFieldEnum = {
 export type PassageTranslationScalarFieldEnum = (typeof PassageTranslationScalarFieldEnum)[keyof typeof PassageTranslationScalarFieldEnum]
 
 
+export const DailyDrillScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  exam: 'exam',
+  drillDate: 'drillDate',
+  status: 'status',
+  language: 'language',
+  totalQuestions: 'totalQuestions',
+  algorithmVersion: 'algorithmVersion',
+  plan: 'plan',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type DailyDrillScalarFieldEnum = (typeof DailyDrillScalarFieldEnum)[keyof typeof DailyDrillScalarFieldEnum]
+
+
+export const DailyDrillQuestionScalarFieldEnum = {
+  id: 'id',
+  drillId: 'drillId',
+  questionId: 'questionId',
+  position: 'position',
+  selectionReason: 'selectionReason',
+  conceptId: 'conceptId',
+  difficultyAtAssignment: 'difficultyAtAssignment',
+  snapshot: 'snapshot'
+} as const
+
+export type DailyDrillQuestionScalarFieldEnum = (typeof DailyDrillQuestionScalarFieldEnum)[keyof typeof DailyDrillQuestionScalarFieldEnum]
+
+
+export const DrillQuestionAttemptScalarFieldEnum = {
+  id: 'id',
+  drillQuestionId: 'drillQuestionId',
+  answer: 'answer',
+  result: 'result',
+  timeTakenSeconds: 'timeTakenSeconds',
+  masteryDelta: 'masteryDelta',
+  answeredAt: 'answeredAt'
+} as const
+
+export type DrillQuestionAttemptScalarFieldEnum = (typeof DrillQuestionAttemptScalarFieldEnum)[keyof typeof DrillQuestionAttemptScalarFieldEnum]
+
+
+export const UserConceptMasteryScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  exam: 'exam',
+  conceptId: 'conceptId',
+  subject: 'subject',
+  topic: 'topic',
+  label: 'label',
+  masteryScore: 'masteryScore',
+  currentDifficulty: 'currentDifficulty',
+  totalAttempts: 'totalAttempts',
+  correctAttempts: 'correctAttempts',
+  incorrectAttempts: 'incorrectAttempts',
+  skippedAttempts: 'skippedAttempts',
+  consecutiveCorrect: 'consecutiveCorrect',
+  consecutiveIncorrect: 'consecutiveIncorrect',
+  avgTimeSeconds: 'avgTimeSeconds',
+  lastAttemptedAt: 'lastAttemptedAt',
+  lastCorrectAt: 'lastCorrectAt',
+  nextRevisionAt: 'nextRevisionAt',
+  revisionStage: 'revisionStage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserConceptMasteryScalarFieldEnum = (typeof UserConceptMasteryScalarFieldEnum)[keyof typeof UserConceptMasteryScalarFieldEnum]
+
+
+export const UserDrillStatsScalarFieldEnum = {
+  userId: 'userId',
+  exam: 'exam',
+  currentStreak: 'currentStreak',
+  longestStreak: 'longestStreak',
+  totalDrillsCompleted: 'totalDrillsCompleted',
+  totalQuestionsAttempted: 'totalQuestionsAttempted',
+  totalCorrect: 'totalCorrect',
+  totalSkipped: 'totalSkipped',
+  bestAccuracy: 'bestAccuracy',
+  lastCompletedDate: 'lastCompletedDate',
+  achievements: 'achievements',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserDrillStatsScalarFieldEnum = (typeof UserDrillStatsScalarFieldEnum)[keyof typeof UserDrillStatsScalarFieldEnum]
+
+
+export const DrillConfigScalarFieldEnum = {
+  exam: 'exam',
+  questionCount: 'questionCount',
+  distribution: 'distribution',
+  weights: 'weights',
+  revisionIntervals: 'revisionIntervals',
+  cooldownDays: 'cooldownDays',
+  conceptGranularity: 'conceptGranularity',
+  subjects: 'subjects',
+  enabled: 'enabled',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DrillConfigScalarFieldEnum = (typeof DrillConfigScalarFieldEnum)[keyof typeof DrillConfigScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -447,6 +562,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {

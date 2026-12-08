@@ -407,7 +407,13 @@ export const ModelName = {
   Tag: 'Tag',
   QuestionTag: 'QuestionTag',
   QuestionTranslation: 'QuestionTranslation',
-  PassageTranslation: 'PassageTranslation'
+  PassageTranslation: 'PassageTranslation',
+  DailyDrill: 'DailyDrill',
+  DailyDrillQuestion: 'DailyDrillQuestion',
+  DrillQuestionAttempt: 'DrillQuestionAttempt',
+  UserConceptMastery: 'UserConceptMastery',
+  UserDrillStats: 'UserDrillStats',
+  DrillConfig: 'DrillConfig'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -423,7 +429,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authToken" | "notification" | "article" | "articleComment" | "articleVote" | "commentVote" | "bookmark" | "follow" | "contest" | "passage" | "question" | "questionReport" | "mockTest" | "mockTestQuestion" | "mockAttempt" | "contestQuestion" | "participation" | "userRating" | "ratingHistory" | "tag" | "questionTag" | "questionTranslation" | "passageTranslation"
+    modelProps: "user" | "authToken" | "notification" | "article" | "articleComment" | "articleVote" | "commentVote" | "bookmark" | "follow" | "contest" | "passage" | "question" | "questionReport" | "mockTest" | "mockTestQuestion" | "mockAttempt" | "contestQuestion" | "participation" | "userRating" | "ratingHistory" | "tag" | "questionTag" | "questionTranslation" | "passageTranslation" | "dailyDrill" | "dailyDrillQuestion" | "drillQuestionAttempt" | "userConceptMastery" | "userDrillStats" | "drillConfig"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2203,6 +2209,450 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DailyDrill: {
+      payload: Prisma.$DailyDrillPayload<ExtArgs>
+      fields: Prisma.DailyDrillFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DailyDrillFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DailyDrillFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload>
+        }
+        findFirst: {
+          args: Prisma.DailyDrillFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DailyDrillFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload>
+        }
+        findMany: {
+          args: Prisma.DailyDrillFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload>[]
+        }
+        create: {
+          args: Prisma.DailyDrillCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload>
+        }
+        createMany: {
+          args: Prisma.DailyDrillCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DailyDrillCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload>[]
+        }
+        delete: {
+          args: Prisma.DailyDrillDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload>
+        }
+        update: {
+          args: Prisma.DailyDrillUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload>
+        }
+        deleteMany: {
+          args: Prisma.DailyDrillDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DailyDrillUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DailyDrillUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload>[]
+        }
+        upsert: {
+          args: Prisma.DailyDrillUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillPayload>
+        }
+        aggregate: {
+          args: Prisma.DailyDrillAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDailyDrill>
+        }
+        groupBy: {
+          args: Prisma.DailyDrillGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyDrillGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DailyDrillCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyDrillCountAggregateOutputType> | number
+        }
+      }
+    }
+    DailyDrillQuestion: {
+      payload: Prisma.$DailyDrillQuestionPayload<ExtArgs>
+      fields: Prisma.DailyDrillQuestionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DailyDrillQuestionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DailyDrillQuestionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload>
+        }
+        findFirst: {
+          args: Prisma.DailyDrillQuestionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DailyDrillQuestionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload>
+        }
+        findMany: {
+          args: Prisma.DailyDrillQuestionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload>[]
+        }
+        create: {
+          args: Prisma.DailyDrillQuestionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload>
+        }
+        createMany: {
+          args: Prisma.DailyDrillQuestionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DailyDrillQuestionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload>[]
+        }
+        delete: {
+          args: Prisma.DailyDrillQuestionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload>
+        }
+        update: {
+          args: Prisma.DailyDrillQuestionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload>
+        }
+        deleteMany: {
+          args: Prisma.DailyDrillQuestionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DailyDrillQuestionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DailyDrillQuestionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload>[]
+        }
+        upsert: {
+          args: Prisma.DailyDrillQuestionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyDrillQuestionPayload>
+        }
+        aggregate: {
+          args: Prisma.DailyDrillQuestionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDailyDrillQuestion>
+        }
+        groupBy: {
+          args: Prisma.DailyDrillQuestionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyDrillQuestionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DailyDrillQuestionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyDrillQuestionCountAggregateOutputType> | number
+        }
+      }
+    }
+    DrillQuestionAttempt: {
+      payload: Prisma.$DrillQuestionAttemptPayload<ExtArgs>
+      fields: Prisma.DrillQuestionAttemptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DrillQuestionAttemptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DrillQuestionAttemptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload>
+        }
+        findFirst: {
+          args: Prisma.DrillQuestionAttemptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DrillQuestionAttemptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload>
+        }
+        findMany: {
+          args: Prisma.DrillQuestionAttemptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload>[]
+        }
+        create: {
+          args: Prisma.DrillQuestionAttemptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload>
+        }
+        createMany: {
+          args: Prisma.DrillQuestionAttemptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DrillQuestionAttemptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload>[]
+        }
+        delete: {
+          args: Prisma.DrillQuestionAttemptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload>
+        }
+        update: {
+          args: Prisma.DrillQuestionAttemptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload>
+        }
+        deleteMany: {
+          args: Prisma.DrillQuestionAttemptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DrillQuestionAttemptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DrillQuestionAttemptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload>[]
+        }
+        upsert: {
+          args: Prisma.DrillQuestionAttemptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillQuestionAttemptPayload>
+        }
+        aggregate: {
+          args: Prisma.DrillQuestionAttemptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDrillQuestionAttempt>
+        }
+        groupBy: {
+          args: Prisma.DrillQuestionAttemptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DrillQuestionAttemptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DrillQuestionAttemptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DrillQuestionAttemptCountAggregateOutputType> | number
+        }
+      }
+    }
+    UserConceptMastery: {
+      payload: Prisma.$UserConceptMasteryPayload<ExtArgs>
+      fields: Prisma.UserConceptMasteryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserConceptMasteryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserConceptMasteryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload>
+        }
+        findFirst: {
+          args: Prisma.UserConceptMasteryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserConceptMasteryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload>
+        }
+        findMany: {
+          args: Prisma.UserConceptMasteryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload>[]
+        }
+        create: {
+          args: Prisma.UserConceptMasteryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload>
+        }
+        createMany: {
+          args: Prisma.UserConceptMasteryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UserConceptMasteryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload>[]
+        }
+        delete: {
+          args: Prisma.UserConceptMasteryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload>
+        }
+        update: {
+          args: Prisma.UserConceptMasteryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserConceptMasteryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserConceptMasteryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserConceptMasteryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload>[]
+        }
+        upsert: {
+          args: Prisma.UserConceptMasteryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserConceptMasteryPayload>
+        }
+        aggregate: {
+          args: Prisma.UserConceptMasteryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserConceptMastery>
+        }
+        groupBy: {
+          args: Prisma.UserConceptMasteryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserConceptMasteryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserConceptMasteryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserConceptMasteryCountAggregateOutputType> | number
+        }
+      }
+    }
+    UserDrillStats: {
+      payload: Prisma.$UserDrillStatsPayload<ExtArgs>
+      fields: Prisma.UserDrillStatsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserDrillStatsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserDrillStatsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload>
+        }
+        findFirst: {
+          args: Prisma.UserDrillStatsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserDrillStatsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload>
+        }
+        findMany: {
+          args: Prisma.UserDrillStatsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload>[]
+        }
+        create: {
+          args: Prisma.UserDrillStatsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload>
+        }
+        createMany: {
+          args: Prisma.UserDrillStatsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UserDrillStatsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload>[]
+        }
+        delete: {
+          args: Prisma.UserDrillStatsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload>
+        }
+        update: {
+          args: Prisma.UserDrillStatsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserDrillStatsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserDrillStatsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserDrillStatsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload>[]
+        }
+        upsert: {
+          args: Prisma.UserDrillStatsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserDrillStatsPayload>
+        }
+        aggregate: {
+          args: Prisma.UserDrillStatsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserDrillStats>
+        }
+        groupBy: {
+          args: Prisma.UserDrillStatsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserDrillStatsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserDrillStatsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserDrillStatsCountAggregateOutputType> | number
+        }
+      }
+    }
+    DrillConfig: {
+      payload: Prisma.$DrillConfigPayload<ExtArgs>
+      fields: Prisma.DrillConfigFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DrillConfigFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DrillConfigFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload>
+        }
+        findFirst: {
+          args: Prisma.DrillConfigFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DrillConfigFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload>
+        }
+        findMany: {
+          args: Prisma.DrillConfigFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload>[]
+        }
+        create: {
+          args: Prisma.DrillConfigCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload>
+        }
+        createMany: {
+          args: Prisma.DrillConfigCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DrillConfigCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload>[]
+        }
+        delete: {
+          args: Prisma.DrillConfigDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload>
+        }
+        update: {
+          args: Prisma.DrillConfigUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload>
+        }
+        deleteMany: {
+          args: Prisma.DrillConfigDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DrillConfigUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DrillConfigUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload>[]
+        }
+        upsert: {
+          args: Prisma.DrillConfigUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConfigPayload>
+        }
+        aggregate: {
+          args: Prisma.DrillConfigAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDrillConfig>
+        }
+        groupBy: {
+          args: Prisma.DrillConfigGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DrillConfigGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DrillConfigCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DrillConfigCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2253,6 +2703,7 @@ export const UserScalarFieldEnum = {
   contestEmails: 'contestEmails',
   role: 'role',
   rating: 'rating',
+  preferredExam: 'preferredExam',
   createdAt: 'createdAt'
 } as const
 
@@ -2408,7 +2859,8 @@ export const QuestionScalarFieldEnum = {
   passageId: 'passageId',
   structuredData: 'structuredData',
   solution: 'solution',
-  fingerprint: 'fingerprint'
+  fingerprint: 'fingerprint',
+  drillEnabled: 'drillEnabled'
 } as const
 
 export type QuestionScalarFieldEnum = (typeof QuestionScalarFieldEnum)[keyof typeof QuestionScalarFieldEnum]
@@ -2582,6 +3034,113 @@ export const PassageTranslationScalarFieldEnum = {
 export type PassageTranslationScalarFieldEnum = (typeof PassageTranslationScalarFieldEnum)[keyof typeof PassageTranslationScalarFieldEnum]
 
 
+export const DailyDrillScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  exam: 'exam',
+  drillDate: 'drillDate',
+  status: 'status',
+  language: 'language',
+  totalQuestions: 'totalQuestions',
+  algorithmVersion: 'algorithmVersion',
+  plan: 'plan',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type DailyDrillScalarFieldEnum = (typeof DailyDrillScalarFieldEnum)[keyof typeof DailyDrillScalarFieldEnum]
+
+
+export const DailyDrillQuestionScalarFieldEnum = {
+  id: 'id',
+  drillId: 'drillId',
+  questionId: 'questionId',
+  position: 'position',
+  selectionReason: 'selectionReason',
+  conceptId: 'conceptId',
+  difficultyAtAssignment: 'difficultyAtAssignment',
+  snapshot: 'snapshot'
+} as const
+
+export type DailyDrillQuestionScalarFieldEnum = (typeof DailyDrillQuestionScalarFieldEnum)[keyof typeof DailyDrillQuestionScalarFieldEnum]
+
+
+export const DrillQuestionAttemptScalarFieldEnum = {
+  id: 'id',
+  drillQuestionId: 'drillQuestionId',
+  answer: 'answer',
+  result: 'result',
+  timeTakenSeconds: 'timeTakenSeconds',
+  masteryDelta: 'masteryDelta',
+  answeredAt: 'answeredAt'
+} as const
+
+export type DrillQuestionAttemptScalarFieldEnum = (typeof DrillQuestionAttemptScalarFieldEnum)[keyof typeof DrillQuestionAttemptScalarFieldEnum]
+
+
+export const UserConceptMasteryScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  exam: 'exam',
+  conceptId: 'conceptId',
+  subject: 'subject',
+  topic: 'topic',
+  label: 'label',
+  masteryScore: 'masteryScore',
+  currentDifficulty: 'currentDifficulty',
+  totalAttempts: 'totalAttempts',
+  correctAttempts: 'correctAttempts',
+  incorrectAttempts: 'incorrectAttempts',
+  skippedAttempts: 'skippedAttempts',
+  consecutiveCorrect: 'consecutiveCorrect',
+  consecutiveIncorrect: 'consecutiveIncorrect',
+  avgTimeSeconds: 'avgTimeSeconds',
+  lastAttemptedAt: 'lastAttemptedAt',
+  lastCorrectAt: 'lastCorrectAt',
+  nextRevisionAt: 'nextRevisionAt',
+  revisionStage: 'revisionStage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserConceptMasteryScalarFieldEnum = (typeof UserConceptMasteryScalarFieldEnum)[keyof typeof UserConceptMasteryScalarFieldEnum]
+
+
+export const UserDrillStatsScalarFieldEnum = {
+  userId: 'userId',
+  exam: 'exam',
+  currentStreak: 'currentStreak',
+  longestStreak: 'longestStreak',
+  totalDrillsCompleted: 'totalDrillsCompleted',
+  totalQuestionsAttempted: 'totalQuestionsAttempted',
+  totalCorrect: 'totalCorrect',
+  totalSkipped: 'totalSkipped',
+  bestAccuracy: 'bestAccuracy',
+  lastCompletedDate: 'lastCompletedDate',
+  achievements: 'achievements',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserDrillStatsScalarFieldEnum = (typeof UserDrillStatsScalarFieldEnum)[keyof typeof UserDrillStatsScalarFieldEnum]
+
+
+export const DrillConfigScalarFieldEnum = {
+  exam: 'exam',
+  questionCount: 'questionCount',
+  distribution: 'distribution',
+  weights: 'weights',
+  revisionIntervals: 'revisionIntervals',
+  cooldownDays: 'cooldownDays',
+  conceptGranularity: 'conceptGranularity',
+  subjects: 'subjects',
+  enabled: 'enabled',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DrillConfigScalarFieldEnum = (typeof DrillConfigScalarFieldEnum)[keyof typeof DrillConfigScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2596,6 +3155,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -2675,6 +3241,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Exam'
+ */
+export type EnumExamFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Exam'>
+    
+
+
+/**
+ * Reference to a field of type 'Exam[]'
+ */
+export type ListEnumExamFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Exam[]'>
     
 
 
@@ -2759,20 +3339,6 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
-    
-
-
-/**
- * Reference to a field of type 'Exam'
- */
-export type EnumExamFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Exam'>
-    
-
-
-/**
- * Reference to a field of type 'Exam[]'
- */
-export type ListEnumExamFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Exam[]'>
     
 
 
@@ -2899,6 +3465,48 @@ export type EnumTagCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$Pris
  * Reference to a field of type 'TagCategory[]'
  */
 export type ListEnumTagCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TagCategory[]'>
+    
+
+
+/**
+ * Reference to a field of type 'DrillStatus'
+ */
+export type EnumDrillStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DrillStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'DrillStatus[]'
+ */
+export type ListEnumDrillStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DrillStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'DrillSelectionReason'
+ */
+export type EnumDrillSelectionReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DrillSelectionReason'>
+    
+
+
+/**
+ * Reference to a field of type 'DrillSelectionReason[]'
+ */
+export type ListEnumDrillSelectionReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DrillSelectionReason[]'>
+    
+
+
+/**
+ * Reference to a field of type 'DrillResult'
+ */
+export type EnumDrillResultFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DrillResult'>
+    
+
+
+/**
+ * Reference to a field of type 'DrillResult[]'
+ */
+export type ListEnumDrillResultFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DrillResult[]'>
     
 
 
@@ -3049,6 +3657,12 @@ export type GlobalOmitConfig = {
   questionTag?: Prisma.QuestionTagOmit
   questionTranslation?: Prisma.QuestionTranslationOmit
   passageTranslation?: Prisma.PassageTranslationOmit
+  dailyDrill?: Prisma.DailyDrillOmit
+  dailyDrillQuestion?: Prisma.DailyDrillQuestionOmit
+  drillQuestionAttempt?: Prisma.DrillQuestionAttemptOmit
+  userConceptMastery?: Prisma.UserConceptMasteryOmit
+  userDrillStats?: Prisma.UserDrillStatsOmit
+  drillConfig?: Prisma.DrillConfigOmit
 }
 
 /* Types for Logging */

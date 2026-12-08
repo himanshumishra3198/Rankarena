@@ -127,6 +127,11 @@ export interface Question {
   passage?: Passage | null
   structuredData?: { statements: string[]; conclusions: string[] } | null
   solution?: string | null
+  /**
+   * Whether daily drills may draw this question. An exclusion only: it cannot
+   * release a question that is not already on a finished paper.
+   */
+  drillEnabled?: boolean
   /** Every language this question exists in, English always included. */
   languages?: Language[]
   translations?: QuestionTranslation[]

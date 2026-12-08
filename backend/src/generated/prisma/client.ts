@@ -180,3 +180,87 @@ export type QuestionTranslation = Prisma.QuestionTranslationModel
  * 
  */
 export type PassageTranslation = Prisma.PassageTranslationModel
+/**
+ * Model DailyDrill
+ * *
+ *  * One candidate's drill for one day of one examination.
+ *  *
+ *  * `drillDate` is a YYYY-MM-DD string in Asia/Kolkata rather than a timestamp.
+ *  * The day is the identity here — "the drill for the 4th" — and a string makes
+ *  * the unique index below mean exactly that, with no timezone to get wrong at
+ *  * either end. It is also the same shape the daily challenge already uses.
+ *  *
+ *  * The unique index is what makes a drill official: one per candidate, per
+ *  * exam, per day, so a second generation request cannot hand out a fresh set
+ *  * of questions and no amount of reloading produces a different drill.
+ */
+export type DailyDrill = Prisma.DailyDrillModel
+/**
+ * Model DailyDrillQuestion
+ * *
+ *  * One question's place in a drill, and a copy of the question as it was asked.
+ *  *
+ *  * `snapshot` is the copy. The platform has no question versioning, so an
+ *  * admin fixing a typo — or correcting an answer key — would otherwise rewrite
+ *  * what a candidate was shown and marked against weeks ago. The snapshot
+ *  * freezes the stem, the options, the key, the solution, the passage and the
+ *  * translations at the moment the drill was built, and every later read and
+ *  * re-mark goes through it. `questionId` survives for exposure and cooldown
+ *  * accounting, and goes null if the question is deleted outright rather than
+ *  * taking the drill's history with it.
+ */
+export type DailyDrillQuestion = Prisma.DailyDrillQuestionModel
+/**
+ * Model DrillQuestionAttempt
+ * *
+ *  * What the candidate answered, and how it was marked.
+ *  *
+ *  * One row per drill question, enforced by the unique key. That is the whole
+ *  * of the anti-replay story: an answer cannot be changed once given, a retried
+ *  * request finds the existing row and returns it unchanged, and mastery
+ *  * therefore moves exactly once per question however many times the submit is
+ *  * sent.
+ */
+export type DrillQuestionAttempt = Prisma.DrillQuestionAttemptModel
+/**
+ * Model UserConceptMastery
+ * *
+ *  * How well one candidate knows one concept of one examination.
+ *  *
+ *  * A concept is the finest label the question bank actually carries — a
+ *  * syllabus topic today, a subtopic tag where one has been attached. See
+ *  * src/lib/drills/concepts.ts, which owns the identity in `conceptId` and is
+ *  * the only thing that mints one.
+ *  *
+ *  * `masteryScore` is 0–100 and is deliberately slow: a single attempt is
+ *  * capped in how far it can move the number, and the number cannot pass a
+ *  * ceiling that rises with the attempt count, so nobody is "Mastered" off one
+ *  * lucky guess. It has nothing to do with `user_ratings` and must not be
+ *  * mixed with it — one is learning, the other is competition.
+ */
+export type UserConceptMastery = Prisma.UserConceptMasteryModel
+/**
+ * Model UserDrillStats
+ * *
+ *  * The counters behind the streak and the achievements.
+ *  *
+ *  * Derived data, kept rather than recomputed: a streak is a walk over every
+ *  * drill a candidate has ever finished, and the dashboard asks for it on every
+ *  * load. Updated inside the same transaction that completes a drill, and
+ *  * guarded by `lastCompletedDate` so finishing the same day twice — two tabs,
+ *  * a retried request — cannot advance it.
+ */
+export type UserDrillStats = Prisma.UserDrillStatsModel
+/**
+ * Model DrillConfig
+ * *
+ *  * The learning parameters, per examination, as data an admin can change.
+ *  *
+ *  * Every number the engine weighs is here rather than in the code, because
+ *  * none of them is knowable in advance: how many questions a drill should hold,
+ *  * how hard to push weak concepts, how long before a learned concept comes
+ *  * back. A row is created on demand from the defaults in
+ *  * src/lib/drills/config.ts, so an exam with no row behaves exactly like one
+ *  * with an untouched row.
+ */
+export type DrillConfig = Prisma.DrillConfigModel

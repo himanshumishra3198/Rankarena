@@ -13,6 +13,7 @@ import authRoutes from "./routes/auth";
 import contestRoutes from "./routes/contests";
 import mockRoutes from "./routes/mocks";
 import adminRoutes from "./routes/admin";
+import adminDrillRoutes from "./routes/adminDrills";
 import uploadRoutes from "./routes/upload";
 import ratingRoutes from "./routes/rating";
 import profileRoutes from "./routes/profile";
@@ -20,6 +21,7 @@ import followRoutes from "./routes/follows";
 import reportRoutes from "./routes/reports";
 import bookmarkRoutes from "./routes/bookmarks";
 import practiceRoutes from "./routes/practice";
+import drillRoutes from "./routes/drills";
 import statsRoutes from "./routes/stats";
 import communityRoutes from "./routes/community";
 import notificationRoutes from "./routes/notifications";
@@ -92,6 +94,22 @@ const communityWriteLimiter = rateLimit({
   message: { error: "You're posting too fast, please slow down." },
 });
 
+// Daily drills are read far more often than they are written: the dashboard
+// card, the room, a question at a time. The cap is sized for a candidate
+// working through a fifteen-question session at speed — answer, read the
+// solution, next — with room for the page reloads and the second tab that
+// come with it, and is well under what a client could manage by hand.
+//
+// It is a load guard, not an integrity one: answering twice is already
+// impossible, because an attempt is one row per drill question.
+const drillLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Slow down a moment — too many drill requests." },
+});
+
 // Free practice is three queries a page — a count, a page of questions and a
 // bookmark lookup — and an account can page through the whole open bank. This
 // is a load guard, not an anti-scraping measure: the bank being readable is
@@ -113,6 +131,9 @@ app.use("/contests/:id/submit", submitLimiter);
 app.use("/contests", contestRoutes);
 app.use("/mocks", mockRoutes);
 app.use("/admin/upload", uploadRoutes);
+// Before the catch-all admin router, so /admin/drills/* reaches its own
+// handlers rather than falling through to a 404 inside admin.ts.
+app.use("/admin/drills", adminDrillRoutes);
 app.use("/admin", adminRoutes);
 app.use("/ratings", ratingRoutes);
 app.use("/profile", profileRoutes);
@@ -120,6 +141,7 @@ app.use("/follows", followRoutes);
 app.use("/reports", reportRoutes);
 app.use("/bookmarks", bookmarkRoutes);
 app.use("/practice", practiceLimiter, practiceRoutes);
+app.use("/drills", drillLimiter, drillRoutes);
 app.use("/stats", statsRoutes);
 app.use("/community", communityWriteLimiter, communityRoutes);
 app.use("/notifications", notificationRoutes);

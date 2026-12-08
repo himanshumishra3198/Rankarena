@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 
 const ACTIONS = [
+  { to: '/drills/today', icon: '🎯', label: "Today's Drill", primary: true },
   { to: '/mocks', icon: '📝', label: 'Take a Mock Test', primary: true },
-  { to: '/contests', icon: '🏆', label: 'Join a Contest', primary: true },
+  { to: '/contests', icon: '🏆', label: 'Join a Contest' },
   { to: '/profile', icon: '📊', label: 'My Performance' },
   { to: '/leaderboard', icon: '🏅', label: 'Leaderboard' },
 ]

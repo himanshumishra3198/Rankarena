@@ -11,6 +11,7 @@ import { parseAnswerConfig } from "../lib/answers";
 import type { Exam, QuestionType, Subject } from "../generated/prisma/enums";
 import { TAG_INCLUDE, ensureTags, flattenTags, missingTagIds, parseTagCategory, setQuestionTags, slugify, TAG_CATEGORIES } from "../lib/tags";
 import { computeContestRatings } from "../lib/settleContest";
+import { bustDrillPool } from "../lib/drills/pool";
 import { authenticate, requireAdmin, AuthRequest } from "../middleware/auth";
 
 const router = Router();
@@ -20,7 +21,7 @@ const router = Router();
 function toQuestionData(d: Record<string, any>) {
   const out: Record<string, any> = {};
   for (const k of ["questionType", "text", "optionA", "optionB", "optionC",
-    "optionD", "subject", "difficulty", "exam"] as const) {
+    "optionD", "subject", "difficulty", "exam", "drillEnabled"] as const) {
     if (d[k] !== undefined) out[k] = d[k];
   }
   // Both halves of the answer key are written together by the validator
@@ -221,6 +222,8 @@ router.post("/contests/:id/status", async (req: AuthRequest, res: Response) => {
     );
   }
 
+  // Changes which questions are released, so the drill pool's cache goes.
+  await bustDrillPool();
   res.json(contest);
 });
 
@@ -257,6 +260,8 @@ router.post("/contests/:id/restart", async (req: AuthRequest, res: Response) => 
     data: { startTime: new Date(parsed.data.startTime), status: "SCHEDULED" },
   });
 
+  // Changes which questions are released, so the drill pool's cache goes.
+  await bustDrillPool();
   res.json(updated);
 });
 
@@ -427,6 +432,10 @@ const questionSchema = z.object({
   passageId: z.string().uuid().optional().nullable(),
   structuredData: z.record(z.string(), z.any()).optional().nullable(),
   solution: z.string().max(20000).optional().nullable(),
+  // Whether daily drills may draw this question. Defaults true, so every
+  // existing admin client keeps creating drillable questions. An exclusion
+  // only: it cannot release a question the archive rule withholds.
+  drillEnabled: z.boolean().default(true),
   // Non-default languages, keyed by language code. English stays in the base
   // fields above — it is the source, not a translation of anything.
   //
@@ -584,6 +593,10 @@ router.post("/questions", async (req: AuthRequest, res: Response) => {
     } as Prisma.QuestionUncheckedCreateInput,
     include: { translations: { select: { language: true } }, tags: TAG_INCLUDE },
   });
+  // Drills read their eligible pool from a shared cache, so anything that
+  // changes what is eligible has to drop it. Fire-and-forget by design: it
+  // never fails, and a stale pool costs at most ten minutes.
+  await bustDrillPool();
   res.status(201).json({ ...question, tags: flattenTags(question.tags) });
 });
 
@@ -821,12 +834,14 @@ router.put("/questions/:id", async (req: AuthRequest, res: Response) => {
         include: { translations: { select: { language: true } }, tags: TAG_INCLUDE },
       })
     : question;
+  await bustDrillPool();
   res.json({ ...withTags, tags: flattenTags(withTags?.tags) });
 });
 
 router.delete("/questions/:id", async (req: AuthRequest, res: Response) => {
   const id = req.params.id as string;
   await prisma.question.delete({ where: { id } });
+  await bustDrillPool();
   res.json({ ok: true });
 });
 
@@ -862,6 +877,8 @@ router.post("/contests/:id/questions", async (req: AuthRequest, res: Response) =
   const cq = await prisma.contestQuestion.create({
     data: { contestId, ...parsed.data },
   });
+  // Changes which questions are released, so the drill pool's cache goes.
+  await bustDrillPool();
   res.status(201).json(cq);
 });
 
@@ -871,6 +888,8 @@ router.delete("/contests/:id/questions/:qid", async (req: AuthRequest, res: Resp
   await prisma.contestQuestion.delete({
     where: { contestId_questionId: { contestId, questionId } },
   });
+  // Changes which questions are released, so the drill pool's cache goes.
+  await bustDrillPool();
   res.json({ ok: true });
 });
 
@@ -929,6 +948,8 @@ router.put("/mocks/:id", async (req: AuthRequest, res: Response) => {
   }
 
   const mock = await prisma.mockTest.update({ where: { id }, data: parsed.data });
+  // Changes which questions are released, so the drill pool's cache goes.
+  await bustDrillPool();
   res.json(mock);
 });
 
@@ -936,6 +957,8 @@ router.delete("/mocks/:id", async (req: AuthRequest, res: Response) => {
   const id = req.params.id as string;
   // Cascade handles mock_test_questions and mock_attempts
   await prisma.mockTest.delete({ where: { id } });
+  // Changes which questions are released, so the drill pool's cache goes.
+  await bustDrillPool();
   res.json({ ok: true });
 });
 
@@ -972,6 +995,8 @@ router.post("/mocks/:id/questions", async (req: AuthRequest, res: Response) => {
     const mtq = await prisma.mockTestQuestion.create({
       data: { mockTestId, displayOrder, ...parsed.data },
     });
+  // Changes which questions are released, so the drill pool's cache goes.
+  await bustDrillPool();
     res.status(201).json(mtq);
   } catch {
     res.status(400).json({ error: "Question already added to this mock test." });
@@ -984,6 +1009,8 @@ router.delete("/mocks/:id/questions/:qid", async (req: AuthRequest, res: Respons
   await prisma.mockTestQuestion.delete({
     where: { mockTestId_questionId: { mockTestId, questionId } },
   });
+  // Changes which questions are released, so the drill pool's cache goes.
+  await bustDrillPool();
   res.json({ ok: true });
 });
 

@@ -1,5 +1,6 @@
 import prisma from "./prisma";
 import { finalizeContest } from "./finalizeContest";
+import { bustDrillPool } from "./drills/pool";
 
 /**
  * Closing the books on a contest: score the stragglers, rank everyone, apply
@@ -41,6 +42,11 @@ export async function settleContest(contestId: string): Promise<void> {
 
   if (contest.status !== "ENDED") {
     await prisma.contest.update({ where: { id: contestId }, data: { status: "ENDED" } });
+    // A contest ending is what releases its questions — to the practice
+    // archive, and now to daily drills. The drill pool is cached, so it has to
+    // be told; otherwise a paper that finished this morning stays invisible to
+    // drills until the cache happens to expire.
+    await bustDrillPool();
   }
 }
 

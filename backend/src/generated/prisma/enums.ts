@@ -144,3 +144,34 @@ export const Language = {
 } as const
 
 export type Language = (typeof Language)[keyof typeof Language]
+
+
+export const DrillStatus = {
+  NOT_STARTED: 'NOT_STARTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETED: 'COMPLETED',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type DrillStatus = (typeof DrillStatus)[keyof typeof DrillStatus]
+
+
+export const DrillSelectionReason = {
+  WEAKNESS: 'WEAKNESS',
+  REVISION: 'REVISION',
+  EXPLORATION: 'EXPLORATION',
+  PROGRESSION: 'PROGRESSION',
+  DIAGNOSTIC: 'DIAGNOSTIC',
+  FILLER: 'FILLER'
+} as const
+
+export type DrillSelectionReason = (typeof DrillSelectionReason)[keyof typeof DrillSelectionReason]
+
+
+export const DrillResult = {
+  CORRECT: 'CORRECT',
+  INCORRECT: 'INCORRECT',
+  SKIPPED: 'SKIPPED'
+} as const
+
+export type DrillResult = (typeof DrillResult)[keyof typeof DrillResult]

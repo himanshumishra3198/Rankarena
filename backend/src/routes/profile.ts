@@ -19,7 +19,7 @@ async function buildProfileData(userId: string) {
   const [user, ratingHistory, participations, mockAttempts] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, role: true, rating: true, createdAt: true, contestEmails: true },
+      select: { id: true, name: true, role: true, rating: true, createdAt: true, contestEmails: true, preferredExam: true },
     }),
     prisma.ratingHistory.findMany({
       where: { userId },
@@ -277,22 +277,51 @@ async function buildProfileData(userId: string) {
 }
 
 /**
- * Contest email preference.
+ * The writable preferences.
  *
- * Separate from the profile payload it is read from because it is the only
- * writable thing here, and a PATCH that could touch a rating would be a
+ * Separate from the profile payload they are read from because they are the
+ * only writable things here, and a PATCH that could touch a rating would be a
  * different kind of endpoint.
+ *
+ * Both fields are optional and only what was sent is written, so a client
+ * that knows about one of them cannot clear the other by omission.
  */
+const preferencesSchema = z.object({
+  contestEmails: z.boolean().optional(),
+  /**
+   * Which examination this candidate is preparing for.
+   *
+   * Read by daily drills, which need a standing answer before the candidate
+   * has asked for anything. Changing it switches which exam's drill and
+   * mastery they see; it does not touch the other exam's progress, which is
+   * stored against its own rows and is still there on switching back.
+   */
+  preferredExam: z.enum(["SSC_CGL", "CAT"]).optional(),
+});
+
 router.patch("/preferences", authenticate, async (req: AuthRequest, res: Response) => {
-  const parsed = z.object({ contestEmails: z.boolean() }).safeParse(req.body);
+  const parsed = preferencesSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "contestEmails must be true or false" });
+    res.status(400).json({ error: "Send contestEmails as a boolean, or preferredExam as SSC_CGL or CAT." });
     return;
   }
+  const sent = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {};
+  const data: { contestEmails?: boolean; preferredExam?: Exam } = {};
+  if ("contestEmails" in sent && parsed.data.contestEmails !== undefined) {
+    data.contestEmails = parsed.data.contestEmails;
+  }
+  if ("preferredExam" in sent && parsed.data.preferredExam !== undefined) {
+    data.preferredExam = parsed.data.preferredExam;
+  }
+  if (Object.keys(data).length === 0) {
+    res.status(400).json({ error: "Nothing to change." });
+    return;
+  }
+
   const user = await prisma.user.update({
     where: { id: req.user!.id },
-    data: { contestEmails: parsed.data.contestEmails },
-    select: { contestEmails: true },
+    data,
+    select: { contestEmails: true, preferredExam: true },
   });
   res.json(user);
 });

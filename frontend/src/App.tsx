@@ -15,6 +15,10 @@ import MockTests from './pages/MockTests'
 import MockRoom from './pages/MockRoom'
 import MockResult from './pages/MockResult'
 import Practice from './pages/Practice'
+import Drills from './pages/Drills'
+import DrillRoom from './pages/DrillRoom'
+import DrillResult from './pages/DrillResult'
+import DrillConcept from './pages/DrillConcept'
 import PracticeProblem from './pages/PracticeProblem'
 import Bookmarks from './pages/Bookmarks'
 import Profile from './pages/Profile'
@@ -67,6 +71,21 @@ export default function App() {
         <Route path="/mocks/:id/result" element={<PrivateRoute><MockResult /></PrivateRoute>} />
         <Route path="/practice" element={<PrivateRoute><Practice /></PrivateRoute>} />
         <Route path="/practice/:id" element={<PrivateRoute><PracticeProblem /></PrivateRoute>} />
+        {/* Daily drills. Everything here is one person's own record, so there
+            is no guest view — unlike the mock and contest catalogues, there
+            is nothing to show somebody who has not signed in.
+
+            The static segments come before /:id, and the concept route is a
+            splat because a concept id is a slug path ("QUANT/percentage")
+            rather than a single segment. */}
+        <Route path="/drills" element={<PrivateRoute><Drills /></PrivateRoute>} />
+        <Route path="/drills/mastery/*" element={<PrivateRoute><DrillConcept /></PrivateRoute>} />
+        {/* "today" is resolved by the room itself, which then replaces the
+            URL with the drill's own id — a shared link should point at that
+            drill, not at whatever today happens to be. */}
+        <Route path="/drills/today" element={<PrivateRoute><DrillRoom /></PrivateRoute>} />
+        <Route path="/drills/:id" element={<PrivateRoute><DrillRoom /></PrivateRoute>} />
+        <Route path="/drills/:id/result" element={<PrivateRoute><DrillResult /></PrivateRoute>} />
         <Route path="/bookmarks" element={<PrivateRoute><Bookmarks /></PrivateRoute>} />
         <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
         <Route path="/profile/:id" element={<PrivateRoute><PublicProfile /></PrivateRoute>} />

@@ -16,6 +16,10 @@ import { useScrolled } from './hooks'
 
 const LINKS = [
   { label: 'Home', to: '/' },
+  // Signed-in only, and the nav is shared with the landing page — but a
+  // guest clicking it lands on the login screen, which is where somebody
+  // interested in a personalised drill should end up anyway.
+  { label: 'Daily Drill', to: '/drills' },
   { label: 'Contests', to: '/contests' },
   { label: 'Mock Tests', to: '/mocks' },
   { label: 'Leaderboard', to: '/leaderboard' },

@@ -45,6 +45,7 @@ export type UserMinAggregateOutputType = {
   contestEmails: boolean | null
   role: $Enums.Role | null
   rating: number | null
+  preferredExam: $Enums.Exam | null
   createdAt: Date | null
 }
 
@@ -59,6 +60,7 @@ export type UserMaxAggregateOutputType = {
   contestEmails: boolean | null
   role: $Enums.Role | null
   rating: number | null
+  preferredExam: $Enums.Exam | null
   createdAt: Date | null
 }
 
@@ -73,6 +75,7 @@ export type UserCountAggregateOutputType = {
   contestEmails: number
   role: number
   rating: number
+  preferredExam: number
   createdAt: number
   _all: number
 }
@@ -97,6 +100,7 @@ export type UserMinAggregateInputType = {
   contestEmails?: true
   role?: true
   rating?: true
+  preferredExam?: true
   createdAt?: true
 }
 
@@ -111,6 +115,7 @@ export type UserMaxAggregateInputType = {
   contestEmails?: true
   role?: true
   rating?: true
+  preferredExam?: true
   createdAt?: true
 }
 
@@ -125,6 +130,7 @@ export type UserCountAggregateInputType = {
   contestEmails?: true
   role?: true
   rating?: true
+  preferredExam?: true
   createdAt?: true
   _all?: true
 }
@@ -226,6 +232,7 @@ export type UserGroupByOutputType = {
   contestEmails: boolean
   role: $Enums.Role
   rating: number
+  preferredExam: $Enums.Exam
   createdAt: Date
   _count: UserCountAggregateOutputType | null
   _avg: UserAvgAggregateOutputType | null
@@ -263,6 +270,7 @@ export type UserWhereInput = {
   contestEmails?: Prisma.BoolFilter<"User"> | boolean
   role?: Prisma.EnumRoleFilter<"User"> | $Enums.Role
   rating?: Prisma.IntFilter<"User"> | number
+  preferredExam?: Prisma.EnumExamFilter<"User"> | $Enums.Exam
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   participations?: Prisma.ParticipationListRelationFilter
   ratingHistory?: Prisma.RatingHistoryListRelationFilter
@@ -279,6 +287,9 @@ export type UserWhereInput = {
   notifications?: Prisma.NotificationListRelationFilter
   actedNotifications?: Prisma.NotificationListRelationFilter
   authTokens?: Prisma.AuthTokenListRelationFilter
+  drills?: Prisma.DailyDrillListRelationFilter
+  conceptMastery?: Prisma.UserConceptMasteryListRelationFilter
+  drillStats?: Prisma.UserDrillStatsListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -292,6 +303,7 @@ export type UserOrderByWithRelationInput = {
   contestEmails?: Prisma.SortOrder
   role?: Prisma.SortOrder
   rating?: Prisma.SortOrder
+  preferredExam?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   participations?: Prisma.ParticipationOrderByRelationAggregateInput
   ratingHistory?: Prisma.RatingHistoryOrderByRelationAggregateInput
@@ -308,6 +320,9 @@ export type UserOrderByWithRelationInput = {
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
   actedNotifications?: Prisma.NotificationOrderByRelationAggregateInput
   authTokens?: Prisma.AuthTokenOrderByRelationAggregateInput
+  drills?: Prisma.DailyDrillOrderByRelationAggregateInput
+  conceptMastery?: Prisma.UserConceptMasteryOrderByRelationAggregateInput
+  drillStats?: Prisma.UserDrillStatsOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -324,6 +339,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   contestEmails?: Prisma.BoolFilter<"User"> | boolean
   role?: Prisma.EnumRoleFilter<"User"> | $Enums.Role
   rating?: Prisma.IntFilter<"User"> | number
+  preferredExam?: Prisma.EnumExamFilter<"User"> | $Enums.Exam
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   participations?: Prisma.ParticipationListRelationFilter
   ratingHistory?: Prisma.RatingHistoryListRelationFilter
@@ -340,6 +356,9 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   notifications?: Prisma.NotificationListRelationFilter
   actedNotifications?: Prisma.NotificationListRelationFilter
   authTokens?: Prisma.AuthTokenListRelationFilter
+  drills?: Prisma.DailyDrillListRelationFilter
+  conceptMastery?: Prisma.UserConceptMasteryListRelationFilter
+  drillStats?: Prisma.UserDrillStatsListRelationFilter
 }, "id" | "email" | "googleId">
 
 export type UserOrderByWithAggregationInput = {
@@ -353,6 +372,7 @@ export type UserOrderByWithAggregationInput = {
   contestEmails?: Prisma.SortOrder
   role?: Prisma.SortOrder
   rating?: Prisma.SortOrder
+  preferredExam?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _avg?: Prisma.UserAvgOrderByAggregateInput
@@ -375,6 +395,7 @@ export type UserScalarWhereWithAggregatesInput = {
   contestEmails?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   role?: Prisma.EnumRoleWithAggregatesFilter<"User"> | $Enums.Role
   rating?: Prisma.IntWithAggregatesFilter<"User"> | number
+  preferredExam?: Prisma.EnumExamWithAggregatesFilter<"User"> | $Enums.Exam
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
 
@@ -389,6 +410,7 @@ export type UserCreateInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -405,6 +427,9 @@ export type UserCreateInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -418,6 +443,7 @@ export type UserUncheckedCreateInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -434,6 +460,9 @@ export type UserUncheckedCreateInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -447,6 +476,7 @@ export type UserUpdateInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -463,6 +493,9 @@ export type UserUpdateInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -476,6 +509,7 @@ export type UserUncheckedUpdateInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -492,6 +526,9 @@ export type UserUncheckedUpdateInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -505,6 +542,7 @@ export type UserCreateManyInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
 }
 
@@ -519,6 +557,7 @@ export type UserUpdateManyMutationInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -533,6 +572,7 @@ export type UserUncheckedUpdateManyInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -547,6 +587,7 @@ export type UserCountOrderByAggregateInput = {
   contestEmails?: Prisma.SortOrder
   role?: Prisma.SortOrder
   rating?: Prisma.SortOrder
+  preferredExam?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -565,6 +606,7 @@ export type UserMaxOrderByAggregateInput = {
   contestEmails?: Prisma.SortOrder
   role?: Prisma.SortOrder
   rating?: Prisma.SortOrder
+  preferredExam?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -579,6 +621,7 @@ export type UserMinOrderByAggregateInput = {
   contestEmails?: Prisma.SortOrder
   role?: Prisma.SortOrder
   rating?: Prisma.SortOrder
+  preferredExam?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -618,6 +661,10 @@ export type IntFieldUpdateOperationsInput = {
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type EnumExamFieldUpdateOperationsInput = {
+  set?: $Enums.Exam
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -836,6 +883,48 @@ export type UserUpdateOneRequiredWithoutRatingHistoryNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRatingHistoryInput, Prisma.UserUpdateWithoutRatingHistoryInput>, Prisma.UserUncheckedUpdateWithoutRatingHistoryInput>
 }
 
+export type UserCreateNestedOneWithoutDrillsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDrillsInput, Prisma.UserUncheckedCreateWithoutDrillsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDrillsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutDrillsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDrillsInput, Prisma.UserUncheckedCreateWithoutDrillsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDrillsInput
+  upsert?: Prisma.UserUpsertWithoutDrillsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDrillsInput, Prisma.UserUpdateWithoutDrillsInput>, Prisma.UserUncheckedUpdateWithoutDrillsInput>
+}
+
+export type UserCreateNestedOneWithoutConceptMasteryInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutConceptMasteryInput, Prisma.UserUncheckedCreateWithoutConceptMasteryInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutConceptMasteryInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutConceptMasteryNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutConceptMasteryInput, Prisma.UserUncheckedCreateWithoutConceptMasteryInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutConceptMasteryInput
+  upsert?: Prisma.UserUpsertWithoutConceptMasteryInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutConceptMasteryInput, Prisma.UserUpdateWithoutConceptMasteryInput>, Prisma.UserUncheckedUpdateWithoutConceptMasteryInput>
+}
+
+export type UserCreateNestedOneWithoutDrillStatsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDrillStatsInput, Prisma.UserUncheckedCreateWithoutDrillStatsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDrillStatsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutDrillStatsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDrillStatsInput, Prisma.UserUncheckedCreateWithoutDrillStatsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDrillStatsInput
+  upsert?: Prisma.UserUpsertWithoutDrillStatsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDrillStatsInput, Prisma.UserUpdateWithoutDrillStatsInput>, Prisma.UserUncheckedUpdateWithoutDrillStatsInput>
+}
+
 export type UserCreateWithoutAuthTokensInput = {
   id?: string
   name: string
@@ -847,6 +936,7 @@ export type UserCreateWithoutAuthTokensInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -862,6 +952,9 @@ export type UserCreateWithoutAuthTokensInput = {
   commentVotes?: Prisma.CommentVoteCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuthTokensInput = {
@@ -875,6 +968,7 @@ export type UserUncheckedCreateWithoutAuthTokensInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -890,6 +984,9 @@ export type UserUncheckedCreateWithoutAuthTokensInput = {
   commentVotes?: Prisma.CommentVoteUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuthTokensInput = {
@@ -919,6 +1016,7 @@ export type UserUpdateWithoutAuthTokensInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -934,6 +1032,9 @@ export type UserUpdateWithoutAuthTokensInput = {
   commentVotes?: Prisma.CommentVoteUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuthTokensInput = {
@@ -947,6 +1048,7 @@ export type UserUncheckedUpdateWithoutAuthTokensInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -962,6 +1064,9 @@ export type UserUncheckedUpdateWithoutAuthTokensInput = {
   commentVotes?: Prisma.CommentVoteUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -975,6 +1080,7 @@ export type UserCreateWithoutNotificationsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -990,6 +1096,9 @@ export type UserCreateWithoutNotificationsInput = {
   commentVotes?: Prisma.CommentVoteCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -1003,6 +1112,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -1018,6 +1128,9 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   commentVotes?: Prisma.CommentVoteUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -1036,6 +1149,7 @@ export type UserCreateWithoutActedNotificationsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -1051,6 +1165,9 @@ export type UserCreateWithoutActedNotificationsInput = {
   commentVotes?: Prisma.CommentVoteCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutActedNotificationsInput = {
@@ -1064,6 +1181,7 @@ export type UserUncheckedCreateWithoutActedNotificationsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -1079,6 +1197,9 @@ export type UserUncheckedCreateWithoutActedNotificationsInput = {
   commentVotes?: Prisma.CommentVoteUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutActedNotificationsInput = {
@@ -1108,6 +1229,7 @@ export type UserUpdateWithoutNotificationsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -1123,6 +1245,9 @@ export type UserUpdateWithoutNotificationsInput = {
   commentVotes?: Prisma.CommentVoteUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -1136,6 +1261,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -1151,6 +1277,9 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   commentVotes?: Prisma.CommentVoteUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutActedNotificationsInput = {
@@ -1175,6 +1304,7 @@ export type UserUpdateWithoutActedNotificationsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -1190,6 +1320,9 @@ export type UserUpdateWithoutActedNotificationsInput = {
   commentVotes?: Prisma.CommentVoteUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutActedNotificationsInput = {
@@ -1203,6 +1336,7 @@ export type UserUncheckedUpdateWithoutActedNotificationsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -1218,6 +1352,9 @@ export type UserUncheckedUpdateWithoutActedNotificationsInput = {
   commentVotes?: Prisma.CommentVoteUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutArticlesInput = {
@@ -1231,6 +1368,7 @@ export type UserCreateWithoutArticlesInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -1246,6 +1384,9 @@ export type UserCreateWithoutArticlesInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutArticlesInput = {
@@ -1259,6 +1400,7 @@ export type UserUncheckedCreateWithoutArticlesInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -1274,6 +1416,9 @@ export type UserUncheckedCreateWithoutArticlesInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutArticlesInput = {
@@ -1303,6 +1448,7 @@ export type UserUpdateWithoutArticlesInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -1318,6 +1464,9 @@ export type UserUpdateWithoutArticlesInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutArticlesInput = {
@@ -1331,6 +1480,7 @@ export type UserUncheckedUpdateWithoutArticlesInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -1346,6 +1496,9 @@ export type UserUncheckedUpdateWithoutArticlesInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutArticleCommentsInput = {
@@ -1359,6 +1512,7 @@ export type UserCreateWithoutArticleCommentsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -1374,6 +1528,9 @@ export type UserCreateWithoutArticleCommentsInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutArticleCommentsInput = {
@@ -1387,6 +1544,7 @@ export type UserUncheckedCreateWithoutArticleCommentsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -1402,6 +1560,9 @@ export type UserUncheckedCreateWithoutArticleCommentsInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutArticleCommentsInput = {
@@ -1431,6 +1592,7 @@ export type UserUpdateWithoutArticleCommentsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -1446,6 +1608,9 @@ export type UserUpdateWithoutArticleCommentsInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutArticleCommentsInput = {
@@ -1459,6 +1624,7 @@ export type UserUncheckedUpdateWithoutArticleCommentsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -1474,6 +1640,9 @@ export type UserUncheckedUpdateWithoutArticleCommentsInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutArticleVotesInput = {
@@ -1487,6 +1656,7 @@ export type UserCreateWithoutArticleVotesInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -1502,6 +1672,9 @@ export type UserCreateWithoutArticleVotesInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutArticleVotesInput = {
@@ -1515,6 +1688,7 @@ export type UserUncheckedCreateWithoutArticleVotesInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -1530,6 +1704,9 @@ export type UserUncheckedCreateWithoutArticleVotesInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutArticleVotesInput = {
@@ -1559,6 +1736,7 @@ export type UserUpdateWithoutArticleVotesInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -1574,6 +1752,9 @@ export type UserUpdateWithoutArticleVotesInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutArticleVotesInput = {
@@ -1587,6 +1768,7 @@ export type UserUncheckedUpdateWithoutArticleVotesInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -1602,6 +1784,9 @@ export type UserUncheckedUpdateWithoutArticleVotesInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommentVotesInput = {
@@ -1615,6 +1800,7 @@ export type UserCreateWithoutCommentVotesInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -1630,6 +1816,9 @@ export type UserCreateWithoutCommentVotesInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommentVotesInput = {
@@ -1643,6 +1832,7 @@ export type UserUncheckedCreateWithoutCommentVotesInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -1658,6 +1848,9 @@ export type UserUncheckedCreateWithoutCommentVotesInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommentVotesInput = {
@@ -1687,6 +1880,7 @@ export type UserUpdateWithoutCommentVotesInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -1702,6 +1896,9 @@ export type UserUpdateWithoutCommentVotesInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommentVotesInput = {
@@ -1715,6 +1912,7 @@ export type UserUncheckedUpdateWithoutCommentVotesInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -1730,6 +1928,9 @@ export type UserUncheckedUpdateWithoutCommentVotesInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutBookmarksInput = {
@@ -1743,6 +1944,7 @@ export type UserCreateWithoutBookmarksInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -1758,6 +1960,9 @@ export type UserCreateWithoutBookmarksInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBookmarksInput = {
@@ -1771,6 +1976,7 @@ export type UserUncheckedCreateWithoutBookmarksInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -1786,6 +1992,9 @@ export type UserUncheckedCreateWithoutBookmarksInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBookmarksInput = {
@@ -1815,6 +2024,7 @@ export type UserUpdateWithoutBookmarksInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -1830,6 +2040,9 @@ export type UserUpdateWithoutBookmarksInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBookmarksInput = {
@@ -1843,6 +2056,7 @@ export type UserUncheckedUpdateWithoutBookmarksInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -1858,6 +2072,9 @@ export type UserUncheckedUpdateWithoutBookmarksInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFollowingInput = {
@@ -1871,6 +2088,7 @@ export type UserCreateWithoutFollowingInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -1886,6 +2104,9 @@ export type UserCreateWithoutFollowingInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFollowingInput = {
@@ -1899,6 +2120,7 @@ export type UserUncheckedCreateWithoutFollowingInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -1914,6 +2136,9 @@ export type UserUncheckedCreateWithoutFollowingInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFollowingInput = {
@@ -1932,6 +2157,7 @@ export type UserCreateWithoutFollowersInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -1947,6 +2173,9 @@ export type UserCreateWithoutFollowersInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFollowersInput = {
@@ -1960,6 +2189,7 @@ export type UserUncheckedCreateWithoutFollowersInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -1975,6 +2205,9 @@ export type UserUncheckedCreateWithoutFollowersInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFollowersInput = {
@@ -2004,6 +2237,7 @@ export type UserUpdateWithoutFollowingInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -2019,6 +2253,9 @@ export type UserUpdateWithoutFollowingInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFollowingInput = {
@@ -2032,6 +2269,7 @@ export type UserUncheckedUpdateWithoutFollowingInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -2047,6 +2285,9 @@ export type UserUncheckedUpdateWithoutFollowingInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutFollowersInput = {
@@ -2071,6 +2312,7 @@ export type UserUpdateWithoutFollowersInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -2086,6 +2328,9 @@ export type UserUpdateWithoutFollowersInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFollowersInput = {
@@ -2099,6 +2344,7 @@ export type UserUncheckedUpdateWithoutFollowersInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -2114,6 +2360,9 @@ export type UserUncheckedUpdateWithoutFollowersInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutQuestionReportsInput = {
@@ -2127,6 +2376,7 @@ export type UserCreateWithoutQuestionReportsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -2142,6 +2392,9 @@ export type UserCreateWithoutQuestionReportsInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutQuestionReportsInput = {
@@ -2155,6 +2408,7 @@ export type UserUncheckedCreateWithoutQuestionReportsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -2170,6 +2424,9 @@ export type UserUncheckedCreateWithoutQuestionReportsInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutQuestionReportsInput = {
@@ -2199,6 +2456,7 @@ export type UserUpdateWithoutQuestionReportsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -2214,6 +2472,9 @@ export type UserUpdateWithoutQuestionReportsInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutQuestionReportsInput = {
@@ -2227,6 +2488,7 @@ export type UserUncheckedUpdateWithoutQuestionReportsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -2242,6 +2504,9 @@ export type UserUncheckedUpdateWithoutQuestionReportsInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMockAttemptsInput = {
@@ -2255,6 +2520,7 @@ export type UserCreateWithoutMockAttemptsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -2270,6 +2536,9 @@ export type UserCreateWithoutMockAttemptsInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMockAttemptsInput = {
@@ -2283,6 +2552,7 @@ export type UserUncheckedCreateWithoutMockAttemptsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -2298,6 +2568,9 @@ export type UserUncheckedCreateWithoutMockAttemptsInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMockAttemptsInput = {
@@ -2327,6 +2600,7 @@ export type UserUpdateWithoutMockAttemptsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -2342,6 +2616,9 @@ export type UserUpdateWithoutMockAttemptsInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMockAttemptsInput = {
@@ -2355,6 +2632,7 @@ export type UserUncheckedUpdateWithoutMockAttemptsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -2370,6 +2648,9 @@ export type UserUncheckedUpdateWithoutMockAttemptsInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutParticipationsInput = {
@@ -2383,6 +2664,7 @@ export type UserCreateWithoutParticipationsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
   examRatings?: Prisma.UserRatingCreateNestedManyWithoutUserInput
@@ -2398,6 +2680,9 @@ export type UserCreateWithoutParticipationsInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutParticipationsInput = {
@@ -2411,6 +2696,7 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
   examRatings?: Prisma.UserRatingUncheckedCreateNestedManyWithoutUserInput
@@ -2426,6 +2712,9 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutParticipationsInput = {
@@ -2455,6 +2744,7 @@ export type UserUpdateWithoutParticipationsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
   examRatings?: Prisma.UserRatingUpdateManyWithoutUserNestedInput
@@ -2470,6 +2760,9 @@ export type UserUpdateWithoutParticipationsInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutParticipationsInput = {
@@ -2483,6 +2776,7 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
   examRatings?: Prisma.UserRatingUncheckedUpdateManyWithoutUserNestedInput
@@ -2498,6 +2792,9 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutExamRatingsInput = {
@@ -2511,6 +2808,7 @@ export type UserCreateWithoutExamRatingsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
@@ -2526,6 +2824,9 @@ export type UserCreateWithoutExamRatingsInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutExamRatingsInput = {
@@ -2539,6 +2840,7 @@ export type UserUncheckedCreateWithoutExamRatingsInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
@@ -2554,6 +2856,9 @@ export type UserUncheckedCreateWithoutExamRatingsInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutExamRatingsInput = {
@@ -2583,6 +2888,7 @@ export type UserUpdateWithoutExamRatingsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
@@ -2598,6 +2904,9 @@ export type UserUpdateWithoutExamRatingsInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutExamRatingsInput = {
@@ -2611,6 +2920,7 @@ export type UserUncheckedUpdateWithoutExamRatingsInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
@@ -2626,6 +2936,9 @@ export type UserUncheckedUpdateWithoutExamRatingsInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRatingHistoryInput = {
@@ -2639,6 +2952,7 @@ export type UserCreateWithoutRatingHistoryInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
   examRatings?: Prisma.UserRatingCreateNestedManyWithoutUserInput
@@ -2654,6 +2968,9 @@ export type UserCreateWithoutRatingHistoryInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRatingHistoryInput = {
@@ -2667,6 +2984,7 @@ export type UserUncheckedCreateWithoutRatingHistoryInput = {
   contestEmails?: boolean
   role?: $Enums.Role
   rating?: number
+  preferredExam?: $Enums.Exam
   createdAt?: Date | string
   participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
   examRatings?: Prisma.UserRatingUncheckedCreateNestedManyWithoutUserInput
@@ -2682,6 +3000,9 @@ export type UserUncheckedCreateWithoutRatingHistoryInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRatingHistoryInput = {
@@ -2711,6 +3032,7 @@ export type UserUpdateWithoutRatingHistoryInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
   examRatings?: Prisma.UserRatingUpdateManyWithoutUserNestedInput
@@ -2726,6 +3048,9 @@ export type UserUpdateWithoutRatingHistoryInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRatingHistoryInput = {
@@ -2739,6 +3064,7 @@ export type UserUncheckedUpdateWithoutRatingHistoryInput = {
   contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
   role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
   rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
   examRatings?: Prisma.UserRatingUncheckedUpdateManyWithoutUserNestedInput
@@ -2754,6 +3080,441 @@ export type UserUncheckedUpdateWithoutRatingHistoryInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutDrillsInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash?: string | null
+  googleId?: string | null
+  avatarUrl?: string | null
+  emailVerified?: boolean
+  contestEmails?: boolean
+  role?: $Enums.Role
+  rating?: number
+  preferredExam?: $Enums.Exam
+  createdAt?: Date | string
+  participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
+  ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
+  examRatings?: Prisma.UserRatingCreateNestedManyWithoutUserInput
+  mockAttempts?: Prisma.MockAttemptCreateNestedManyWithoutUserInput
+  questionReports?: Prisma.QuestionReportCreateNestedManyWithoutUserInput
+  bookmarks?: Prisma.BookmarkCreateNestedManyWithoutUserInput
+  following?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  articles?: Prisma.ArticleCreateNestedManyWithoutAuthorInput
+  articleComments?: Prisma.ArticleCommentCreateNestedManyWithoutAuthorInput
+  articleVotes?: Prisma.ArticleVoteCreateNestedManyWithoutUserInput
+  commentVotes?: Prisma.CommentVoteCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDrillsInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash?: string | null
+  googleId?: string | null
+  avatarUrl?: string | null
+  emailVerified?: boolean
+  contestEmails?: boolean
+  role?: $Enums.Role
+  rating?: number
+  preferredExam?: $Enums.Exam
+  createdAt?: Date | string
+  participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
+  ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
+  examRatings?: Prisma.UserRatingUncheckedCreateNestedManyWithoutUserInput
+  mockAttempts?: Prisma.MockAttemptUncheckedCreateNestedManyWithoutUserInput
+  questionReports?: Prisma.QuestionReportUncheckedCreateNestedManyWithoutUserInput
+  bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutUserInput
+  following?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  articles?: Prisma.ArticleUncheckedCreateNestedManyWithoutAuthorInput
+  articleComments?: Prisma.ArticleCommentUncheckedCreateNestedManyWithoutAuthorInput
+  articleVotes?: Prisma.ArticleVoteUncheckedCreateNestedManyWithoutUserInput
+  commentVotes?: Prisma.CommentVoteUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDrillsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDrillsInput, Prisma.UserUncheckedCreateWithoutDrillsInput>
+}
+
+export type UserUpsertWithoutDrillsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDrillsInput, Prisma.UserUncheckedUpdateWithoutDrillsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDrillsInput, Prisma.UserUncheckedCreateWithoutDrillsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDrillsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDrillsInput, Prisma.UserUncheckedUpdateWithoutDrillsInput>
+}
+
+export type UserUpdateWithoutDrillsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
+  ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
+  examRatings?: Prisma.UserRatingUpdateManyWithoutUserNestedInput
+  mockAttempts?: Prisma.MockAttemptUpdateManyWithoutUserNestedInput
+  questionReports?: Prisma.QuestionReportUpdateManyWithoutUserNestedInput
+  bookmarks?: Prisma.BookmarkUpdateManyWithoutUserNestedInput
+  following?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  articles?: Prisma.ArticleUpdateManyWithoutAuthorNestedInput
+  articleComments?: Prisma.ArticleCommentUpdateManyWithoutAuthorNestedInput
+  articleVotes?: Prisma.ArticleVoteUpdateManyWithoutUserNestedInput
+  commentVotes?: Prisma.CommentVoteUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDrillsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
+  ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
+  examRatings?: Prisma.UserRatingUncheckedUpdateManyWithoutUserNestedInput
+  mockAttempts?: Prisma.MockAttemptUncheckedUpdateManyWithoutUserNestedInput
+  questionReports?: Prisma.QuestionReportUncheckedUpdateManyWithoutUserNestedInput
+  bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutUserNestedInput
+  following?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  articles?: Prisma.ArticleUncheckedUpdateManyWithoutAuthorNestedInput
+  articleComments?: Prisma.ArticleCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  articleVotes?: Prisma.ArticleVoteUncheckedUpdateManyWithoutUserNestedInput
+  commentVotes?: Prisma.CommentVoteUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutConceptMasteryInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash?: string | null
+  googleId?: string | null
+  avatarUrl?: string | null
+  emailVerified?: boolean
+  contestEmails?: boolean
+  role?: $Enums.Role
+  rating?: number
+  preferredExam?: $Enums.Exam
+  createdAt?: Date | string
+  participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
+  ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
+  examRatings?: Prisma.UserRatingCreateNestedManyWithoutUserInput
+  mockAttempts?: Prisma.MockAttemptCreateNestedManyWithoutUserInput
+  questionReports?: Prisma.QuestionReportCreateNestedManyWithoutUserInput
+  bookmarks?: Prisma.BookmarkCreateNestedManyWithoutUserInput
+  following?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  articles?: Prisma.ArticleCreateNestedManyWithoutAuthorInput
+  articleComments?: Prisma.ArticleCommentCreateNestedManyWithoutAuthorInput
+  articleVotes?: Prisma.ArticleVoteCreateNestedManyWithoutUserInput
+  commentVotes?: Prisma.CommentVoteCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutConceptMasteryInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash?: string | null
+  googleId?: string | null
+  avatarUrl?: string | null
+  emailVerified?: boolean
+  contestEmails?: boolean
+  role?: $Enums.Role
+  rating?: number
+  preferredExam?: $Enums.Exam
+  createdAt?: Date | string
+  participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
+  ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
+  examRatings?: Prisma.UserRatingUncheckedCreateNestedManyWithoutUserInput
+  mockAttempts?: Prisma.MockAttemptUncheckedCreateNestedManyWithoutUserInput
+  questionReports?: Prisma.QuestionReportUncheckedCreateNestedManyWithoutUserInput
+  bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutUserInput
+  following?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  articles?: Prisma.ArticleUncheckedCreateNestedManyWithoutAuthorInput
+  articleComments?: Prisma.ArticleCommentUncheckedCreateNestedManyWithoutAuthorInput
+  articleVotes?: Prisma.ArticleVoteUncheckedCreateNestedManyWithoutUserInput
+  commentVotes?: Prisma.CommentVoteUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutConceptMasteryInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutConceptMasteryInput, Prisma.UserUncheckedCreateWithoutConceptMasteryInput>
+}
+
+export type UserUpsertWithoutConceptMasteryInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutConceptMasteryInput, Prisma.UserUncheckedUpdateWithoutConceptMasteryInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutConceptMasteryInput, Prisma.UserUncheckedCreateWithoutConceptMasteryInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutConceptMasteryInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutConceptMasteryInput, Prisma.UserUncheckedUpdateWithoutConceptMasteryInput>
+}
+
+export type UserUpdateWithoutConceptMasteryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
+  ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
+  examRatings?: Prisma.UserRatingUpdateManyWithoutUserNestedInput
+  mockAttempts?: Prisma.MockAttemptUpdateManyWithoutUserNestedInput
+  questionReports?: Prisma.QuestionReportUpdateManyWithoutUserNestedInput
+  bookmarks?: Prisma.BookmarkUpdateManyWithoutUserNestedInput
+  following?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  articles?: Prisma.ArticleUpdateManyWithoutAuthorNestedInput
+  articleComments?: Prisma.ArticleCommentUpdateManyWithoutAuthorNestedInput
+  articleVotes?: Prisma.ArticleVoteUpdateManyWithoutUserNestedInput
+  commentVotes?: Prisma.CommentVoteUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutConceptMasteryInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
+  ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
+  examRatings?: Prisma.UserRatingUncheckedUpdateManyWithoutUserNestedInput
+  mockAttempts?: Prisma.MockAttemptUncheckedUpdateManyWithoutUserNestedInput
+  questionReports?: Prisma.QuestionReportUncheckedUpdateManyWithoutUserNestedInput
+  bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutUserNestedInput
+  following?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  articles?: Prisma.ArticleUncheckedUpdateManyWithoutAuthorNestedInput
+  articleComments?: Prisma.ArticleCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  articleVotes?: Prisma.ArticleVoteUncheckedUpdateManyWithoutUserNestedInput
+  commentVotes?: Prisma.CommentVoteUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutDrillStatsInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash?: string | null
+  googleId?: string | null
+  avatarUrl?: string | null
+  emailVerified?: boolean
+  contestEmails?: boolean
+  role?: $Enums.Role
+  rating?: number
+  preferredExam?: $Enums.Exam
+  createdAt?: Date | string
+  participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
+  ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
+  examRatings?: Prisma.UserRatingCreateNestedManyWithoutUserInput
+  mockAttempts?: Prisma.MockAttemptCreateNestedManyWithoutUserInput
+  questionReports?: Prisma.QuestionReportCreateNestedManyWithoutUserInput
+  bookmarks?: Prisma.BookmarkCreateNestedManyWithoutUserInput
+  following?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  articles?: Prisma.ArticleCreateNestedManyWithoutAuthorInput
+  articleComments?: Prisma.ArticleCommentCreateNestedManyWithoutAuthorInput
+  articleVotes?: Prisma.ArticleVoteCreateNestedManyWithoutUserInput
+  commentVotes?: Prisma.CommentVoteCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDrillStatsInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash?: string | null
+  googleId?: string | null
+  avatarUrl?: string | null
+  emailVerified?: boolean
+  contestEmails?: boolean
+  role?: $Enums.Role
+  rating?: number
+  preferredExam?: $Enums.Exam
+  createdAt?: Date | string
+  participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
+  ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
+  examRatings?: Prisma.UserRatingUncheckedCreateNestedManyWithoutUserInput
+  mockAttempts?: Prisma.MockAttemptUncheckedCreateNestedManyWithoutUserInput
+  questionReports?: Prisma.QuestionReportUncheckedCreateNestedManyWithoutUserInput
+  bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutUserInput
+  following?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  articles?: Prisma.ArticleUncheckedCreateNestedManyWithoutAuthorInput
+  articleComments?: Prisma.ArticleCommentUncheckedCreateNestedManyWithoutAuthorInput
+  articleVotes?: Prisma.ArticleVoteUncheckedCreateNestedManyWithoutUserInput
+  commentVotes?: Prisma.CommentVoteUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDrillStatsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDrillStatsInput, Prisma.UserUncheckedCreateWithoutDrillStatsInput>
+}
+
+export type UserUpsertWithoutDrillStatsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDrillStatsInput, Prisma.UserUncheckedUpdateWithoutDrillStatsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDrillStatsInput, Prisma.UserUncheckedCreateWithoutDrillStatsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDrillStatsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDrillStatsInput, Prisma.UserUncheckedUpdateWithoutDrillStatsInput>
+}
+
+export type UserUpdateWithoutDrillStatsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
+  ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
+  examRatings?: Prisma.UserRatingUpdateManyWithoutUserNestedInput
+  mockAttempts?: Prisma.MockAttemptUpdateManyWithoutUserNestedInput
+  questionReports?: Prisma.QuestionReportUpdateManyWithoutUserNestedInput
+  bookmarks?: Prisma.BookmarkUpdateManyWithoutUserNestedInput
+  following?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  articles?: Prisma.ArticleUpdateManyWithoutAuthorNestedInput
+  articleComments?: Prisma.ArticleCommentUpdateManyWithoutAuthorNestedInput
+  articleVotes?: Prisma.ArticleVoteUpdateManyWithoutUserNestedInput
+  commentVotes?: Prisma.CommentVoteUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDrillStatsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
+  ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
+  examRatings?: Prisma.UserRatingUncheckedUpdateManyWithoutUserNestedInput
+  mockAttempts?: Prisma.MockAttemptUncheckedUpdateManyWithoutUserNestedInput
+  questionReports?: Prisma.QuestionReportUncheckedUpdateManyWithoutUserNestedInput
+  bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutUserNestedInput
+  following?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  articles?: Prisma.ArticleUncheckedUpdateManyWithoutAuthorNestedInput
+  articleComments?: Prisma.ArticleCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  articleVotes?: Prisma.ArticleVoteUncheckedUpdateManyWithoutUserNestedInput
+  commentVotes?: Prisma.CommentVoteUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -2777,6 +3538,9 @@ export type UserCountOutputType = {
   notifications: number
   actedNotifications: number
   authTokens: number
+  drills: number
+  conceptMastery: number
+  drillStats: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2795,6 +3559,9 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
   actedNotifications?: boolean | UserCountOutputTypeCountActedNotificationsArgs
   authTokens?: boolean | UserCountOutputTypeCountAuthTokensArgs
+  drills?: boolean | UserCountOutputTypeCountDrillsArgs
+  conceptMastery?: boolean | UserCountOutputTypeCountConceptMasteryArgs
+  drillStats?: boolean | UserCountOutputTypeCountDrillStatsArgs
 }
 
 /**
@@ -2912,6 +3679,27 @@ export type UserCountOutputTypeCountAuthTokensArgs<ExtArgs extends runtime.Types
   where?: Prisma.AuthTokenWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDrillsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DailyDrillWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountConceptMasteryArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserConceptMasteryWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDrillStatsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserDrillStatsWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2924,6 +3712,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   contestEmails?: boolean
   role?: boolean
   rating?: boolean
+  preferredExam?: boolean
   createdAt?: boolean
   participations?: boolean | Prisma.User$participationsArgs<ExtArgs>
   ratingHistory?: boolean | Prisma.User$ratingHistoryArgs<ExtArgs>
@@ -2940,6 +3729,9 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   actedNotifications?: boolean | Prisma.User$actedNotificationsArgs<ExtArgs>
   authTokens?: boolean | Prisma.User$authTokensArgs<ExtArgs>
+  drills?: boolean | Prisma.User$drillsArgs<ExtArgs>
+  conceptMastery?: boolean | Prisma.User$conceptMasteryArgs<ExtArgs>
+  drillStats?: boolean | Prisma.User$drillStatsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2954,6 +3746,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   contestEmails?: boolean
   role?: boolean
   rating?: boolean
+  preferredExam?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["user"]>
 
@@ -2968,6 +3761,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   contestEmails?: boolean
   role?: boolean
   rating?: boolean
+  preferredExam?: boolean
   createdAt?: boolean
 }, ExtArgs["result"]["user"]>
 
@@ -2982,10 +3776,11 @@ export type UserSelectScalar = {
   contestEmails?: boolean
   role?: boolean
   rating?: boolean
+  preferredExam?: boolean
   createdAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "passwordHash" | "googleId" | "avatarUrl" | "emailVerified" | "contestEmails" | "role" | "rating" | "createdAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "passwordHash" | "googleId" | "avatarUrl" | "emailVerified" | "contestEmails" | "role" | "rating" | "preferredExam" | "createdAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   participations?: boolean | Prisma.User$participationsArgs<ExtArgs>
   ratingHistory?: boolean | Prisma.User$ratingHistoryArgs<ExtArgs>
@@ -3002,6 +3797,9 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   actedNotifications?: boolean | Prisma.User$actedNotificationsArgs<ExtArgs>
   authTokens?: boolean | Prisma.User$authTokensArgs<ExtArgs>
+  drills?: boolean | Prisma.User$drillsArgs<ExtArgs>
+  conceptMastery?: boolean | Prisma.User$conceptMasteryArgs<ExtArgs>
+  drillStats?: boolean | Prisma.User$drillStatsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -3025,6 +3823,9 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
     actedNotifications: Prisma.$NotificationPayload<ExtArgs>[]
     authTokens: Prisma.$AuthTokenPayload<ExtArgs>[]
+    drills: Prisma.$DailyDrillPayload<ExtArgs>[]
+    conceptMastery: Prisma.$UserConceptMasteryPayload<ExtArgs>[]
+    drillStats: Prisma.$UserDrillStatsPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3037,6 +3838,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     contestEmails: boolean
     role: $Enums.Role
     rating: number
+    preferredExam: $Enums.Exam
     createdAt: Date
   }, ExtArgs["result"]["user"]>
   composites: {}
@@ -3447,6 +4249,9 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   notifications<T extends Prisma.User$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   actedNotifications<T extends Prisma.User$actedNotificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$actedNotificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   authTokens<T extends Prisma.User$authTokensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$authTokensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuthTokenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  drills<T extends Prisma.User$drillsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$drillsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyDrillPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  conceptMastery<T extends Prisma.User$conceptMasteryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$conceptMasteryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserConceptMasteryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  drillStats<T extends Prisma.User$drillStatsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$drillStatsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserDrillStatsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3486,6 +4291,7 @@ export interface UserFieldRefs {
   readonly contestEmails: Prisma.FieldRef<"User", 'Boolean'>
   readonly role: Prisma.FieldRef<"User", 'Role'>
   readonly rating: Prisma.FieldRef<"User", 'Int'>
+  readonly preferredExam: Prisma.FieldRef<"User", 'Exam'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
 }
     
@@ -4237,6 +5043,78 @@ export type User$authTokensArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.AuthTokenScalarFieldEnum | Prisma.AuthTokenScalarFieldEnum[]
+}
+
+/**
+ * User.drills
+ */
+export type User$drillsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DailyDrill
+   */
+  select?: Prisma.DailyDrillSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DailyDrill
+   */
+  omit?: Prisma.DailyDrillOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DailyDrillInclude<ExtArgs> | null
+  where?: Prisma.DailyDrillWhereInput
+  orderBy?: Prisma.DailyDrillOrderByWithRelationInput | Prisma.DailyDrillOrderByWithRelationInput[]
+  cursor?: Prisma.DailyDrillWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DailyDrillScalarFieldEnum | Prisma.DailyDrillScalarFieldEnum[]
+}
+
+/**
+ * User.conceptMastery
+ */
+export type User$conceptMasteryArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserConceptMastery
+   */
+  select?: Prisma.UserConceptMasterySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserConceptMastery
+   */
+  omit?: Prisma.UserConceptMasteryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserConceptMasteryInclude<ExtArgs> | null
+  where?: Prisma.UserConceptMasteryWhereInput
+  orderBy?: Prisma.UserConceptMasteryOrderByWithRelationInput | Prisma.UserConceptMasteryOrderByWithRelationInput[]
+  cursor?: Prisma.UserConceptMasteryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserConceptMasteryScalarFieldEnum | Prisma.UserConceptMasteryScalarFieldEnum[]
+}
+
+/**
+ * User.drillStats
+ */
+export type User$drillStatsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserDrillStats
+   */
+  select?: Prisma.UserDrillStatsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserDrillStats
+   */
+  omit?: Prisma.UserDrillStatsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserDrillStatsInclude<ExtArgs> | null
+  where?: Prisma.UserDrillStatsWhereInput
+  orderBy?: Prisma.UserDrillStatsOrderByWithRelationInput | Prisma.UserDrillStatsOrderByWithRelationInput[]
+  cursor?: Prisma.UserDrillStatsWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserDrillStatsScalarFieldEnum | Prisma.UserDrillStatsScalarFieldEnum[]
 }
 
 /**

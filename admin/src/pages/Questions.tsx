@@ -61,6 +61,10 @@ const emptyForm = {
   difficulty: 'MEDIUM' as Question['difficulty'],
   passageId: '',
   solution: '',
+  // Daily drills draw from the same bank as the papers. Defaults on, and
+  // unticking it keeps this one question out of drills without affecting any
+  // paper it is on.
+  drillEnabled: true,
   // Syllogism fields
   statements: ['', '', ''],
   conclusions: ['', '', ''],
@@ -313,6 +317,9 @@ export default function Questions() {
       topic: q.topic ?? '',
       tagIds: (q.tags ?? []).map(t => t.id),
       difficulty: q.difficulty,
+      // Older rows predate the column and read as undefined; they are
+      // drillable, which is what the database default says too.
+      drillEnabled: q.drillEnabled !== false,
       passageId: q.passageId ?? '',
       solution: q.solution ?? '',
       hi: (() => {
@@ -393,6 +400,7 @@ export default function Questions() {
           ? { statements: form.statements.filter(Boolean), conclusions: form.conclusions.filter(Boolean) }
           : null,
         solution: filled(form.solution) ? form.solution : null,
+        drillEnabled: form.drillEnabled,
         // Sent even when blank: an empty translation is how the server is told
         // to remove one, so clearing the fields deletes the Hindi version.
         translations: translationsPayload(form.hi),
@@ -598,6 +606,24 @@ export default function Questions() {
                     </select>
                   </div>
                 </div>
+
+                {/* Daily drills reuse this question bank — there is no separate
+                    one. A question becomes drillable once a paper it is on has
+                    finished; this switch can only take it back out again. */}
+                <label className="drill-switch">
+                  <input
+                    type="checkbox"
+                    checked={form.drillEnabled}
+                    onChange={e => set('drillEnabled', e.target.checked)}
+                  />
+                  <span>
+                    <b>Available to daily drills</b>
+                    <i>
+                      Drills reveal the answer and the solution as soon as a candidate submits, so this only
+                      takes effect once the question's paper has finished. Untick to keep it to papers.
+                    </i>
+                  </span>
+                </label>
 
                 {/* The syllabus topic list only exists for SSC. Everything
                     else is labelled with tags, which are renameable and

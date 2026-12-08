@@ -17,6 +17,7 @@ import Achievements from '../components/dashboard/Achievements'
 import WhatsNew from '../components/dashboard/WhatsNew'
 import NewUserWelcome from '../components/dashboard/NewUserWelcome'
 import DailyChallenge from '../components/dashboard/DailyChallenge'
+import DailyDrill from '../components/dashboard/DailyDrill'
 import { isNewUser, type ProfileData } from '../components/dashboard/types'
 // Reused wholesale from the mock tests page rather than reimplemented.
 import ContinuePracticing from '../components/mocks/ContinuePracticing'
@@ -200,6 +201,12 @@ export default function Dashboard() {
             <StatsOverview p={profile} />
           </div>
         )}
+
+        {/* The drill comes first: it is the one thing on this page that is
+            different every morning, and it is a session rather than a single
+            question. The daily challenge stays below it — one shared question
+            for everybody, with nothing recorded. */}
+        <DailyDrill />
 
         <DailyChallenge />
 
