@@ -33,6 +33,15 @@ import { categorise, personalisationLevel, scoreConcept, subjectCap } from "../s
 import { indexPool, type PoolEntry } from "../src/lib/drills/pool";
 import { selectDrillQuestions } from "../src/lib/drills/select";
 import { advanceStreak, newAchievements, streakAsOf, type StreakState } from "../src/lib/drills/stats";
+import {
+  conceptStateOf,
+  focusFor,
+  masterySummary,
+  nextFocus,
+  nextUpFor,
+  outcomeNote,
+  REASON_HEADLINE,
+} from "../src/lib/drills/narrate";
 import prisma from "../src/lib/prisma";
 import redis from "../src/lib/redis";
 
@@ -505,7 +514,7 @@ describe("selection", () => {
               questionType: "STANDARD",
               languages: i % 2 === 0 ? ["HI"] : [],
               passageId: null,
-              subtopics: [],
+              subtopics: [], hasSolution: true,
             });
           }
         }
@@ -741,7 +750,7 @@ describe("selection", () => {
           questionType: "STANDARD",
           languages: [],
           passageId: null,
-          subtopics: [],
+          subtopics: [], hasSolution: true,
         },
       ],
       "TOPIC",
@@ -766,13 +775,89 @@ describe("selection", () => {
       questionType: "PASSAGE",
       languages: [],
       passageId: "passage-1",
-      subtopics: [],
+      subtopics: [], hasSolution: true,
     }));
     const { questions, plan } = select({ pool: indexPool(entries, "TOPIC") });
     assert.ok(questions.length <= 2, `one comprehension supplied ${questions.length} questions`);
     // And it reports the shortfall rather than quietly padding the drill out
     // with the same passage over and over.
     assert.ok(plan.short);
+  });
+
+  it("prefers a question that has a written explanation", () => {
+    // The explanation is the whole point of a drill — it is what separates
+    // one from a mock test — so between two otherwise equal questions the
+    // explained one wins.
+    const half = indexPool(
+      Array.from({ length: 30 }, (_, i) => ({
+        id: `q-${i}`,
+        subject: "QUANT" as const,
+        topic: "Percentage",
+        difficulty: "EASY" as const,
+        questionType: "STANDARD" as const,
+        languages: [],
+        passageId: null,
+        subtopics: [],
+        hasSolution: i % 2 === 0,
+      })),
+      "TOPIC",
+    );
+    const { questions } = select({ pool: half });
+    const byId = new Map(half.entries.map((e) => [e.id, e]));
+    assert.ok(questions.length > 0);
+    assert.ok(
+      questions.every((q) => byId.get(q.questionId)?.hasSolution),
+      "an unexplained question was taken while explained ones were available",
+    );
+  });
+
+  it("still fills the drill when nothing has an explanation", () => {
+    // A bank with no written solutions is a worse drill, not a missing one.
+    const none = indexPool(
+      Array.from({ length: 20 }, (_, i) => ({
+        id: `bare-${i}`,
+        subject: "QUANT" as const,
+        topic: "Percentage",
+        difficulty: (["EASY", "MEDIUM", "HARD"] as const)[i % 3],
+        questionType: "STANDARD" as const,
+        languages: [],
+        passageId: null,
+        subtopics: [],
+        hasSolution: false,
+      })),
+      "TOPIC",
+    );
+    const { questions } = select({ pool: none });
+    assert.ok(questions.length > 0, "a bank with no solutions produced no drill");
+  });
+
+  it("weighs the explanation above the language, and keeps both as preferences", () => {
+    // A Hindi reader is better served by an explained English question than
+    // by an unexplained Hindi one — they can read the former with effort, and
+    // the latter teaches nobody anything.
+    const mixed = indexPool(
+      [
+        { id: "hi-bare", languages: ["HI" as const], hasSolution: false },
+        { id: "en-explained", languages: [], hasSolution: true },
+      ].map((x) => ({
+        id: x.id,
+        subject: "QUANT" as const,
+        topic: "Percentage",
+        difficulty: "EASY" as const,
+        questionType: "STANDARD" as const,
+        languages: x.languages,
+        passageId: null,
+        subtopics: [],
+        hasSolution: x.hasSolution,
+      })),
+      "TOPIC",
+    );
+    // One slot, so the choice between the two is the whole result. With both
+    // taken the final shuffle decides the order and the assertion would be
+    // about nothing.
+    const { questions } = select({ pool: mixed, language: "HI", cfg: { ...CFG, questionCount: 1 } });
+    assert.equal(questions.length, 1);
+    assert.equal(questions[0].questionId, "en-explained");
   });
 
   it("reports a focus that matches what the drill actually contains", () => {
@@ -790,6 +875,172 @@ describe("selection", () => {
     assert.ok(!DRILL_QUESTION_TYPES.includes("TITA"), "a type-in question has no option to highlight");
     assert.ok(DRILL_QUESTION_TYPES.includes("STANDARD"));
     assert.ok(DRILL_QUESTION_TYPES.includes("MSQ"));
+  });
+});
+
+describe("what the candidate is told", () => {
+  // The rule the whole module exists for: every sentence is a restatement of
+  // a stored field, so a claim with no data behind it is simply not made.
+  const label = "Profit, Loss & Discount";
+
+  it("names the real evidence for a weakness", () => {
+    const missedTwice = stateOf({
+      masteryScore: 18,
+      totalAttempts: 9,
+      correctAttempts: 3,
+      incorrectAttempts: 6,
+      consecutiveIncorrect: 2,
+      lastAttemptedAt: new Date(NOW.getTime() - 86_400_000),
+    });
+    const f = focusFor("WEAKNESS", label, missedTwice, CFG, NOW);
+    assert.equal(f.headline, "Weakness reinforcement");
+    assert.match(f.detail ?? "", /2 questions/, "the count came from somewhere other than the record");
+    assert.match(f.detail ?? "", /in a row/);
+  });
+
+  it("says nothing it cannot support", () => {
+    // A weakness slot can be filled for a concept with no record at all when
+    // the search widens. There is no evidence to cite, so none is invented.
+    assert.equal(focusFor("WEAKNESS", label, null, CFG, NOW).detail, null);
+    assert.equal(focusFor("PROGRESSION", label, null, CFG, NOW).detail, null);
+    assert.equal(focusFor("FILLER", label, null, CFG, NOW).detail, null);
+  });
+
+  it("uses the brief's own five reasons", () => {
+    assert.equal(REASON_HEADLINE.DIAGNOSTIC, "Finding your level");
+    assert.equal(REASON_HEADLINE.WEAKNESS, "Weakness reinforcement");
+    assert.equal(REASON_HEADLINE.REVISION, "Scheduled revision");
+    assert.equal(REASON_HEADLINE.PROGRESSION, "Level-up challenge");
+    assert.equal(REASON_HEADLINE.EXPLORATION, "New concept");
+  });
+
+  it("dates a revision from when the concept was last right", () => {
+    const due = stateOf({
+      masteryScore: 88,
+      totalAttempts: 14,
+      correctAttempts: 13,
+      lastCorrectAt: new Date(NOW.getTime() - 9 * 86_400_000),
+      nextRevisionAt: new Date(NOW.getTime() - 2 * 86_400_000),
+    });
+    const f = focusFor("REVISION", label, due, CFG, NOW);
+    assert.match(f.detail ?? "", /9 days ago/);
+    assert.match(f.detail ?? "", /fell due 2 days ago/);
+  });
+
+  it("tells a new concept apart from a neglected one", () => {
+    assert.match(focusFor("EXPLORATION", label, null, CFG, NOW).detail ?? "", /first question/i);
+    const stale = stateOf({
+      masteryScore: 50,
+      totalAttempts: 4,
+      lastAttemptedAt: new Date(NOW.getTime() - 40 * 86_400_000),
+    });
+    assert.match(focusFor("EXPLORATION", label, stale, CFG, NOW).detail ?? "", /last came up/);
+  });
+
+  it("stays true after the question has been answered", () => {
+    // The focus sentence explains why a question was *chosen* and remains on
+    // screen while the answer is read. Anything in the present perfect — "we
+    // have not asked you about this" — is false a second later, sitting next
+    // to a panel that has just counted the attempt.
+    const fresh = [
+      focusFor("DIAGNOSTIC", label, null, CFG, NOW).detail ?? "",
+      focusFor("EXPLORATION", label, null, CFG, NOW).detail ?? "",
+    ];
+    for (const sentence of fresh) {
+      assert.ok(sentence.length > 0);
+      assert.doesNotMatch(
+        sentence,
+        /have not (asked|practised|seen)/,
+        `"${sentence}" stops being true the moment it is answered`,
+      );
+    }
+  });
+
+  it("explains a correct answer that did not move the score", () => {
+    // The cap and the ceiling both mean a right answer can be worth zero. A
+    // candidate seeing no movement is owed the reason.
+    const fresh = stateOf({ masteryScore: 0, totalAttempts: 1 });
+    const note = outcomeNote("CORRECT", label, 0, fresh, CFG, NOW);
+    assert.match(note ?? "", /several attempts/);
+  });
+
+  it("promises reinforcement only in the terms the engine delivers", () => {
+    const after = stateOf({ masteryScore: 10, totalAttempts: 5, consecutiveIncorrect: 1 });
+    const wrong = outcomeNote("INCORRECT", label, -5, after, CFG, NOW);
+    // "A different question" is the load-bearing part: the cooldown
+    // guarantees it, and promising the same one back would be false.
+    assert.match(wrong ?? "", /different/);
+    assert.match(wrong ?? "", /prioritised/);
+
+    const skipped = outcomeNote("SKIPPED", label, -2, after, CFG, NOW);
+    assert.match(skipped ?? "", /come back/);
+  });
+
+  it("describes what is left of the session without over-promising", () => {
+    assert.equal(nextUpFor([]), null);
+    assert.equal(nextUpFor([{ conceptId: "a", label: "Percentage" }]), "More Percentage");
+    assert.equal(
+      nextUpFor([
+        { conceptId: "a", label: "Percentage" },
+        { conceptId: "a", label: "Percentage" },
+      ]),
+      "More Percentage",
+      "one concept twice is still one concept",
+    );
+    assert.equal(
+      nextUpFor([
+        { conceptId: "a", label: "Percentage" },
+        { conceptId: "b", label: "Algebra" },
+        { conceptId: "c", label: "Syllogism" },
+      ]),
+      "Mixed practice",
+      "naming one of three would be misleading",
+    );
+  });
+
+  it("forecasts the next drill from the state the generator will read", () => {
+    const rows = [
+      // Weak: freshly missed.
+      { conceptId: "QUANT/percentage", label: "Percentage", subject: "QUANT" as const, masteryScore: 22, consecutiveIncorrect: 2, totalAttempts: 8, nextRevisionAt: new Date(NOW.getTime() + 86_400_000) },
+      // Due for revision, and known.
+      { conceptId: "GK/history", label: "Indian History", subject: "GK" as const, masteryScore: 88, consecutiveIncorrect: 0, totalAttempts: 12, nextRevisionAt: new Date(NOW.getTime() - 86_400_000) },
+      // Strong and not due: not in the forecast at all.
+      { conceptId: "ENGLISH/errors", label: "Spotting Errors", subject: "ENGLISH" as const, masteryScore: 92, consecutiveIncorrect: 0, totalAttempts: 15, nextRevisionAt: new Date(NOW.getTime() + 20 * 86_400_000) },
+      // Never attempted: nothing to forecast from.
+      { conceptId: "QUANT/algebra", label: "Algebra", subject: "QUANT" as const, masteryScore: 0, consecutiveIncorrect: 0, totalAttempts: 0, nextRevisionAt: null },
+    ];
+    const out = nextFocus(rows, CFG, NOW);
+    assert.deepEqual(
+      out.map((r) => [r.label, r.kind]),
+      [["Percentage", "REINFORCEMENT"], ["Indian History", "REVISION"]],
+      "the forecast named something the engine would not pick",
+    );
+  });
+
+  it("agrees with the mastery page about what a concept's state is", () => {
+    assert.equal(conceptStateOf(null, CFG, NOW), "NEW");
+    assert.equal(
+      conceptStateOf(stateOf({ totalAttempts: 4, masteryScore: 20, consecutiveIncorrect: 1 }), CFG, NOW),
+      "NEEDS_WORK",
+    );
+    assert.equal(
+      conceptStateOf(
+        stateOf({ totalAttempts: 12, masteryScore: 90, nextRevisionAt: new Date(NOW.getTime() - 1000) }),
+        CFG,
+        NOW,
+      ),
+      "DUE",
+    );
+    assert.equal(
+      conceptStateOf(
+        stateOf({ totalAttempts: 12, masteryScore: 90, nextRevisionAt: new Date(NOW.getTime() + 86_400_000) }),
+        CFG,
+        NOW,
+      ),
+      "MASTERED",
+    );
+    assert.equal(masterySummary("NEW"), "Not assessed");
+    assert.equal(masterySummary("NEEDS_WORK"), "Needs practice");
   });
 });
 

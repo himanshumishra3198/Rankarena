@@ -503,18 +503,34 @@ function isViable(state: FillState, e: PoolEntry, ignoreCooldown: boolean): bool
 /**
  * Which of several viable questions to take.
  *
- * Shuffled by the seeded source, so the same candidate on the same day gets
- * the same question and two consecutive days do not. The one preference
- * applied first is the language: a Hindi reader gets a question that exists
- * in Hindi where one does, which is the brief's "prefer questions with
- * complete translations" — and a fallback to an English-only question rather
- * than an empty slot, because a readable question in the wrong language beats
- * no question at all.
+ * Shuffled by the seeded source first, so the same candidate on the same day
+ * gets the same question and two consecutive days do not. Two preferences are
+ * then applied over that shuffle, in order, and both fall back rather than
+ * leaving a slot empty:
+ *
+ *  1. A written solution. The explanation is what a drill is *for* — it is
+ *     the whole difference from a mock test — so a question that has one is a
+ *     better drill question than an otherwise identical question that does
+ *     not. A pool with none still fills the slot, and the client says plainly
+ *     that no solution has been written.
+ *
+ *  2. The reader's language, which is the brief's "prefer questions with
+ *     complete translations". A readable question in the wrong language still
+ *     beats no question at all.
+ *
+ * Solution first, because a Hindi candidate handed an English-only question
+ * can still read it with effort, whereas a question with no explanation
+ * teaches nobody anything in any language.
  */
 function bestOf(state: FillState, viable: PoolEntry[]): PoolEntry | undefined {
   const shuffled = state.rng.shuffle(viable);
-  if (state.language === "EN") return shuffled[0];
-  return shuffled.find((e) => e.languages.includes(state.language)) ?? shuffled[0];
+  const wanted = state.language === "EN"
+    ? shuffled
+    : // Stable partition rather than a sort: the shuffle is the tie-break,
+      // and sorting would throw it away.
+      [...shuffled.filter((e) => e.languages.includes(state.language)),
+       ...shuffled.filter((e) => !e.languages.includes(state.language))];
+  return wanted.find((e) => e.hasSolution) ?? wanted[0];
 }
 
 function commit(state: FillState, pick: { entry: PoolEntry; conceptId: string; reason: DrillSelectionReason }): void {

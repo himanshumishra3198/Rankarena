@@ -1,19 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../lib/api'
 import { usePageMeta } from '../lib/seo'
 import LandingNav from '../components/landing/LandingNav'
 import { QuestionContext } from '../components/QuestionContent'
 import { RichText } from '../components/RichText'
-import LanguageToggle from '../components/LanguageToggle'
-import { getPreferredLanguage, setPreferredLanguage, type Language } from '../lib/language'
+import ReportModal from '../components/ReportModal'
+import DrillProgress from '../components/drills/DrillProgress'
+import { segmentState, type Segment } from '../components/drills/segments'
+import SessionRail, { type SessionTotals } from '../components/drills/SessionRail'
+import { getPreferredLanguage, setPreferredLanguage, LANGUAGES, type Language } from '../lib/language'
 import { SUBJECT_COLOR, SUBJECT_SHORT, titleCase } from '../lib/practice'
 import { hasOption, OPTIONS, toggleOption, type Answer } from '../lib/answers'
+import { examLabel } from '../components/ExamBadge'
+import {
+  drillSoundOn,
+  playCorrect,
+  playDrillComplete,
+  playIncorrect,
+  setDrillSound,
+  unlockAudio,
+} from '../lib/sound'
 import {
   duration,
-  REASON_HINT,
   REASON_LABEL,
-  REASON_COLOR,
   signed,
   type DrillRoomQuestion,
   type DrillRoomResponse,
@@ -23,57 +33,59 @@ import {
 /**
  * The drill room.
  *
- * A training session, not an examination. One question at a time, no paper to
- * navigate, no palette, no clock counting down — and the answer the moment it
- * is submitted, because being told you were wrong and why is the entire point.
+ * A training session, not an examination. One question holds the left of the
+ * screen; the right carries what is happening to the candidate while they
+ * work — how the session is going, where this concept stands, and why the
+ * engine chose this question. There is no palette, no countdown and no
+ * submit-at-the-end, because none of those is how a skill is practised.
  *
- * Everything the screen shows comes from the server on load, and after each
- * answer from the server's reply. The client keeps no verdict of its own and
- * cannot: the key arrives only in the response to the submission. That is
- * what makes a refresh, a second device, a flat battery and a dropped
- * connection all recover to exactly the same place — and what makes the
- * mastery score unspoofable from here.
+ * Everything shown comes from the server: on load, and after each answer from
+ * the server's reply. The client holds no verdict of its own and cannot — the
+ * key arrives only in the response to the submission. That is what makes a
+ * refresh, a second device and a dropped connection all recover to the same
+ * place, and what makes the mastery score unspoofable from here.
  */
 
 type Phase = 'loading' | 'failed' | 'ready' | 'gone'
 
+/** Keys that pick an option, in the order the options are drawn. */
+const OPTION_KEYS = ['a', 'b', 'c', 'd']
+
 export default function DrillRoom() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  usePageMeta('Daily Drill — RankArena', 'Your personalised practice session.')
+  usePageMeta('Daily Training — RankArena', 'Your personalised practice session.')
 
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState<string | null>(null)
   const [drill, setDrill] = useState<DrillRoomResponse | null>(null)
   const [language, setLanguage] = useState<Language>(getPreferredLanguage)
 
-  /** Which question is on screen. An index into `drill.questions`. */
   const [cursor, setCursor] = useState(0)
   const [picked, setPicked] = useState<Answer | undefined>(undefined)
   const [submitting, setSubmitting] = useState(false)
   /** The server's reply to the question currently on screen. */
   const [verdict, setVerdict] = useState<SubmitResponse | null>(null)
 
-  /** Seconds on the current question, for the server's pace figures. */
   const [elapsed, setElapsed] = useState(0)
-  // Stamped when a question is put on screen, not at render: reading the
-  // clock during render is impure, and the value would be wrong anyway —
-  // the question the candidate is looking at arrives after the first render.
   const startedAt = useRef(0)
+
+  const [focusMode, setFocusMode] = useState(false)
+  const [soundOn, setSoundOn] = useState(drillSoundOn)
+  const [reporting, setReporting] = useState(false)
+  const [bookmarkBusy, setBookmarkBusy] = useState(false)
+  /** Replays the enter animation when the question changes. */
+  const [entering, setEntering] = useState(false)
 
   // ── Load, or resume ──────────────────────────────────────────────────────
   //
-  // `/drills/today` has no id, so it is resolved first and then replaced in
-  // the address bar with the drill's own URL — a link to a drill should be a
-  // link to that drill, not to whatever today happens to be.
+  // `/drills/today` has no id, so it is resolved first and the address bar is
+  // then replaced with the drill's own URL — a shared link should point at
+  // that drill, not at whatever today happens to be.
   //
-  // The phase is never reset to 'loading' on a re-read. On first mount it
-  // already is, and a language change does not move the questions — so the
+  // The phase is never reset to 'loading' on a re-read: on first mount it
+  // already is, and a language change does not move the questions, so the
   // drill stays on screen while the translated copy arrives.
-  //
-  // `cancelled` matters: switching language twice quickly would otherwise let
-  // the first response land after the second and put the room back into the
-  // language the candidate just left.
   useEffect(() => {
     let cancelled = false
 
@@ -103,8 +115,6 @@ export default function DrillRoom() {
         const data = res.data as DrillRoomResponse
         setDrill(data)
 
-        // Resume at the first unanswered question. A candidate coming back
-        // should not have to click past the ones they have done.
         const next = data.questions.findIndex(q => !q.answered)
         setCursor(next === -1 ? Math.max(data.questions.length - 1, 0) : next)
         setVerdict(null)
@@ -140,50 +150,86 @@ export default function DrillRoom() {
     }
   }, [id, language, navigate])
 
+  const current: DrillRoomQuestion | undefined = drill?.questions[cursor]
+  const answered = Boolean(verdict) || Boolean(current?.answered)
+
   // The per-question timer. Counting up, not down — a drill has no deadline,
-  // and the figure is there so the engine can tell a fluent answer from a
-  // laboured one.
+  // and the figure exists so the engine can tell a fluent answer from a
+  // laboured one. It stops the moment the answer is in.
   useEffect(() => {
-    if (phase !== 'ready' || verdict) return
+    if (phase !== 'ready' || answered) return
     const t = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt.current) / 1000)), 1000)
     return () => clearInterval(t)
-  }, [phase, verdict, cursor])
+  }, [phase, answered, cursor])
 
-  const current: DrillRoomQuestion | undefined = drill?.questions[cursor]
+  // ── Derived session state ───────────────────────────────────────────────
 
-  /** How many right answers in a row, within this session. */
-  const streak = useMemo(() => {
-    if (!drill) return 0
-    let n = 0
-    for (const q of drill.questions) {
-      if (!q.answered) continue
-      if (q.attempt?.result === 'CORRECT') n++
-      else n = 0
+  const totals: SessionTotals = useMemo(() => {
+    const qs = drill?.questions ?? []
+    let correct = 0
+    let incorrect = 0
+    let skipped = 0
+    let streak = 0
+    for (const q of qs) {
+      const r = q.attempt?.result
+      if (!r) continue
+      if (r === 'CORRECT') {
+        correct++
+        streak++
+      } else {
+        if (r === 'INCORRECT') incorrect++
+        else skipped++
+        streak = 0
+      }
     }
-    return n
+    return { completed: correct + incorrect + skipped, total: qs.length, correct, incorrect, skipped, streak }
   }, [drill])
 
-  const answeredCount = drill?.questions.filter(q => q.answered).length ?? 0
-  const total = drill?.questions.length ?? 0
+  const segments: Segment[] = useMemo(
+    () =>
+      (drill?.questions ?? []).map((q, i) => ({
+        position: q.position,
+        label: q.conceptLabel,
+        state: segmentState(q.attempt?.result),
+        current: i === cursor,
+      })),
+    [drill, cursor],
+  )
 
-  function changeLanguage(next: Language) {
-    setPreferredLanguage(next)
-    setLanguage(next)
+  /** Session time: what has been recorded, plus the question in hand. */
+  const sessionSeconds = (drill?.answeredSeconds ?? 0) + (answered ? 0 : elapsed)
+
+  function changeLanguage(nextLanguage: Language) {
+    setPreferredLanguage(nextLanguage)
+    setLanguage(nextLanguage)
   }
 
-  /** Replaces one question in place after it has been answered. */
-  function recordLocally(questionId: string, res: SubmitResponse) {
+  /** Folds the server's reply into the question it answered. */
+  function recordLocally(questionId: string, res: SubmitResponse, given: Answer | null) {
     setDrill(d =>
       d
         ? {
             ...d,
             answeredCount: res.answeredCount,
             status: res.drillStatus,
+            answeredSeconds: d.answeredSeconds + res.timeTakenSeconds,
             questions: d.questions.map(q =>
               q.questionId === questionId
                 ? {
                     ...q,
                     answered: true,
+                    tip: res.tip,
+                    outcomeNote: res.outcomeNote,
+                    concept: {
+                      ...q.concept,
+                      masteryScore: res.mastery.after,
+                      level: res.mastery.level,
+                      state: res.conceptState.state,
+                      stateLabel: res.conceptState.label,
+                      totalAttempts: q.concept.totalAttempts + 1,
+                      correctAttempts: q.concept.correctAttempts + (res.result === 'CORRECT' ? 1 : 0),
+                      incorrectAttempts: q.concept.incorrectAttempts + (res.result === 'INCORRECT' ? 1 : 0),
+                    },
                     question: {
                       ...q.question,
                       // The key and the explanation, now that they are ours.
@@ -192,7 +238,7 @@ export default function DrillRoom() {
                       solution: res.solution,
                     },
                     attempt: {
-                      answer: picked ?? null,
+                      answer: given,
                       result: res.result,
                       timeTakenSeconds: res.timeTakenSeconds,
                       masteryDelta: res.mastery.delta,
@@ -205,37 +251,44 @@ export default function DrillRoom() {
     )
   }
 
-  async function submit(kind: 'answer' | 'skip') {
-    if (!drill || !current || submitting || verdict) return
-    if (kind === 'answer' && !picked) return
-    setSubmitting(true)
-    const timeTakenSeconds = Math.max(0, Math.floor((Date.now() - startedAt.current) / 1000))
-    try {
-      const res = await api.post(
-        `/drills/${drill.id}/questions/${current.questionId}/${kind}`,
-        kind === 'answer' ? { answer: picked, timeTakenSeconds } : { timeTakenSeconds },
-      )
-      const body = res.data as SubmitResponse
-      setVerdict(body)
-      recordLocally(current.questionId, body)
-    } catch (e) {
-      const res = (e as { response?: { data?: { error?: string; code?: string } } }).response
-      if (res?.data?.code === 'EXPIRED') {
-        setError("This drill's day has passed, so it can no longer be answered.")
-        setPhase('gone')
-        return
+  const submit = useCallback(
+    async (kind: 'answer' | 'skip') => {
+      if (!drill || !current || submitting || answered) return
+      if (kind === 'answer' && !picked) return
+      setSubmitting(true)
+      setError(null)
+      const timeTakenSeconds = Math.max(0, Math.floor((Date.now() - startedAt.current) / 1000))
+      try {
+        const res = await api.post(
+          `/drills/${drill.id}/questions/${current.questionId}/${kind}`,
+          kind === 'answer' ? { answer: picked, timeTakenSeconds } : { timeTakenSeconds },
+        )
+        const body = res.data as SubmitResponse
+        setVerdict(body)
+        recordLocally(current.questionId, body, kind === 'answer' ? (picked ?? null) : null)
+        if (body.result === 'CORRECT') playCorrect()
+        else if (body.result === 'INCORRECT') playIncorrect()
+        if (body.drillStatus === 'COMPLETED') playDrillComplete()
+      } catch (e) {
+        const res = (e as { response?: { data?: { error?: string; code?: string } } }).response
+        if (res?.data?.code === 'EXPIRED') {
+          setError("This drill's day has passed, so it can no longer be answered.")
+          setPhase('gone')
+          return
+        }
+        // Anything else leaves the question unanswered and re-submittable.
+        // Nothing was recorded, so retrying is safe — and if the request did
+        // land, the duplicate comes back as the answer of record rather than
+        // overwriting it.
+        setError(res?.data?.error ?? 'That answer did not reach the server. Try again.')
+      } finally {
+        setSubmitting(false)
       }
-      // Anything else — a dropped connection, a 500 — leaves the question
-      // unanswered and re-submittable. Nothing was recorded, so trying again
-      // is safe, and if the request did land the duplicate is returned as the
-      // answer of record rather than overwriting it.
-      setError(res?.data?.error ?? 'That answer did not reach the server. Try again.')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+    },
+    [drill, current, submitting, answered, picked],
+  )
 
-  function next() {
+  const goNext = useCallback(() => {
     if (!drill) return
     setError(null)
     const upcoming = drill.questions.findIndex((q, i) => i > cursor && !q.answered)
@@ -253,7 +306,113 @@ export default function DrillRoom() {
     setPicked(undefined)
     startedAt.current = Date.now()
     setElapsed(0)
-  }
+    setEntering(true)
+  }, [drill, cursor, navigate])
+
+  const toggleBookmark = useCallback(async () => {
+    if (!current || bookmarkBusy) return
+    setBookmarkBusy(true)
+    try {
+      const res = await api.post(`/bookmarks/${current.questionId}`)
+      const on = Boolean(res.data?.bookmarked)
+      setDrill(d =>
+        d
+          ? {
+              ...d,
+              questions: d.questions.map(q =>
+                q.questionId === current.questionId ? { ...q, bookmarked: on } : q,
+              ),
+            }
+          : d,
+      )
+    } catch {
+      setError("Couldn't save that bookmark.")
+    } finally {
+      setBookmarkBusy(false)
+    }
+  }, [current, bookmarkBusy])
+
+  // Replays the enter transition, then clears the class so it can fire again.
+  useEffect(() => {
+    if (!entering) return
+    const t = setTimeout(() => setEntering(false), 280)
+    return () => clearTimeout(t)
+  }, [entering])
+
+  // ── Keyboard ─────────────────────────────────────────────────────────────
+  //
+  // What somebody working at speed actually wants: pick with A–D or 1–4,
+  // commit with Enter, skip with S. Suppressed while a field has focus or a
+  // modifier is held, so they never fight the browser or a form.
+  useEffect(() => {
+    if (phase !== 'ready') return
+
+    function onKey(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      const el = document.activeElement as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      if (reporting) return
+
+      const key = e.key.toLowerCase()
+
+      if (key === 'enter') {
+        e.preventDefault()
+        if (answered) goNext()
+        else if (picked) void submit('answer')
+        return
+      }
+      if (key === 'f') {
+        e.preventDefault()
+        setFocusMode(f => !f)
+        return
+      }
+      if (key === 'm') {
+        e.preventDefault()
+        const nextOn = !drillSoundOn()
+        setDrillSound(nextOn)
+        setSoundOn(nextOn)
+        if (nextOn) unlockAudio()
+        return
+      }
+      // Bookmark is K, not B. A-D pick options and must always win: a
+      // candidate reaching for option B and bookmarking the question instead
+      // is a shortcut that actively gets in the way.
+      if (key === 'k') {
+        e.preventDefault()
+        void toggleBookmark()
+        return
+      }
+      if (answered) return
+
+      if (key === 's') {
+        e.preventDefault()
+        void submit('skip')
+        return
+      }
+      const byLetter = OPTION_KEYS.indexOf(key)
+      const byDigit = '1234'.indexOf(key)
+      const index = byLetter >= 0 ? byLetter : byDigit
+      if (index >= 0) {
+        e.preventDefault()
+        const opt = OPTIONS[index]
+        const multi = current?.question.questionType === 'MSQ'
+        setPicked(prev => (multi ? toggleOption(prev, opt) : opt))
+      }
+    }
+
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [phase, answered, picked, reporting, current, submit, goNext, toggleBookmark])
+
+  // Escape leaves focus mode, which is the only way out without a mouse.
+  useEffect(() => {
+    if (!focusMode) return
+    function onEsc(e: KeyboardEvent) {
+      if (e.key === 'Escape') setFocusMode(false)
+    }
+    window.addEventListener('keydown', onEsc)
+    return () => window.removeEventListener('keydown', onEsc)
+  }, [focusMode])
 
   // ── Shells ───────────────────────────────────────────────────────────────
 
@@ -261,8 +420,12 @@ export default function DrillRoom() {
     return (
       <div className="lp db-page">
         <LandingNav active="Daily Drill" />
-        <main className="lp-shell">
-          <div className="db-skel" style={{ height: 420, marginTop: 30 }} />
+        <main className="lp-shell dq-page">
+          <div className="db-skel" style={{ height: 112, marginBottom: 18 }} />
+          <div className="dq-layout">
+            <div className="db-skel" style={{ height: 460 }} />
+            <div className="db-skel" style={{ height: 460 }} />
+          </div>
         </main>
       </div>
     )
@@ -291,188 +454,367 @@ export default function DrillRoom() {
   }
 
   const q = current.question
-  const answered = Boolean(verdict) || current.answered
-  const shownVerdict = verdict ?? (current.attempt ? fromAttempt(current) : null)
+  const shownVerdict = verdict ?? (current.attempt ? rebuild(current) : null)
   const multi = q.questionType === 'MSQ'
-  const pct = total ? Math.round((answeredCount / total) * 100) : 0
+  const given = (current.attempt?.answer ?? picked) as Answer | undefined
+  const finished = totals.completed >= totals.total
 
   return (
-    <div className="lp db-page dr-room-page">
-      <LandingNav active="Daily Drill" />
+    <div className={`lp db-page dq-room ${focusMode ? 'is-focused' : ''}`}>
+      {!focusMode && <LandingNav active="Daily Drill" />}
 
-      <main className="lp-shell dr-room">
-        {/* ── Progress ───────────────────────────────────────────────── */}
-        <div className="dr-room-top">
-          <div className="dr-room-count">
-            Question <b>{cursor + 1}</b> of {total}
+      <main className="lp-shell dq-page">
+        {/* ── Header ─────────────────────────────────────────────────── */}
+        <header className="dq-head">
+          <div className="dq-head-main">
+            <span className="dq-crumb">
+              Daily Drill <span aria-hidden="true">/</span> {examLabel(drill.exam)}
+            </span>
+            <h1 className="dq-title">Daily Training</h1>
+            <p className="dq-sub">Build skills, one question at a time.</p>
           </div>
-          <div className="dr-room-bar">
-            <div className="dr-room-bar-fill" style={{ width: `${pct}%` }} />
-          </div>
-          <div className="dr-room-right">
-            {streak >= 2 && (
-              <span className="dr-room-streak" title="Correct answers in a row">
-                <span aria-hidden="true">⚡</span> {streak} in a row
+
+          <div className="dq-head-side">
+            {drill.streak > 0 && (
+              <span className="dq-streak" title={`Longest streak: ${drill.longestStreak} days`}>
+                {drill.streak}-day streak
               </span>
             )}
-            <span className="dr-room-timer" aria-label="Time on this question">
-              {duration(answered ? (shownVerdict?.timeTakenSeconds ?? elapsed) : elapsed)}
-            </span>
-            <LanguageToggle value={language} onChange={changeLanguage} />
+            <div className="dq-lang" role="group" aria-label="Question language">
+              {LANGUAGES.map(l => (
+                <button
+                  key={l.code}
+                  type="button"
+                  className={`dq-lang-btn ${language === l.code ? 'is-on' : ''}`}
+                  aria-pressed={language === l.code}
+                  onClick={() => language !== l.code && changeLanguage(l.code)}
+                >
+                  {l.native}
+                </button>
+              ))}
+            </div>
+            <div className="dq-tools">
+              <button
+                type="button"
+                className={`dq-tool ${soundOn ? 'is-on' : ''}`}
+                aria-pressed={soundOn}
+                title={soundOn ? 'Mute feedback sounds (M)' : 'Unmute feedback sounds (M)'}
+                onClick={() => {
+                  const nextOn = !soundOn
+                  setSoundOn(nextOn)
+                  setDrillSound(nextOn)
+                  if (nextOn) unlockAudio()
+                }}
+              >
+                <SoundIcon on={soundOn} />
+                <span className="dq-sr">{soundOn ? 'Sound on' : 'Sound off'}</span>
+              </button>
+              <button
+                type="button"
+                className={`dq-tool ${focusMode ? 'is-on' : ''}`}
+                aria-pressed={focusMode}
+                title={focusMode ? 'Leave focus mode (F or Esc)' : 'Focus mode (F)'}
+                onClick={() => setFocusMode(f => !f)}
+              >
+                <FocusIcon on={focusMode} />
+                <span className="dq-sr">Focus mode</span>
+              </button>
+            </div>
           </div>
+        </header>
+
+        {/* ── Progress ───────────────────────────────────────────────── */}
+        <div className="dq-progress">
+          <div className="dq-progress-top">
+            <span className="dq-progress-count">
+              Question <b>{cursor + 1}</b> of {totals.total}
+            </span>
+            <span className="dq-progress-meta">
+              {totals.completed}/{totals.total} completed
+              <span className="dq-dot" aria-hidden="true">·</span>
+              <span className="lp-num">{duration(sessionSeconds)} elapsed</span>
+            </span>
+          </div>
+          <DrillProgress
+            segments={segments}
+            onJump={pos => {
+              const i = drill.questions.findIndex(x => x.position === pos)
+              if (i < 0) return
+              setCursor(i)
+              setVerdict(null)
+              setPicked(undefined)
+              setEntering(true)
+            }}
+          />
         </div>
 
-        {/* ── The question ───────────────────────────────────────────── */}
-        <section className="dr-q">
-          <header className="dr-q-head">
-            <span className="dr-q-subject" style={{ color: SUBJECT_COLOR[q.subject] }}>
-              {SUBJECT_SHORT[q.subject] ?? q.subject}
-            </span>
-            <span className="dr-q-concept">{current.conceptLabel}</span>
-            <span className={`mk-diff mk-diff-${current.difficulty.toLowerCase()}`}>
-              {titleCase(current.difficulty)}
-            </span>
-            <span
-              className="dr-q-reason"
-              style={{ color: REASON_COLOR[current.selectionReason] }}
-              title={REASON_HINT[current.selectionReason]}
-            >
-              {REASON_LABEL[current.selectionReason]}
-            </span>
-          </header>
+        {/* ── Two columns ────────────────────────────────────────────── */}
+        <div className="dq-layout">
+          <section className={`dq-card ${entering ? 'is-entering' : ''}`}>
+            <header className="dq-card-head">
+              <span className="dq-subject" style={{ color: SUBJECT_COLOR[q.subject] }}>
+                {SUBJECT_SHORT[q.subject] ?? q.subject}
+              </span>
+              <span className="dq-concept">{current.conceptLabel}</span>
+              <span className={`mk-diff mk-diff-${current.difficulty.toLowerCase()}`}>
+                {titleCase(current.difficulty)}
+              </span>
+              <span
+                className={`dq-reason is-${current.selectionReason.toLowerCase()}`}
+                title={current.focus.detail ?? undefined}
+              >
+                {current.focus.headline || REASON_LABEL[current.selectionReason]}
+              </span>
+            </header>
 
-          <QuestionContext q={{ ...q, questionType: q.questionType, language }} />
-          {q.imageUrl && (
-            <div className="qd-image">
-              <img src={q.imageUrl} alt="Question diagram" />
-            </div>
-          )}
-          {q.text && <RichText as="div" className="dr-q-text" html={q.text} />}
-
-          {/* Options. The same letters and the same shapes as the exam room,
-              so a candidate is not learning a second interface. */}
-          <div className="dr-opts">
-            {OPTIONS.map(opt => {
-              const isPicked = hasOption(answered ? (current.attempt?.answer as Answer) ?? picked : picked, opt)
-              const isKey = answered && isKeyOption(shownVerdict, q, opt)
-              const cls = answered
-                ? isKey
-                  ? 'is-correct'
-                  : isPicked
-                    ? 'is-wrong'
-                    : ''
-                : isPicked
-                  ? 'is-picked'
-                  : ''
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  className={`dr-opt ${cls}`}
-                  disabled={answered || submitting}
-                  aria-pressed={isPicked}
-                  onClick={() =>
-                    setPicked(prev => (multi ? toggleOption(prev, opt) : opt))
-                  }
-                >
-                  <span className="dr-opt-letter">{opt}</span>
-                  <span className="dr-opt-text">
-                    <RichText html={optionText(q, opt)} />
-                  </span>
-                  {answered && isKey && <span className="opt-tag correct-tag">✓ Correct</span>}
-                  {answered && isPicked && !isKey && <span className="opt-tag wrong-tag">Your answer</span>}
-                </button>
-              )
-            })}
-          </div>
-
-          {multi && !answered && (
-            <p className="xa-multi-hint">
-              <strong>More than one option is correct.</strong> Tick every one that applies.
-            </p>
-          )}
-
-          {/* ── The verdict ──────────────────────────────────────────── */}
-          {answered && shownVerdict && (
-            <div className={`dr-verdict ${verdictClass(shownVerdict.result)}`}>
-              <div className="dr-verdict-top">
-                <span className="dr-verdict-text">
-                  {shownVerdict.result === 'CORRECT'
-                    ? '✓ Correct'
-                    : shownVerdict.result === 'SKIPPED'
-                      ? '— Skipped'
-                      : '✗ Not this time'}
-                </span>
-                {/* The real figure the engine calculated, or nothing. A drill
-                    never invents a mastery change for the sake of the screen. */}
-                {shownVerdict.mastery.delta !== 0 && (
-                  <span className="dr-verdict-mastery">
-                    {current.conceptLabel} {signed(shownVerdict.mastery.delta)}
-                    {shownVerdict.mastery.level.name && (
-                      <span className="dr-verdict-level"> · {shownVerdict.mastery.level.name}</span>
-                    )}
-                  </span>
-                )}
-              </div>
-              {shownVerdict.result !== 'CORRECT' && (
-                <p className="dr-verdict-hint">{REASON_HINT[current.selectionReason]}</p>
+            <div className="dq-body">
+              <QuestionContext q={{ ...q, language }} />
+              {q.imageUrl && (
+                <div className="qd-image">
+                  <img src={q.imageUrl} alt="Question diagram" />
+                </div>
               )}
-            </div>
-          )}
+              {q.text && <RichText as="div" className="dq-stem" html={q.text} />}
 
-          {answered &&
-            (q.solution ? (
-              <div className="qd-solution dr-solution">
-                <div className="qd-solution-title">💡 Solution</div>
-                <RichText as="div" className="sol-explain-text" html={q.solution} />
+              {multi && !answered && (
+                <p className="xa-multi-hint">
+                  <strong>More than one option is correct.</strong> Tick every one that applies.
+                </p>
+              )}
+
+              <div className="dq-opts" role="group" aria-label="Answer options">
+                {OPTIONS.map((opt, i) => {
+                  const isPicked = hasOption(given, opt)
+                  const isKey = answered && isKeyOption(shownVerdict, q, opt)
+                  const cls = answered
+                    ? isKey
+                      ? 'is-correct'
+                      : isPicked
+                        ? 'is-wrong'
+                        : ''
+                    : isPicked
+                      ? 'is-picked'
+                      : ''
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      className={`dq-opt ${cls}`}
+                      disabled={answered || submitting}
+                      aria-pressed={isPicked}
+                      onClick={() => setPicked(prev => (multi ? toggleOption(prev, opt) : opt))}
+                    >
+                      <span className="dq-opt-key" aria-hidden="true">{opt}</span>
+                      <span className="dq-opt-text">
+                        <RichText html={optionText(q, opt)} />
+                      </span>
+                      {!answered && isPicked && <span className="dq-opt-tag">Selected</span>}
+                      {answered && isKey && <span className="dq-opt-tag is-correct">✓ Correct answer</span>}
+                      {answered && isPicked && !isKey && <span className="dq-opt-tag is-wrong">Your answer</span>}
+                      {!answered && (
+                        <span className="dq-sr">{` Press ${OPTION_KEYS[i].toUpperCase()} to choose`}</span>
+                      )}
+                    </button>
+                  )
+                })}
               </div>
-            ) : (
-              <p className="qd-no-solution">No written solution has been added for this one yet.</p>
-            ))}
 
-          {error && <p className="dr-room-error">{error}</p>}
+              {/* ── Feedback ─────────────────────────────────────────── */}
+              {answered && shownVerdict && (
+                <div className={`dq-feedback is-${shownVerdict.result.toLowerCase()}`} role="status">
+                  <div className="dq-feedback-top">
+                    <span className="dq-feedback-verdict">
+                      {shownVerdict.result === 'CORRECT'
+                        ? '✓ Correct. Well done.'
+                        : shownVerdict.result === 'SKIPPED'
+                          ? '— Skipped. Here is how it works.'
+                          : "✗ Not quite — let's learn."}
+                    </span>
+                    {/* The figure the engine actually calculated, or nothing.
+                        A nominal "+0 mastery" would be worse than silence. */}
+                    {shownVerdict.mastery.delta !== 0 && (
+                      <span
+                        className={
+                          shownVerdict.mastery.delta > 0
+                            ? 'dq-feedback-delta is-up'
+                            : 'dq-feedback-delta is-down'
+                        }
+                      >
+                        {signed(shownVerdict.mastery.delta)} mastery
+                      </span>
+                    )}
+                  </div>
 
-          {/* ── Controls ─────────────────────────────────────────────── */}
-          <footer className="dr-q-foot">
-            {!answered ? (
-              <>
-                <button
-                  className="lp-btn lp-btn-primary"
-                  disabled={!picked || submitting}
-                  onClick={() => submit('answer')}
-                >
-                  {submitting ? 'Checking…' : 'Submit Answer'}
-                </button>
-                <button
-                  className="lp-btn lp-btn-ghost"
-                  disabled={submitting}
-                  onClick={() => submit('skip')}
-                >
-                  Skip
-                </button>
-              </>
-            ) : (
-              <button className="lp-btn lp-btn-primary" onClick={next}>
-                {answeredCount >= total ? 'See your summary' : 'Next Question'}{' '}
-                <span aria-hidden="true">→</span>
-              </button>
-            )}
-            <span className="dr-q-foot-note">
-              {answered ? 'Nothing is scored here — this is practice.' : 'Answer or skip to see the explanation.'}
-            </span>
-          </footer>
-        </section>
+                  {q.solution ? (
+                    <div className="dq-solution">
+                      <span className="dq-solution-label">Solution</span>
+                      <RichText as="div" className="dq-solution-text" html={q.solution} />
+                    </div>
+                  ) : (
+                    <p className="dq-no-solution">
+                      No written solution has been added for this question yet — the correct option is marked
+                      above.
+                    </p>
+                  )}
+
+                  {/* Authored tip first, then what the engine did. Both are
+                      optional, and an absent one renders nothing at all. */}
+                  {current.tip && (
+                    <p className="dq-tip">
+                      <span className="dq-tip-label">Quick rule</span> {current.tip}
+                    </p>
+                  )}
+                  {current.outcomeNote && <p className="dq-note">{current.outcomeNote}</p>}
+                </div>
+              )}
+
+              {error && <p className="dq-error">{error}</p>}
+            </div>
+
+            {/* ── Actions ────────────────────────────────────────────── */}
+            <footer className="dq-actions">
+              {!answered ? (
+                <>
+                  <button
+                    type="button"
+                    className="dq-skip"
+                    disabled={submitting}
+                    onClick={() => submit('skip')}
+                  >
+                    Skip question
+                  </button>
+                  <button
+                    className="lp-btn lp-btn-primary dq-primary"
+                    disabled={!picked || submitting}
+                    onClick={() => submit('answer')}
+                  >
+                    {submitting ? 'Checking…' : 'Check answer'} <span aria-hidden="true">→</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="dq-minor">
+                    <button
+                      type="button"
+                      className={`dq-minor-btn ${current.bookmarked ? 'is-on' : ''}`}
+                      disabled={bookmarkBusy}
+                      aria-pressed={current.bookmarked}
+                      onClick={toggleBookmark}
+                    >
+                      {current.bookmarked ? '★ Bookmarked' : '☆ Bookmark'}
+                      <span className="dq-sr"> (K)</span>
+                    </button>
+                    <span className="dq-dot" aria-hidden="true">·</span>
+                    <button type="button" className="dq-minor-btn" onClick={() => setReporting(true)}>
+                      Report issue
+                    </button>
+                  </div>
+                  <button className="lp-btn lp-btn-primary dq-primary" onClick={goNext}>
+                    {finished ? 'See your summary' : 'Next question'} <span aria-hidden="true">→</span>
+                  </button>
+                </>
+              )}
+            </footer>
+
+            <div className="dq-foot">
+              <span>Practice only · Rating unaffected</span>
+              <span className="dq-kbd-hint">
+                {answered ? 'Enter to continue · K to bookmark' : 'A–D to choose · Enter to submit · S to skip'}
+              </span>
+            </div>
+          </section>
+
+          <SessionRail
+            totals={totals}
+            concept={current.concept}
+            focus={current.focus}
+            nextUp={drill.nextUp}
+            lastDelta={verdict ? verdict.mastery.delta : (current.attempt?.masteryDelta ?? null)}
+          />
+        </div>
+
+        {focusMode ? (
+          <p className="dq-focus-exit">
+            Focus mode — press <kbd>Esc</kbd> to bring the rest of the page back
+          </p>
+        ) : (
+          <div className="dq-leave">
+            <Link to="/drills" className="lp-link-arrow">
+              Save and exit <span aria-hidden="true">→</span>
+            </Link>
+            <span className="dq-muted">Your answers are saved as you go.</span>
+          </div>
+        )}
       </main>
+
+      {reporting && (
+        <ReportModal
+          questionId={current.questionId}
+          source={`drill:${drill.id}`}
+          questionLabel={`Question ${current.position}`}
+          onClose={() => setReporting(false)}
+        />
+      )}
     </div>
+  )
+}
+
+/**
+ * The two tool icons, drawn rather than typed.
+ *
+ * Emoji were the obvious thing and the wrong one: 🔇 and ⛶ render as a
+ * coloured glyph and a hairline box respectively, at sizes and weights the
+ * surrounding chrome does not control, and they look like a mistake next to
+ * everything else on the page. These inherit `currentColor`, so they pick up
+ * the button's own hover and pressed states.
+ */
+function SoundIcon({ on }: { on: boolean }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M7.2 2.6 4.3 5H2.3a.8.8 0 0 0-.8.8v4.4c0 .44.36.8.8.8h2l2.9 2.4a.5.5 0 0 0 .8-.38V3a.5.5 0 0 0-.8-.4Z"
+        fill="currentColor"
+      />
+      {on ? (
+        <>
+          <path d="M10.6 5.6a3.4 3.4 0 0 1 0 4.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+          <path d="M12.6 3.6a6.2 6.2 0 0 1 0 8.8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+        </>
+      ) : (
+        <path d="M10.6 6.2 14 9.6M14 6.2l-3.4 3.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      )}
+    </svg>
+  )
+}
+
+function FocusIcon({ on }: { on: boolean }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      {on ? (
+        // Arrows pointing in: leaving focus mode.
+        <path
+          d="M6.5 2v3a1.5 1.5 0 0 1-1.5 1.5H2M9.5 2v3A1.5 1.5 0 0 0 11 6.5h3M6.5 14v-3A1.5 1.5 0 0 0 5 9.5H2M9.5 14v-3a1.5 1.5 0 0 1 1.5-1.5h3"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        // Arrows pointing out: entering it.
+        <path
+          d="M2 5.5v-2a1.5 1.5 0 0 1 1.5-1.5h2M14 5.5v-2A1.5 1.5 0 0 0 12.5 2h-2M2 10.5v2A1.5 1.5 0 0 0 3.5 14h2M14 10.5v2a1.5 1.5 0 0 1-1.5 1.5h-2"
+          stroke="currentColor"
+          strokeWidth="1.3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
   )
 }
 
 function optionText(q: DrillRoomQuestion['question'], opt: string): string {
   return ({ A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD } as Record<string, string>)[opt] ?? ''
-}
-
-function verdictClass(result: SubmitResponse['result']): string {
-  return result === 'CORRECT' ? 'is-right' : result === 'SKIPPED' ? 'is-skipped' : 'is-wrong'
 }
 
 /**
@@ -490,8 +832,7 @@ function isKeyOption(
 ): boolean {
   const correctOptions = verdict?.reveal.correctOptions ?? q.correctOptions
   if (q.questionType === 'MSQ') return (correctOptions ?? []).includes(opt)
-  const single = verdict?.reveal.correctOption ?? q.correctOption
-  return opt === single
+  return opt === (verdict?.reveal.correctOption ?? q.correctOption)
 }
 
 /**
@@ -501,7 +842,7 @@ function isKeyOption(
  * state, so a resumed drill renders its answered questions exactly as it
  * rendered them when they were submitted.
  */
-function fromAttempt(row: DrillRoomQuestion): SubmitResponse | null {
+function rebuild(row: DrillRoomQuestion): SubmitResponse | null {
   if (!row.attempt) return null
   return {
     duplicate: false,
@@ -512,14 +853,17 @@ function fromAttempt(row: DrillRoomQuestion): SubmitResponse | null {
       correctOptions: row.question.correctOptions ?? null,
     },
     solution: row.question.solution ?? null,
+    tip: row.tip,
+    outcomeNote: row.outcomeNote,
+    conceptState: { state: row.concept.state, label: row.concept.stateLabel },
     mastery: {
       conceptId: row.conceptId,
       label: row.conceptLabel,
       subject: row.question.subject,
-      before: 0,
-      after: 0,
+      before: row.concept.masteryScore - row.attempt.masteryDelta,
+      after: row.concept.masteryScore,
       delta: row.attempt.masteryDelta,
-      level: { level: 0, name: '' },
+      level: row.concept.level,
       difficultyChange: 'SAME',
       nextRevisionAt: null,
     },

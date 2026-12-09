@@ -23,25 +23,29 @@ backend/src/lib/drills/
   mastery.ts    what one answer does to what a candidate knows  (pure)
   priority.ts   which concepts today's drill should train          (pure)
   select.ts     choosing the questions                             (pure)
+  narrate.ts    turning the record into what the candidate is told (pure)
   snapshot.ts   a question frozen as it was asked
   generate.ts   orchestration, persistence, concurrency
   attempt.ts    submitting an answer, atomically
   stats.ts      streaks and milestones                             (pure)
 
 backend/src/routes/drills.ts        the candidate-facing API
-backend/src/routes/adminDrills.ts   settings, coverage, engagement
+backend/src/routes/adminDrills.ts   settings, coverage, tips, engagement
 
-frontend/src/lib/drills.ts                     shared types and labels
-frontend/src/components/dashboard/DailyDrill.tsx   the dashboard card
-frontend/src/pages/DrillRoom.tsx               solving, one question at a time
-frontend/src/pages/DrillResult.tsx             summary and review
-frontend/src/pages/Drills.tsx                  progress, mastery, history
-frontend/src/pages/DrillConcept.tsx            one concept's evidence
+frontend/src/lib/drills.ts                          shared types and labels
+frontend/src/components/dashboard/DailyDrill.tsx    the dashboard card
+frontend/src/components/drills/DrillProgress.tsx    the per-question strip
+frontend/src/components/drills/segments.ts          its states and mapper
+frontend/src/components/drills/SessionRail.tsx      the live right-hand rail
+frontend/src/pages/DrillRoom.tsx                    solving, one at a time
+frontend/src/pages/DrillResult.tsx                  summary and review
+frontend/src/pages/Drills.tsx                       progress, mastery, history
+frontend/src/pages/DrillConcept.tsx                 one concept's evidence
 
-admin/src/pages/Drills.tsx          the engine's controls
+admin/src/pages/Drills.tsx          the engine's controls, and concept tips
 ```
 
-The four files marked *pure* take every input as an argument — the pool, the
+The five files marked *pure* take every input as an argument — the pool, the
 mastery, the clock, the randomness — and touch neither the database nor the
 clock of their own accord. That is what makes a thirty-day adaptation test
 possible at all.
@@ -241,6 +245,40 @@ basis of `drills-simulation.test.ts`.
 
 ---
 
+## 5a. What the candidate is told
+
+A screen that says "you've been struggling with this!" beside a concept it
+knows nothing about is the easy thing to build and the wrong one — the copy
+reads well whether or not it is true. So every sentence of personalisation is
+produced in `narrate.ts`, next to the record it describes, and is a
+restatement of a stored field: an attempt count, a date, a score, a scheduled
+revision.
+
+Three rules hold there:
+
+- **No evidence, no claim.** `focus.detail` is null when the record cannot
+  support a sentence, and the client renders the headline alone rather than
+  filling the gap.
+- **True after the answer, not just before.** The focus sentence explains why
+  a question was *chosen* and stays on screen while the explanation is read.
+  Anything in the present perfect — "we have not asked you about this" — is
+  false a second later, next to a panel that has just counted the attempt. The
+  wording is tense-safe, and a test pins it.
+- **The outcome note describes what the engine actually did.** "A different
+  question on this concept will be prioritised" is guaranteed by the cooldown;
+  "mastery is built from several attempts, so this one did not move the score"
+  is the cap explaining itself rather than an apology.
+
+The **learning tip** is the one piece of content that is neither derived nor
+generated. `drill_concept_tips` holds an admin-authored line per concept per
+language, shown beside the solution *after* the answer. It is empty until
+somebody writes something, and a concept without one shows none — a hint
+inferred from a topic's name would be the fabricated personalisation the
+feature exists to avoid. Admins write them on the Concept tips tab, which also
+lists every concept that could carry one and how many questions sit behind it.
+
+---
+
 ## 6. Lifecycle
 
 ```
@@ -302,7 +340,7 @@ a reader must cope with every version ever written.
 
 | Concern | How |
 |---|---|
-| The key must not go out early | `presentUnanswered()` strips `correctOption`, `answerConfig` **and `solution`** — the written solution states the answer in prose. `hasSolution` survives so the client can say one is coming. |
+| The key must not go out early | `presentUnanswered()` strips `correctOption`, `answerConfig` **and `solution`** — the written solution states the answer in prose. `hasSolution` survives so the client can say one is coming. The authored tip is withheld on the same basis. |
 | Answers are marked by the server | The client's own `result`/`correct`/`masteryDelta` in the body are ignored. `evaluate()` reads the snapshot. |
 | An answer is final | One `drill_question_attempts` row per drill question, by unique index. A resubmission returns the row unchanged with `duplicate: true` — mastery moves exactly once per question however many times the submit arrives. |
 | Ownership | Checked in the `where`, not compared afterwards. "Not yours" answers 404, not 403: confirming a drill exists is itself information. |
@@ -337,6 +375,8 @@ PUT    /admin/drills/config/:exam          partial; only what was sent is writte
 POST   /admin/drills/config/:exam/reset    deletes the row, back to defaults
 GET    /admin/drills/coverage?exam=
 GET    /admin/drills/metrics?exam=&days=
+GET    /admin/drills/tips?exam=            authored tips + the concepts that could carry one
+PUT    /admin/drills/tips/:exam            {conceptId, language, tip}; blank removes
 PATCH  /admin/drills/questions             {questionIds, drillEnabled}
 GET    /admin/drills/eligible-count?exam=
 ```
@@ -360,11 +400,44 @@ migration every time the engine grows a knob.
 
 ---
 
-## 11. Tests
+## 11. The room
+
+The solving screen is a training session, not an exam room — two columns on a
+desk, one on a phone.
+
+**Left (≈70%).** The question, with its section, concept, difficulty and the
+reason the engine chose it. Options are buttons, not radios: there is nothing
+to change once submitted. After the answer the same card carries the verdict,
+the real mastery movement, the solution, the authored tip, the engine's note,
+and bookmark / report.
+
+**Right (≈30%).** What is happening to the candidate while they work: today's
+performance, the current concept's mastery with an animated meter, and the
+training focus. A panel with nothing true to say is not rendered. Below
+1000px the whole rail collapses behind one "Session stats" row.
+
+**Progress** is one segment per question — green, red, grey, blue — with the
+current position marked by a ring *over* the verdict colour, so stepping back
+to an answered question still shows where you are. Colour is never the only
+signal: every segment carries its own label and the strip is a list with
+`aria-current` on the step.
+
+**Keyboard.** `A`–`D` or `1`–`4` pick, `Enter` submits then advances, `S`
+skips, `K` bookmarks, `F` toggles focus mode, `M` mutes. Option keys always
+win: bookmark is on `K` precisely because `B` is option B.
+
+**Focus mode** drops the nav and the rail and narrows the measure to the
+question alone. **Sound** is off until switched on — a drill is sat in public
+as often as not — and the preference is remembered. Both the enter animation
+and the meter transition are dropped under `prefers-reduced-motion`.
+
+---
+
+## 12. Tests
 
 ```
-tests/drills-engine.test.ts       73 tests, no DB: the rules in isolation
-tests/drills-api.test.ts          36 tests, real DB: the HTTP contract
+tests/drills-engine.test.ts       85 tests, no DB: the rules in isolation
+tests/drills-api.test.ts          45 tests, real DB: the HTTP contract
 tests/drills-simulation.test.ts   15 tests, no DB: thirty days of adaptation
 ```
 
@@ -379,7 +452,7 @@ for a month still produces a full drill every day.
 
 ---
 
-## 12. Known limitations
+## 13. Known limitations
 
 - **Thin concepts repeat.** A concept with a handful of eligible questions per
   difficulty will serve the same ones every fortnight. The coverage report
@@ -401,3 +474,9 @@ for a month still produces a full drill every day.
   easier set.
 - **Mastery is topic-grained** until `SUBTOPIC` tags are attached to questions.
   The engine already handles subtopics; the data does not exist yet.
+- **Concept tips start empty.** The strip under the solution appears only for
+  concepts an admin has written one for, which is the honest default but means
+  the feature looks absent until somebody fills a few in.
+- **The focus sentence is computed at generation**, so it describes why a
+  question was chosen rather than what has happened since. The wording is
+  tense-safe for that reason; it is not a live commentary.

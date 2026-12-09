@@ -23,7 +23,7 @@ import type { Exam, Section } from '../lib/types'
  * about a question is one switch on its form.
  */
 
-type Tab = 'settings' | 'coverage' | 'metrics'
+type Tab = 'settings' | 'coverage' | 'tips' | 'metrics'
 
 interface Distribution {
   WEAKNESS: number
@@ -104,6 +104,21 @@ interface Coverage {
   }[]
 }
 
+interface TipRow {
+  id: string
+  conceptId: string
+  language: 'EN' | 'HI'
+  tip: string
+  updatedAt: string
+}
+
+interface TipsResponse {
+  exam: Exam
+  languages: ('EN' | 'HI')[]
+  tips: TipRow[]
+  concepts: { conceptId: string; label: string; subject: Section; questions: number }[]
+}
+
 interface Metrics {
   windowDays: number
   since: string
@@ -145,6 +160,11 @@ export default function Drills() {
   const [draft, setDraft] = useState<DrillConfig | null>(null)
   const [coverage, setCoverage] = useState<Coverage | null>(null)
   const [metrics, setMetrics] = useState<Metrics | null>(null)
+  const [tips, setTips] = useState<TipsResponse | null>(null)
+  /** Concept id + language -> the text in the box, before it is saved. */
+  const [tipDrafts, setTipDrafts] = useState<Record<string, string>>({})
+  const [tipLanguage, setTipLanguage] = useState<'EN' | 'HI'>('EN')
+  const [savingTip, setSavingTip] = useState<string | null>(null)
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -177,15 +197,18 @@ export default function Drills() {
 
     void (async () => {
       try {
-        const [cfg, cov, met] = await Promise.all([
+        const [cfg, cov, met, tp] = await Promise.all([
           fetchConfig(),
           api.get<Coverage>('/admin/drills/coverage', { params: { exam } }).then(r => r.data),
           api.get<Metrics>('/admin/drills/metrics', { params: { exam, days: 30 } }).then(r => r.data),
+          api.get<TipsResponse>('/admin/drills/tips', { params: { exam } }).then(r => r.data),
         ])
         if (cancelled) return
         applyConfig(cfg, exam)
         setCoverage(cov)
         setMetrics(met)
+        setTips(tp)
+        setTipDrafts({})
       } catch {
         if (!cancelled) setError('Could not load the drill settings.')
       } finally {
@@ -239,6 +262,38 @@ export default function Drills() {
     }
   }
 
+  /** The current text for one concept+language: the draft if edited, else stored. */
+  function tipValue(conceptId: string): string {
+    const key = `${conceptId}|${tipLanguage}`
+    if (key in tipDrafts) return tipDrafts[key]
+    return tips?.tips.find(t => t.conceptId === conceptId && t.language === tipLanguage)?.tip ?? ''
+  }
+
+  async function saveTip(conceptId: string) {
+    const key = `${conceptId}|${tipLanguage}`
+    setSavingTip(key)
+    setError('')
+    try {
+      await api.put(`/admin/drills/tips/${exam}`, {
+        conceptId,
+        language: tipLanguage,
+        tip: tipValue(conceptId),
+      })
+      const fresh = await api.get<TipsResponse>('/admin/drills/tips', { params: { exam } })
+      setTips(fresh.data)
+      setTipDrafts(d => {
+        const { [key]: _gone, ...rest } = d
+        void _gone
+        return rest
+      })
+      setMessage('Saved.')
+    } catch {
+      setError('Could not save that tip.')
+    } finally {
+      setSavingTip(null)
+    }
+  }
+
   const sections = current?.sections ?? []
   const slotTotal = draft
     ? draft.distribution.WEAKNESS + draft.distribution.REVISION + draft.distribution.EXPLORATION + draft.distribution.PROGRESSION
@@ -279,6 +334,7 @@ export default function Drills() {
           {([
             ['settings', 'Settings'],
             ['coverage', 'Coverage'],
+            ['tips', 'Concept tips'],
             ['metrics', 'Engagement'],
           ] as [Tab, string][]).map(([key, label]) => (
             <button
@@ -661,6 +717,89 @@ export default function Drills() {
                         </td>
                       </tr>
                     ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )
+        ) : tab === 'tips' ? (
+          !tips ? (
+            <p className="empty">No concepts to write about yet.</p>
+          ) : (
+            <>
+              <div className="card">
+                <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>Concept tips</h2>
+                <p className="drill-help">
+                  A one-line rule shown beside the solution <i>after</i> a candidate has answered — never
+                  before, and never generated. A concept with no tip simply shows none, which is the honest
+                  outcome: a hint invented from a topic's name would be worse than silence. Clear the box and
+                  save to remove one.
+                </p>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
+                  <span className="section-limit-label">Language</span>
+                  {tips.languages.map(l => (
+                    <button
+                      key={l}
+                      className={`btn btn-sm ${tipLanguage === l ? 'btn-primary' : 'btn-ghost'}`}
+                      onClick={() => setTipLanguage(l)}
+                    >
+                      {l === 'EN' ? 'English' : 'Hindi'}
+                    </button>
+                  ))}
+                  <span className="section-limit-unit" style={{ marginLeft: 8 }}>
+                    {tips.tips.filter(t => t.language === tipLanguage).length} written of {tips.concepts.length}{' '}
+                    concepts
+                  </span>
+                </div>
+              </div>
+
+              <div className="card">
+                <table className="drill-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: '24%' }}>Concept</th>
+                      <th style={{ width: 70 }}>Questions</th>
+                      <th>Tip</th>
+                      <th style={{ width: 90 }} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tips.concepts.map(c => {
+                      const key = `${c.conceptId}|${tipLanguage}`
+                      const stored =
+                        tips.tips.find(t => t.conceptId === c.conceptId && t.language === tipLanguage)?.tip ?? ''
+                      const value = tipValue(c.conceptId)
+                      const dirty = value !== stored
+                      return (
+                        <tr key={c.conceptId}>
+                          <td>
+                            <div style={{ fontWeight: 600, color: 'var(--heading)' }}>{c.label}</div>
+                            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{c.subject}</div>
+                          </td>
+                          <td>{c.questions}</td>
+                          <td>
+                            <input
+                              className="input"
+                              maxLength={400}
+                              placeholder="e.g. For divisibility by 3, check the digit sum."
+                              value={value}
+                              onChange={e =>
+                                setTipDrafts(d => ({ ...d, [key]: e.target.value }))
+                              }
+                            />
+                          </td>
+                          <td>
+                            <button
+                              className={`btn btn-sm ${dirty ? 'btn-primary' : 'btn-ghost'}`}
+                              disabled={!dirty || savingTip === key}
+                              onClick={() => saveTip(c.conceptId)}
+                            >
+                              {savingTip === key ? '…' : stored && !value ? 'Remove' : 'Save'}
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>

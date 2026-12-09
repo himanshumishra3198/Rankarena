@@ -69,7 +69,7 @@ function buildPool(perBand = 14): Pool {
           questionType: "STANDARD",
           languages: [],
           passageId: null,
-          subtopics: [],
+          subtopics: [], hasSolution: true,
         });
       }
     }
@@ -473,7 +473,7 @@ describe("thirty days of drills", () => {
             questionType: "STANDARD" as const,
             languages: [],
             passageId: null,
-            subtopics: [],
+            subtopics: [], hasSolution: true,
           })),
         ),
       ),

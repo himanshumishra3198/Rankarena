@@ -242,3 +242,19 @@ export type UserDrillStats = Prisma.UserDrillStatsModel
  *  * with an untouched row.
  */
 export type DrillConfig = Prisma.DrillConfigModel
+/**
+ * Model DrillConceptTip
+ * *
+ *  * A short, admin-authored note about one concept.
+ *  *
+ *  * Shown beside the solution after a candidate has answered — the brief's
+ *  * "concept-specific learning tip, where available". The "where available" is
+ *  * the whole design: this table is empty until somebody writes something, and
+ *  * a concept with no row simply shows no tip. Nothing is generated, because a
+ *  * tip invented from the concept's name is exactly the fabricated
+ *  * personalisation the brief rules out.
+ *  *
+ *  * Keyed by language as well as concept, so a Hindi reader gets a Hindi tip or
+ *  * none — never an English one wedged under a Hindi solution.
+ */
+export type DrillConceptTip = Prisma.DrillConceptTipModel

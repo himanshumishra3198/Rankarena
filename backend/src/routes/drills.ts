@@ -2,10 +2,21 @@ import { Router, Response } from "express";
 import { z } from "zod";
 import prisma from "../lib/prisma";
 import { authenticate, AuthRequest } from "../middleware/auth";
-import type { Exam, Language, Subject } from "../generated/prisma/enums";
+import type { Difficulty, Exam, Language, Subject } from "../generated/prisma/enums";
 import { parseExamOrNull } from "../lib/exams";
 import { parseLanguage } from "../lib/i18n";
-import { drillConfig } from "../lib/drills/config";
+import { drillConfig, type DrillConfigValues } from "../lib/drills/config";
+import type { MasteryState } from "../lib/drills/mastery";
+import {
+  conceptStateOf,
+  focusFor,
+  masterySummary,
+  nextFocus,
+  nextUpFor,
+  outcomeNote,
+  type ConceptState,
+  type QuestionFocus,
+} from "../lib/drills/narrate";
 import { conceptLabel, isValidConceptId, masteryLevel, MASTERY_LEVELS } from "../lib/drills/concepts";
 import { addDays, istDay } from "../lib/drills/day";
 import { ensureDrill, findDrill, DRILL_SELECT } from "../lib/drills/generate";
@@ -127,6 +138,32 @@ interface RoomQuestion {
   availableLanguages: Language[];
   answered: boolean;
   question: Record<string, unknown>;
+  /**
+   * Where this candidate stands on the concept, as the engine has it.
+   *
+   * Sent per question rather than per drill because the room's mastery card
+   * tracks the question on screen, and one drill walks through six or seven
+   * concepts.
+   */
+  concept: {
+    conceptId: string;
+    label: string;
+    subject: Subject;
+    masteryScore: number;
+    level: { level: number; name: string };
+    state: ConceptState;
+    stateLabel: string;
+    totalAttempts: number;
+    correctAttempts: number;
+    incorrectAttempts: number;
+  };
+  /** Why the engine chose this one, from the candidate's own record. */
+  focus: QuestionFocus;
+  bookmarked: boolean;
+  /** Admin-authored, and null far more often than not. Answered only. */
+  tip: string | null;
+  /** What the engine did with the answer. Answered only. */
+  outcomeNote: string | null;
   attempt?: {
     answer: unknown;
     result: string;
@@ -136,9 +173,22 @@ interface RoomQuestion {
   };
 }
 
-async function withQuestions(drillId: string, language: Language): Promise<RoomQuestion[]> {
+/**
+ * Everything the room needs, in four queries.
+ *
+ * The drill's rows, then — batched across the whole drill rather than per
+ * question — the candidate's mastery for the concepts on it, which of its
+ * questions they have bookmarked, and any authored tips for those concepts.
+ * Per-question lookups here would be three round trips times fifteen.
+ */
+async function withQuestions(
+  drill: { id: string; userId: string; exam: Exam },
+  language: Language,
+  cfg: DrillConfigValues,
+  now: Date,
+): Promise<RoomQuestion[]> {
   const rows = await prisma.dailyDrillQuestion.findMany({
-    where: { drillId },
+    where: { drillId: drill.id },
     orderBy: { position: "asc" },
     select: {
       id: true,
@@ -154,23 +204,70 @@ async function withQuestions(drillId: string, language: Language): Promise<RoomQ
     },
   });
 
+  const conceptIds = [...new Set(rows.map((r) => r.conceptId))];
+  const questionIds = rows.map((r) => r.questionId).filter((id): id is string => id !== null);
+
+  const [masteryRows, bookmarks, tips] = await Promise.all([
+    prisma.userConceptMastery.findMany({
+      where: { userId: drill.userId, exam: drill.exam, conceptId: { in: conceptIds } },
+    }),
+    questionIds.length
+      ? prisma.bookmark.findMany({
+          where: { userId: drill.userId, questionId: { in: questionIds } },
+          select: { questionId: true },
+        })
+      : [],
+    conceptIds.length
+      ? prisma.drillConceptTip.findMany({
+          where: { exam: drill.exam, conceptId: { in: conceptIds }, language },
+          select: { conceptId: true, tip: true },
+        })
+      : [],
+  ]);
+
+  const mastery = new Map(masteryRows.map((m) => [m.conceptId, toMasteryState(m)]));
+  const bookmarked = new Set(bookmarks.map((b) => b.questionId));
+  const tipOf = new Map(tips.map((t) => [t.conceptId, t.tip]));
+
   return rows.flatMap((r): RoomQuestion[] => {
     const snapshot = asSnapshot(r.snapshot);
     if (!snapshot) return [];
+
+    const label = snapshot.topic?.trim() || conceptLabel(r.conceptId, snapshot.subject);
+    const m = mastery.get(r.conceptId) ?? null;
+    const state = conceptStateOf(m, cfg, now);
+
     const base = {
       position: r.position,
       questionId: snapshot.questionId,
       selectionReason: r.selectionReason,
       conceptId: r.conceptId,
-      conceptLabel: snapshot.topic?.trim() || conceptLabel(r.conceptId, snapshot.subject),
+      conceptLabel: label,
       difficulty: r.difficultyAtAssignment,
       availableLanguages: snapshotLanguages(snapshot),
+      concept: {
+        conceptId: r.conceptId,
+        label,
+        subject: snapshot.subject,
+        masteryScore: m?.masteryScore ?? 0,
+        level: masteryLevel(m?.masteryScore ?? 0),
+        state,
+        stateLabel: masterySummary(state),
+        totalAttempts: m?.totalAttempts ?? 0,
+        correctAttempts: m?.correctAttempts ?? 0,
+        incorrectAttempts: m?.incorrectAttempts ?? 0,
+      },
+      focus: focusFor(r.selectionReason, label, m, cfg, now),
+      bookmarked: r.questionId !== null && bookmarked.has(r.questionId),
     };
+
     if (!r.attempt) {
       return [
         {
           ...base,
           answered: false,
+          tip: null,
+          outcomeNote: null,
           question: presentUnanswered(snapshot, language) as unknown as Record<string, unknown>,
         },
       ];
@@ -179,6 +276,13 @@ async function withQuestions(drillId: string, language: Language): Promise<RoomQ
       {
         ...base,
         answered: true,
+        // The tip and the engine's note are both post-answer: one is content
+        // the candidate has now earned, the other describes what their answer
+        // just did.
+        tip: tipOf.get(r.conceptId) ?? null,
+        outcomeNote: m
+          ? outcomeNote(r.attempt.result, label, r.attempt.masteryDelta, m, cfg, now)
+          : null,
         question: presentAnswered(snapshot, language) as unknown as Record<string, unknown>,
         attempt: {
           answer: r.attempt.answer,
@@ -190,6 +294,65 @@ async function withQuestions(drillId: string, language: Language): Promise<RoomQ
       },
     ];
   });
+}
+
+/** A stored mastery row, as the pure engine modules want it. */
+function toMasteryState(r: {
+  masteryScore: number;
+  currentDifficulty: Difficulty;
+  totalAttempts: number;
+  correctAttempts: number;
+  incorrectAttempts: number;
+  skippedAttempts: number;
+  consecutiveCorrect: number;
+  consecutiveIncorrect: number;
+  avgTimeSeconds: number;
+  lastAttemptedAt: Date | null;
+  lastCorrectAt: Date | null;
+  nextRevisionAt: Date | null;
+  revisionStage: number;
+}): MasteryState {
+  return {
+    masteryScore: r.masteryScore,
+    currentDifficulty: r.currentDifficulty,
+    totalAttempts: r.totalAttempts,
+    correctAttempts: r.correctAttempts,
+    incorrectAttempts: r.incorrectAttempts,
+    skippedAttempts: r.skippedAttempts,
+    consecutiveCorrect: r.consecutiveCorrect,
+    consecutiveIncorrect: r.consecutiveIncorrect,
+    avgTimeSeconds: r.avgTimeSeconds,
+    lastAttemptedAt: r.lastAttemptedAt,
+    lastCorrectAt: r.lastCorrectAt,
+    nextRevisionAt: r.nextRevisionAt,
+    revisionStage: r.revisionStage,
+  };
+}
+
+/** The room payload: the card's figures, the questions, and what is still ahead. */
+async function roomPayload(
+  drill: { id: string; userId: string; exam: Exam; drillDate: string; status: string; language: Language; totalQuestions: number; plan: unknown; startedAt: Date | null; completedAt: Date | null },
+  language: Language,
+  today: string,
+) {
+  const cfg = await drillConfig(drill.exam);
+  const now = new Date();
+  const questions = await withQuestions(drill, language, cfg, now);
+
+  const remaining = questions
+    .filter((q) => !q.answered)
+    .map((q) => ({ conceptId: q.conceptId, label: q.conceptLabel }));
+
+  return {
+    ...(await summarise(drill, drill.userId, today)),
+    language,
+    // Summed from the attempts rather than taken from the wall clock: a drill
+    // left open overnight has not been sat for fourteen hours, and the
+    // session timer must not say so.
+    answeredSeconds: questions.reduce((n, q) => n + (q.attempt?.timeTakenSeconds ?? 0), 0),
+    nextUp: nextUpFor(remaining),
+    questions,
+  };
 }
 
 // ── GET /drills/today ────────────────────────────────────────────────────
@@ -585,11 +748,7 @@ router.get("/:drillId", async (req: AuthRequest, res: Response) => {
   const status = await expireIfStale(drill, today);
   const language = req.query.language ? parseLanguage(req.query.language) : drill.language;
 
-  res.json({
-    ...(await summarise({ ...drill, status }, req.user!.id, today)),
-    language,
-    questions: await withQuestions(drill.id, language),
-  });
+  res.json(await roomPayload({ ...drill, status }, language, today));
 });
 
 // ── POST /drills/:drillId/start ──────────────────────────────────────────
@@ -630,11 +789,7 @@ router.post("/:drillId/start", async (req: AuthRequest, res: Response) => {
   }
 
   const fresh = await findDrill(drill.userId, drill.exam, drill.drillDate);
-  res.json({
-    ...(await summarise(fresh ?? drill, req.user!.id, today)),
-    language,
-    questions: await withQuestions(drill.id, language),
-  });
+  res.json(await roomPayload(fresh ?? drill, language, today));
 });
 
 /**
@@ -790,6 +945,39 @@ router.get("/:drillId/result", async (req: AuthRequest, res: Response) => {
     where: { userId_exam: { userId: drill.userId, exam: drill.exam } },
   });
 
+  // What tomorrow's drill will prioritise, read off the mastery rows as they
+  // stand *now* — the same input the generator will use in the morning, so
+  // this is a forecast from the real state rather than a restatement of
+  // today's mistakes.
+  const cfg = await drillConfig(drill.exam);
+  const allMastery = await prisma.userConceptMastery.findMany({
+    where: { userId: drill.userId, exam: drill.exam },
+    select: {
+      conceptId: true,
+      label: true,
+      subject: true,
+      masteryScore: true,
+      consecutiveIncorrect: true,
+      totalAttempts: true,
+      nextRevisionAt: true,
+    },
+  });
+  const upcoming = nextFocus(allMastery, cfg, new Date());
+
+  /**
+   * Milestones unlocked by this drill.
+   *
+   * Taken from the date stamped on each badge rather than from the submit
+   * response, so reloading the summary still shows them — the response that
+   * carried `newAchievements` is long gone by then. A badge earned on this
+   * drill's day is a badge this drill earned: a candidate completes one drill
+   * per exam per day, so there is nothing else it could have been.
+   */
+  const held = (stats?.achievements ?? {}) as Record<string, string>;
+  const earnedToday = achievementCatalogue()
+    .filter((a) => held[a.code]?.slice(0, 10) === (drill.completedAt ?? new Date()).toISOString().slice(0, 10))
+    .map((a) => ({ ...a, unlockedAt: held[a.code] }));
+
   res.json({
     id: drill.id,
     exam: drill.exam,
@@ -802,6 +990,17 @@ router.get("/:drillId/result", async (req: AuthRequest, res: Response) => {
     wrong,
     skipped,
     accuracy: Math.round((correct / answered.length) * 100),
+    /**
+     * Accuracy over the questions actually attempted.
+     *
+     * A skip is not a wrong answer anywhere else in this feature, so counting
+     * it against accuracy here would contradict the engine — and would punish
+     * the candidate twice for running out of time. Both figures are sent:
+     * this is the headline, `accuracy` is the share of the whole drill.
+     */
+    accuracyAnswered:
+      correct + wrong > 0 ? Math.round((correct / (correct + wrong)) * 100) : null,
+    attemptedCount: correct + wrong,
     totalSeconds,
     averageSeconds: Math.round(totalSeconds / answered.length),
     diagnostic: planOf(drill.plan)?.diagnostic ?? false,
@@ -834,6 +1033,11 @@ router.get("/:drillId/result", async (req: AuthRequest, res: Response) => {
         nextRevisionAt: nowByConcept.get(m.conceptId)?.nextRevisionAt ?? null,
       }))
       .sort((a, b) => b.missed - a.missed || a.label.localeCompare(b.label)),
+    // Named separately from `needsPractice`, which is about today: this is
+    // what the next drill will actually open with, reinforcement and revision
+    // alike.
+    nextFocus: upcoming,
+    achievementsEarned: earnedToday,
     questions: rows.flatMap((r) => {
       const snapshot = asSnapshot(r.snapshot);
       if (!snapshot) return [];

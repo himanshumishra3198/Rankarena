@@ -120,6 +120,32 @@ export interface DrillAttempt {
   answeredAt?: string
 }
 
+/** Where the candidate stands on one concept, as the engine has it. */
+export interface ConceptStanding {
+  conceptId: string
+  label: string
+  subject: Section
+  masteryScore: number
+  level: MasteryLevel
+  state: ConceptState
+  stateLabel: string
+  totalAttempts: number
+  correctAttempts: number
+  incorrectAttempts: number
+}
+
+/**
+ * Why this question, in the candidate's terms.
+ *
+ * Written by the server from the stored record. `detail` is null whenever
+ * there is no evidence worth citing — the client must render the headline
+ * alone rather than filling the gap with something encouraging.
+ */
+export interface QuestionFocus {
+  headline: string
+  detail: string | null
+}
+
 export interface DrillRoomQuestion {
   position: number
   questionId: string
@@ -130,11 +156,22 @@ export interface DrillRoomQuestion {
   availableLanguages: Language[]
   answered: boolean
   question: DrillQuestion
+  concept: ConceptStanding
+  focus: QuestionFocus
+  bookmarked: boolean
+  /** Admin-authored, and usually absent. Only ever present once answered. */
+  tip: string | null
+  /** What the engine did with the answer. Only ever present once answered. */
+  outcomeNote: string | null
   attempt?: DrillAttempt
 }
 
 export interface DrillRoomResponse extends DrillSummary {
   language: Language
+  /** Summed from the answers, so a drill left open does not accrue time. */
+  answeredSeconds: number
+  /** What the rest of the session holds, or null when it is finished. */
+  nextUp: string | null
   questions: DrillRoomQuestion[]
 }
 
@@ -164,6 +201,9 @@ export interface SubmitResponse {
   correct: boolean
   reveal: { correctOption: string | null; correctOptions: string[] | null }
   solution: string | null
+  tip: string | null
+  outcomeNote: string | null
+  conceptState: { state: ConceptState; label: string }
   mastery: MasteryMovement
   answeredCount: number
   totalQuestions: number
@@ -184,6 +224,9 @@ export interface DrillResultResponse {
   wrong: number
   skipped: number
   accuracy: number
+  /** Over the questions actually attempted — a skip is not a wrong answer. */
+  accuracyAnswered: number | null
+  attemptedCount: number
   totalSeconds: number
   averageSeconds: number
   diagnostic: boolean
@@ -206,6 +249,22 @@ export interface DrillResultResponse {
     subject: Section
     missed: number
     nextRevisionAt: string | null
+  }[]
+  /** Milestones this drill unlocked, by the date stamped on each badge. */
+  achievementsEarned: {
+    code: string
+    label: string
+    description: string
+    icon: string
+    unlockedAt: string
+  }[]
+  /** What the next drill will open with, forecast from the mastery rows. */
+  nextFocus: {
+    conceptId: string
+    label: string
+    subject: Section
+    kind: 'REINFORCEMENT' | 'REVISION'
+    masteryScore: number
   }[]
   questions: {
     position: number
@@ -313,21 +372,12 @@ export interface MasteryResponse {
  * like an accusation. These are what the screens show.
  */
 export const REASON_LABEL: Record<SelectionReason, string> = {
-  WEAKNESS: 'Needs work',
-  REVISION: 'Revision',
-  EXPLORATION: 'Something new',
-  PROGRESSION: 'Step up',
   DIAGNOSTIC: 'Finding your level',
+  WEAKNESS: 'Weakness reinforcement',
+  REVISION: 'Scheduled revision',
+  PROGRESSION: 'Level-up challenge',
+  EXPLORATION: 'New concept',
   FILLER: 'Extra practice',
-}
-
-export const REASON_HINT: Record<SelectionReason, string> = {
-  WEAKNESS: 'You have been getting these wrong, so here is another one.',
-  REVISION: 'You know this. Checking it is still there.',
-  EXPLORATION: 'A topic you have not met yet.',
-  PROGRESSION: 'You are strong here, so this one is harder.',
-  DIAGNOSTIC: 'Working out where to start you.',
-  FILLER: 'A little more practice.',
 }
 
 export const REASON_COLOR: Record<SelectionReason, string> = {

@@ -1,9 +1,10 @@
 import prisma from "../prisma";
 import { Prisma } from "../../generated/prisma/client";
-import type { Difficulty, DrillResult, Exam, Subject } from "../../generated/prisma/enums";
+import type { Difficulty, DrillResult, Exam, Language, Subject } from "../../generated/prisma/enums";
 import { evaluate } from "../answers";
 import { drillConfig } from "./config";
 import { conceptLabel, masteryLevel } from "./concepts";
+import { conceptStateOf, masterySummary, outcomeNote } from "./narrate";
 import { istDay } from "./day";
 import { applyAttempt, INITIAL_MASTERY, type MasteryState } from "./mastery";
 import { asSnapshot, markableOfSnapshot, type DrillQuestionSnapshot } from "./snapshot";
@@ -78,6 +79,18 @@ export interface SubmitOutcome {
   /** The key, now that the candidate has committed. */
   reveal: { correctOption: string | null; correctOptions: string[] | null };
   solution: string | null;
+  /**
+   * The admin-authored note for this concept, if one has been written.
+   *
+   * Null far more often than not, and deliberately: a tip invented from the
+   * concept's name would be the fabricated personalisation this feature is
+   * specifically not meant to produce.
+   */
+  tip: string | null;
+  /** What the engine did next, as a fact rather than encouragement. */
+  outcomeNote: string | null;
+  /** Where the concept now stands, for the room's mastery card. */
+  conceptState: { state: string; label: string };
   mastery: MasteryMovement;
   answeredCount: number;
   totalQuestions: number;
@@ -129,6 +142,9 @@ export async function submitDrillAnswer(input: SubmitInput): Promise<SubmitOutco
             status: true,
             totalQuestions: true,
             startedAt: true,
+            // The language the drill is being read in, so the concept tip
+            // comes back in that language or not at all.
+            language: true,
           },
         },
       },
@@ -154,12 +170,23 @@ export async function submitDrillAnswer(input: SubmitInput): Promise<SubmitOutco
       const answeredCount = await tx.drillQuestionAttempt.count({
         where: { drillQuestion: { drillId: dq.drill.id } },
       });
+      const state = conceptStateOf(mastery, cfg, now);
       return {
         duplicate: true,
         result: dq.attempt.result,
         correct: dq.attempt.result === "CORRECT",
         reveal: revealFromSnapshot(snapshot),
         solution: snapshot.solution,
+        tip: await tipFor(tx, dq.drill.exam, dq.conceptId, dq.drill.language),
+        outcomeNote: outcomeNote(
+          dq.attempt.result,
+          labelOf(dq.conceptId, snapshot),
+          dq.attempt.masteryDelta,
+          mastery,
+          cfg,
+          now,
+        ),
+        conceptState: { state, label: masterySummary(state) },
         mastery: movementOf(dq.conceptId, snapshot, mastery, mastery, 0, "SAME"),
         answeredCount,
         totalQuestions: dq.drill.totalQuestions,
@@ -253,12 +280,23 @@ export async function submitDrillAnswer(input: SubmitInput): Promise<SubmitOutco
         })
       : null;
 
+    const nextState = conceptStateOf(outcome.next, cfg, now);
     return {
       duplicate: false,
       result,
       correct: result === "CORRECT",
       reveal: revealFromSnapshot(snapshot),
       solution: snapshot.solution,
+      tip: await tipFor(tx, dq.drill.exam, dq.conceptId, dq.drill.language),
+      outcomeNote: outcomeNote(
+        result,
+        labelOf(dq.conceptId, snapshot),
+        outcome.delta,
+        outcome.next,
+        cfg,
+        now,
+      ),
+      conceptState: { state: nextState, label: masterySummary(nextState) },
       mastery: movementOf(dq.conceptId, snapshot, before, outcome.next, outcome.delta, outcome.difficultyChange),
       answeredCount,
       totalQuestions: dq.drill.totalQuestions,
@@ -424,6 +462,19 @@ async function completeDrill(
     totalDrillsCompleted: totals.totalDrillsCompleted,
     newAchievements: Object.keys(fresh),
   };
+}
+
+/** The authored tip for a concept, in the language the drill is being read in. */
+async function tipFor(tx: Tx, exam: Exam, conceptId: string, language: Language): Promise<string | null> {
+  const row = await tx.drillConceptTip.findUnique({
+    where: { exam_conceptId_language: { exam, conceptId, language } },
+    select: { tip: true },
+  });
+  return row?.tip ?? null;
+}
+
+function labelOf(conceptId: string, snapshot: DrillQuestionSnapshot): string {
+  return snapshot.topic?.trim() || conceptLabel(conceptId, snapshot.subject);
 }
 
 function revealFromSnapshot(s: DrillQuestionSnapshot): { correctOption: string | null; correctOptions: string[] | null } {

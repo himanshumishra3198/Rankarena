@@ -998,3 +998,30 @@ model DrillConfig {
 
   @@map("drill_configs")
 }
+
+/**
+ * A short, admin-authored note about one concept.
+ *
+ * Shown beside the solution after a candidate has answered — the brief's
+ * "concept-specific learning tip, where available". The "where available" is
+ * the whole design: this table is empty until somebody writes something, and
+ * a concept with no row simply shows no tip. Nothing is generated, because a
+ * tip invented from the concept's name is exactly the fabricated
+ * personalisation the brief rules out.
+ *
+ * Keyed by language as well as concept, so a Hindi reader gets a Hindi tip or
+ * none — never an English one wedged under a Hindi solution.
+ */
+model DrillConceptTip {
+  id        String   @id @default(uuid())
+  exam      Exam
+  conceptId String   @map("concept_id")
+  language  Language @default(EN)
+  tip       String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([exam, conceptId, language])
+  @@index([exam, conceptId])
+  @@map("drill_concept_tips")
+}

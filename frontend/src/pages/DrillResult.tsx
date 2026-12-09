@@ -7,6 +7,8 @@ import LandingFooter from '../components/landing/LandingFooter'
 import { QuestionContext } from '../components/QuestionContent'
 import { RichText } from '../components/RichText'
 import LanguageToggle from '../components/LanguageToggle'
+import DrillProgress from '../components/drills/DrillProgress'
+import { segmentState } from '../components/drills/segments'
 import { getPreferredLanguage, setPreferredLanguage, type Language } from '../lib/language'
 import { SUBJECT_COLOR, SUBJECT_SHORT, titleCase } from '../lib/practice'
 import { hasOption, OPTIONS, type Answer } from '../lib/answers'
@@ -114,49 +116,86 @@ export default function DrillResult() {
   const unfinished = data.answered < data.totalQuestions
   // Only concepts that actually moved, and only in the direction claimed.
   const improved = data.masteryChanges.filter(c => c.delta > 0)
+  // Where the concepts this drill touched now stand. Strongest first, capped:
+  // a meter per concept for a fifteen-question drill is a wall of bars.
+  const snapshot = data.masteryChanges
+    .filter(c => c.masteryScore !== null)
+    .sort((a, b) => (b.masteryScore ?? 0) - (a.masteryScore ?? 0))
+    .slice(0, 4)
 
   return (
     <div className="lp db-page">
       <LandingNav active="Daily Drill" />
 
       <main className="lp-shell dr-result">
-        <header className="dr-result-head">
-          <div>
-            <span className="dr-kicker">
-              {data.drillDate === today ? "Today's drill" : `Drill of ${drillDateLabel(data.drillDate)}`}
+        <header className="dq-head">
+          <div className="dq-head-main">
+            <span className="dq-crumb">
+              Daily Drill <span aria-hidden="true">/</span>{' '}
+              {data.drillDate === today ? 'Today' : drillDateLabel(data.drillDate)}
             </span>
-            <h1 className="dr-result-title">
+            <h1 className="dq-title">
               {data.status === 'EXPIRED' && unfinished
-                ? 'Drill closed unfinished'
+                ? 'Session closed.'
                 : unfinished
-                  ? 'Drill in progress'
-                  : 'Daily Drill completed'}
+                  ? 'Session in progress.'
+                  : 'Training complete.'}
             </h1>
+            <p className="dq-sub">
+              {unfinished
+                ? 'Everything you answered is recorded below.'
+                : 'Nice work. Your next drill will build on today\'s performance.'}
+            </p>
           </div>
           {data.streak > 0 && (
-            <div className="dr-streak dr-streak-lg">
-              <span className="dr-streak-flame" aria-hidden="true">🔥</span>
-              <span className="dr-streak-n">{data.streak}</span>
-              <span className="dr-streak-label">day streak</span>
-            </div>
+            <span className="dq-streak dq-streak-lg">{data.streak}-day streak</span>
           )}
         </header>
 
-        {/* ── The headline figures ───────────────────────────────────── */}
-        <div className="dr-score">
-          <div className="dr-score-main">
-            <span className="dr-score-big">
-              {data.correct} <span className="dr-score-of">/ {data.answered}</span>
+        {/* The session, question by question — the same strip as the room,
+            now showing every verdict at once. */}
+        <div className="dq-progress">
+          <div className="dq-progress-top">
+            <span className="dq-progress-count">
+              <b>{data.answered}</b> of {data.totalQuestions} completed
             </span>
-            <span className="dr-score-label">correct</span>
+            <span className="dq-progress-meta">
+              {unfinished ? 'Unfinished' : 'Session finished'}
+            </span>
           </div>
-          <div className="dr-score-stats">
-            <Stat value={`${data.accuracy}%`} label="Accuracy" />
-            <Stat value={duration(data.totalSeconds)} label="Total time" />
-            <Stat value={duration(data.averageSeconds)} label="Per question" />
-            <Stat value={String(data.skipped)} label="Skipped" />
-            <Stat value={String(data.wrong)} label="Incorrect" />
-          </div>
+          <DrillProgress
+            segments={data.questions.map(r => ({
+              position: r.position,
+              label: r.conceptLabel,
+              state: segmentState(r.attempt?.result),
+            }))}
+          />
+        </div>
+
+        {/* ── The headline figures ───────────────────────────────────── */}
+        <div className="dq-tiles">
+          <Tile
+            value={data.accuracyAnswered === null ? '—' : `${data.accuracyAnswered}%`}
+            label="Accuracy (answered)"
+            hint={`${data.correct} of ${data.attemptedCount} answered`}
+            tone="good"
+          />
+          <Tile
+            value={`${data.correct}/${data.totalQuestions}`}
+            label="Correct"
+            hint={`${data.wrong} incorrect · ${data.skipped} skipped`}
+          />
+          <Tile
+            value={duration(data.totalSeconds)}
+            label="Total time"
+            hint={`${duration(data.averageSeconds)} per question`}
+          />
+          <Tile
+            value={`${data.streak} ${data.streak === 1 ? 'day' : 'days'}`}
+            label="Daily streak"
+            hint={`Personal best: ${data.longestStreak}`}
+            tone="streak"
+          />
         </div>
 
         {unfinished && (
@@ -167,71 +206,116 @@ export default function DrillResult() {
           </p>
         )}
 
-        {/* ── What moved ─────────────────────────────────────────────── */}
-        <div className="db-grid-2 dr-result-grid">
-          <section className="db-card">
-            <header className="db-card-head">
-              <h2 className="db-card-title">Mastery changes</h2>
-            </header>
+        {/* Only ever rendered when something was actually unlocked. A
+            "Milestones" heading over an empty row is a reminder of what you
+            have not done. */}
+        {data.achievementsEarned.length > 0 && (
+          <section className="dq-panel dq-earned">
+            <h2 className="dq-panel-title">Unlocked today</h2>
+            <ul className="dq-earned-list">
+              {data.achievementsEarned.map(a => (
+                <li key={a.code} className="dq-earned-item">
+                  <span className="dq-earned-icon" aria-hidden="true">{a.icon}</span>
+                  <span className="dq-earned-text">
+                    <span className="dq-earned-label">{a.label}</span>
+                    <span className="dq-earned-desc">{a.description}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* ── What moved, and what comes next ────────────────────────── */}
+        <div className="db-grid-2 dq-result-grid">
+          <section className="dq-panel dq-panel-lg">
+            <h2 className="dq-panel-title">Concepts improved</h2>
             {improved.length === 0 ? (
               <p className="db-empty-line">
                 Nothing moved upwards this time. Mastery is built from several attempts, so one session on a
                 concept you are still learning can read as no change at all.
               </p>
             ) : (
-              <ul className="dr-moves">
+              <ul className="dq-rows">
                 {improved.map(c => (
-                  <li key={c.conceptId} className="dr-move">
-                    <span className="dr-move-dot" style={{ background: SUBJECT_COLOR[c.subject] }} aria-hidden="true" />
-                    <Link to={`/drills/mastery/${c.conceptId}`} className="dr-move-name">
+                  <li key={c.conceptId} className="dq-row">
+                    <Link to={`/drills/mastery/${c.conceptId}`} className="dq-row-name">
+                      <span className="dq-row-dot" style={{ background: SUBJECT_COLOR[c.subject] }} aria-hidden="true" />
                       {c.label}
                     </Link>
-                    <span className="dr-move-delta is-up">{signed(c.delta)}</span>
-                    {c.masteryScore !== null && (
-                      <span className="dr-move-score" style={{ color: masteryColor(c.masteryScore) }}>
-                        {c.masteryScore} · {c.level.name}
-                      </span>
-                    )}
+                    <span className="dq-row-value is-up">{signed(c.delta)} mastery</span>
                   </li>
                 ))}
               </ul>
             )}
-          </section>
 
-          <section className="db-card">
-            <header className="db-card-head">
-              <h2 className="db-card-title">Needs more practice</h2>
-            </header>
-            {data.needsPractice.length === 0 ? (
-              <p className="db-empty-line">
-                Nothing missed. {data.answered === data.totalQuestions ? 'A clean sheet.' : ''}
-              </p>
-            ) : (
+            {snapshot.length > 0 && (
               <>
-                <ul className="dr-moves">
-                  {data.needsPractice.map(c => (
-                    <li key={c.conceptId} className="dr-move">
-                      <span className="dr-move-dot" style={{ background: SUBJECT_COLOR[c.subject] }} aria-hidden="true" />
-                      <Link to={`/drills/mastery/${c.conceptId}`} className="dr-move-name">
-                        {c.label}
-                      </Link>
-                      <span className="dr-move-missed">
-                        {c.missed} missed
+                <h3 className="dq-panel-sub">Mastery snapshot</h3>
+                <ul className="dq-snapshot">
+                  {snapshot.map(c => (
+                    <li key={c.conceptId} className="dq-snap">
+                      <span className="dq-snap-top">
+                        <span className="dq-snap-name">{c.label}</span>
+                        <span className="dq-snap-score" style={{ color: masteryColor(c.masteryScore!) }}>
+                          {c.masteryScore}/100 · {c.level.name}
+                        </span>
+                      </span>
+                      <span className="dq-meter">
+                        <span
+                          className="dq-meter-fill"
+                          style={{ width: `${c.masteryScore}%`, background: masteryColor(c.masteryScore!) }}
+                        />
                       </span>
                     </li>
                   ))}
                 </ul>
-                <p className="dr-promise">
-                  Your next drills will carry more questions from {data.needsPractice.length === 1 ? 'this concept' : 'these concepts'}, at a level
-                  you can build from.
+              </>
+            )}
+          </section>
+
+          <section className="dq-panel dq-panel-lg">
+            <h2 className="dq-panel-title">Next drill focus</h2>
+            {data.nextFocus.length === 0 ? (
+              <p className="db-empty-line">
+                Nothing is queued for reinforcement. Your next drill will explore concepts you have not met
+                yet and push the ones you are strong in.
+              </p>
+            ) : (
+              <>
+                <ul className="dq-rows">
+                  {data.nextFocus.map(c => (
+                    <li key={c.conceptId} className="dq-row">
+                      <Link to={`/drills/mastery/${c.conceptId}`} className="dq-row-name">
+                        <span className="dq-row-dot" style={{ background: SUBJECT_COLOR[c.subject] }} aria-hidden="true" />
+                        {c.label}
+                      </Link>
+                      <span className={`dq-row-tag is-${c.kind.toLowerCase()}`}>
+                        {c.kind === 'REINFORCEMENT' ? 'Reinforcement' : 'Revision due'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="dq-panel-note">
+                  Different questions on the same weak concepts will be prioritised in future drills. Strong
+                  areas will progress towards harder questions.
                 </p>
               </>
             )}
+
+            <div className="dq-result-cta">
+              <a href="#review" className="lp-btn lp-btn-primary">
+                Review answers <span aria-hidden="true">→</span>
+              </a>
+              <Link to="/" className="dq-minor-btn">
+                Back to dashboard
+              </Link>
+            </div>
           </section>
         </div>
 
         {/* ── Review ─────────────────────────────────────────────────── */}
-        <section className="db-card dr-review">
+        <section className="db-card dr-review" id="review">
           <header className="db-card-head">
             <h2 className="db-card-title">Question by question</h2>
             <LanguageToggle value={language} onChange={changeLanguage} />
@@ -281,9 +365,12 @@ export default function DrillResult() {
                           <img src={q.imageUrl} alt="Question diagram" />
                         </div>
                       )}
-                      {q.text && <RichText as="div" className="dr-q-text" html={q.text} />}
+                      {q.text && <RichText as="div" className="dq-stem" html={q.text} />}
 
-                      <div className="dr-opts dr-opts-review">
+                      {/* The same option rows as the room, so the review
+                          reads as the session played back rather than as a
+                          second screen with its own conventions. */}
+                      <div className="dq-opts">
                         {OPTIONS.map(opt => {
                           const isKey =
                             q.questionType === 'MSQ'
@@ -293,26 +380,30 @@ export default function DrillResult() {
                           return (
                             <div
                               key={opt}
-                              className={`dr-opt ${isKey ? 'is-correct' : isPicked ? 'is-wrong' : ''}`}
+                              className={`dq-opt ${isKey ? 'is-correct' : isPicked ? 'is-wrong' : ''}`}
                             >
-                              <span className="dr-opt-letter">{opt}</span>
-                              <span className="dr-opt-text">
+                              <span className="dq-opt-key" aria-hidden="true">{opt}</span>
+                              <span className="dq-opt-text">
                                 <RichText html={optionText(q, opt)} />
                               </span>
-                              {isKey && <span className="opt-tag correct-tag">✓ Correct</span>}
-                              {isPicked && !isKey && <span className="opt-tag wrong-tag">Your answer</span>}
+                              {isKey && <span className="dq-opt-tag is-correct">✓ Correct answer</span>}
+                              {isPicked && !isKey && <span className="dq-opt-tag is-wrong">Your answer</span>}
                             </div>
                           )
                         })}
                       </div>
 
                       {q.solution ? (
-                        <div className="qd-solution dr-solution">
-                          <div className="qd-solution-title">💡 Solution</div>
-                          <RichText as="div" className="sol-explain-text" html={q.solution} />
+                        <div className="dq-feedback">
+                          <div className="dq-solution">
+                            <span className="dq-solution-label">Solution</span>
+                            <RichText as="div" className="dq-solution-text" html={q.solution} />
+                          </div>
                         </div>
                       ) : (
-                        <p className="qd-no-solution">No written solution has been added for this one yet.</p>
+                        <p className="dq-no-solution" style={{ marginTop: 14 }}>
+                          No written solution has been added for this one yet.
+                        </p>
                       )}
                     </div>
                   )}
@@ -322,11 +413,9 @@ export default function DrillResult() {
           </ol>
         </section>
 
-        <footer className="dr-result-foot">
-          <Link to="/" className="lp-btn lp-btn-ghost">
-            Back to dashboard
-          </Link>
-          <Link to="/drills" className="lp-btn lp-btn-primary">
+        <footer className="dq-result-foot">
+          <span className="dq-muted">Training mastery is separate from your contest rating.</span>
+          <Link to="/drills" className="lp-link-arrow">
             Progress &amp; history <span aria-hidden="true">→</span>
           </Link>
         </footer>
@@ -337,11 +426,22 @@ export default function DrillResult() {
   )
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Tile({
+  value,
+  label,
+  hint,
+  tone,
+}: {
+  value: string
+  label: string
+  hint?: string
+  tone?: 'good' | 'streak'
+}) {
   return (
-    <div className="dr-stat">
-      <span className="dr-stat-value">{value}</span>
-      <span className="dr-stat-label">{label}</span>
+    <div className="dq-tile">
+      <span className="dq-tile-label">{label}</span>
+      <span className={`dq-tile-value ${tone ? `is-${tone}` : ''}`}>{value}</span>
+      {hint && <span className="dq-tile-hint">{hint}</span>}
     </div>
   )
 }

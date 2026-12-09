@@ -413,7 +413,8 @@ export const ModelName = {
   DrillQuestionAttempt: 'DrillQuestionAttempt',
   UserConceptMastery: 'UserConceptMastery',
   UserDrillStats: 'UserDrillStats',
-  DrillConfig: 'DrillConfig'
+  DrillConfig: 'DrillConfig',
+  DrillConceptTip: 'DrillConceptTip'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -429,7 +430,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authToken" | "notification" | "article" | "articleComment" | "articleVote" | "commentVote" | "bookmark" | "follow" | "contest" | "passage" | "question" | "questionReport" | "mockTest" | "mockTestQuestion" | "mockAttempt" | "contestQuestion" | "participation" | "userRating" | "ratingHistory" | "tag" | "questionTag" | "questionTranslation" | "passageTranslation" | "dailyDrill" | "dailyDrillQuestion" | "drillQuestionAttempt" | "userConceptMastery" | "userDrillStats" | "drillConfig"
+    modelProps: "user" | "authToken" | "notification" | "article" | "articleComment" | "articleVote" | "commentVote" | "bookmark" | "follow" | "contest" | "passage" | "question" | "questionReport" | "mockTest" | "mockTestQuestion" | "mockAttempt" | "contestQuestion" | "participation" | "userRating" | "ratingHistory" | "tag" | "questionTag" | "questionTranslation" | "passageTranslation" | "dailyDrill" | "dailyDrillQuestion" | "drillQuestionAttempt" | "userConceptMastery" | "userDrillStats" | "drillConfig" | "drillConceptTip"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2653,6 +2654,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DrillConceptTip: {
+      payload: Prisma.$DrillConceptTipPayload<ExtArgs>
+      fields: Prisma.DrillConceptTipFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DrillConceptTipFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DrillConceptTipFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload>
+        }
+        findFirst: {
+          args: Prisma.DrillConceptTipFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DrillConceptTipFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload>
+        }
+        findMany: {
+          args: Prisma.DrillConceptTipFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload>[]
+        }
+        create: {
+          args: Prisma.DrillConceptTipCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload>
+        }
+        createMany: {
+          args: Prisma.DrillConceptTipCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DrillConceptTipCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload>[]
+        }
+        delete: {
+          args: Prisma.DrillConceptTipDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload>
+        }
+        update: {
+          args: Prisma.DrillConceptTipUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload>
+        }
+        deleteMany: {
+          args: Prisma.DrillConceptTipDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DrillConceptTipUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DrillConceptTipUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload>[]
+        }
+        upsert: {
+          args: Prisma.DrillConceptTipUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DrillConceptTipPayload>
+        }
+        aggregate: {
+          args: Prisma.DrillConceptTipAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDrillConceptTip>
+        }
+        groupBy: {
+          args: Prisma.DrillConceptTipGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DrillConceptTipGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DrillConceptTipCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DrillConceptTipCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3139,6 +3214,19 @@ export const DrillConfigScalarFieldEnum = {
 } as const
 
 export type DrillConfigScalarFieldEnum = (typeof DrillConfigScalarFieldEnum)[keyof typeof DrillConfigScalarFieldEnum]
+
+
+export const DrillConceptTipScalarFieldEnum = {
+  id: 'id',
+  exam: 'exam',
+  conceptId: 'conceptId',
+  language: 'language',
+  tip: 'tip',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DrillConceptTipScalarFieldEnum = (typeof DrillConceptTipScalarFieldEnum)[keyof typeof DrillConceptTipScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -3663,6 +3751,7 @@ export type GlobalOmitConfig = {
   userConceptMastery?: Prisma.UserConceptMasteryOmit
   userDrillStats?: Prisma.UserDrillStatsOmit
   drillConfig?: Prisma.DrillConfigOmit
+  drillConceptTip?: Prisma.DrillConceptTipOmit
 }
 
 /* Types for Logging */

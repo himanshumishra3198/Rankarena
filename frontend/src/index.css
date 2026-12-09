@@ -938,7 +938,6 @@ select.input { cursor: pointer; }
 .topic-more-btn { margin-top: 14px; }
 .topic-thin-note { margin-top: 10px; font-size: 12px; color: var(--text-muted); line-height: 1.5; }
 
-
 /* ── Landing: feature grid ──────────────────────────── */
 
 /* ── Landing: final CTA band ────────────────────────── */
@@ -4688,8 +4687,6 @@ select.input { cursor: pointer; }
   font-variant-numeric: tabular-nums; line-height: 1;
 }
 .dr-streak-label { font-size: 11.5px; font-weight: 650; color: var(--lp-text); }
-.dr-streak-lg { padding: 10px 18px; }
-.dr-streak-lg .dr-streak-n { font-size: 26px; }
 
 .dr-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .dr-chip {
@@ -4734,117 +4731,16 @@ select.input { cursor: pointer; }
 .dr-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .dr-go { text-decoration: none; }
 
-/* ── The room ───────────────────────────────────────────────────────── */
-.dr-room-page main { max-width: 860px; }
-.dr-room { padding-top: 26px; }
-.dr-room-top { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
-.dr-room-count { font-size: 13px; color: var(--lp-muted); flex-shrink: 0; }
-.dr-room-count b { color: var(--lp-heading); font-weight: 800; font-variant-numeric: tabular-nums; }
-.dr-room-bar {
-  flex: 1; min-width: 120px; height: 5px; border-radius: 20px;
-  background: rgba(148, 163, 184, .16); overflow: hidden;
-}
-.dr-room-bar-fill {
-  height: 100%; border-radius: 20px; transition: width .35s ease;
-  background: linear-gradient(90deg, var(--dr-accent), #f59e0b);
-}
-.dr-room-right { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
-.dr-room-streak {
-  display: inline-flex; align-items: center; gap: 4px;
-  font-size: 12px; font-weight: 750; color: var(--dr-accent);
-  padding: 3px 10px; border-radius: 20px; background: rgba(251, 191, 36, .12);
-}
-.dr-room-timer {
-  font-size: 13px; font-weight: 700; color: var(--lp-text);
-  font-variant-numeric: tabular-nums; min-width: 42px; text-align: right;
-}
-
-.dr-q {
-  background: var(--lp-surface); border: 1px solid var(--lp-border);
-  border-radius: 16px; padding: 22px 24px 20px;
-}
-.dr-q-head {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--lp-border);
-}
-.dr-q-subject { font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-.dr-q-concept { font-size: 13.5px; font-weight: 700; color: var(--lp-heading); }
-.dr-q-reason { font-size: 11.5px; font-weight: 700; margin-left: auto; cursor: help; }
-.dr-q-text { font-size: 16px; line-height: 1.65; color: var(--lp-heading); margin-bottom: 18px; }
-
-/* Options. A button, not a label with a radio inside it: there is nothing to
-   change once submitted, so the control is the whole row. */
-.dr-opts { display: flex; flex-direction: column; gap: 9px; }
-.dr-opt {
-  display: flex; align-items: flex-start; gap: 12px; width: 100%;
-  padding: 13px 15px; font: inherit; text-align: left; cursor: pointer;
-  color: var(--lp-text); background: var(--lp-surface-2);
-  border: 1px solid var(--lp-border); border-radius: 11px;
-  transition: border-color .15s, background .15s, transform .12s;
-}
-.dr-opt:hover:not(:disabled) { border-color: var(--lp-border-2); background: rgba(255, 255, 255, .08); }
-.dr-opt:disabled { cursor: default; }
-.dr-opt.is-picked { border-color: var(--lp-accent); background: rgba(91, 140, 255, .14); }
-.dr-opt.is-correct {
-  border-color: rgba(52, 211, 153, .5); background: rgba(52, 211, 153, .12); color: var(--lp-heading);
-}
-.dr-opt.is-wrong { border-color: rgba(248, 113, 113, .5); background: rgba(248, 113, 113, .1); }
-.dr-opt-letter {
-  display: grid; place-items: center; flex-shrink: 0;
-  width: 24px; height: 24px; border-radius: 7px;
-  font-size: 12px; font-weight: 800; color: var(--lp-heading);
-  background: rgba(148, 163, 184, .18);
-}
-.dr-opt.is-picked .dr-opt-letter { background: var(--lp-accent); color: #fff; }
-.dr-opt.is-correct .dr-opt-letter { background: var(--dr-right); color: #06281c; }
-.dr-opt.is-wrong .dr-opt-letter { background: var(--dr-wrong); color: #2d0b0b; }
-.dr-opt-text { flex: 1; font-size: 14.5px; line-height: 1.55; }
-.dr-opts-review .dr-opt { cursor: default; }
-
-.dr-verdict { margin-top: 18px; padding: 13px 15px; border-radius: 11px; border: 1px solid; }
-.dr-verdict.is-right { background: rgba(52, 211, 153, .1); border-color: rgba(52, 211, 153, .3); }
-.dr-verdict.is-wrong { background: rgba(248, 113, 113, .09); border-color: rgba(248, 113, 113, .28); }
-.dr-verdict.is-skipped { background: rgba(148, 163, 184, .08); border-color: var(--lp-border-2); }
-.dr-verdict-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.dr-verdict-text { font-size: 15px; font-weight: 800; }
-.dr-verdict.is-right .dr-verdict-text { color: #6ee7b7; }
-.dr-verdict.is-wrong .dr-verdict-text { color: #fca5a5; }
-.dr-verdict.is-skipped .dr-verdict-text { color: var(--lp-text); }
-.dr-verdict-mastery { font-size: 12.5px; font-weight: 700; color: var(--lp-text); font-variant-numeric: tabular-nums; }
-.dr-verdict-level { font-weight: 600; color: var(--lp-muted); }
-.dr-verdict-hint { font-size: 13px; line-height: 1.6; color: var(--lp-text); margin: 8px 0 0; }
-
-.dr-solution { margin-top: 16px; }
-.dr-room-error {
-  margin: 14px 0 0; padding: 10px 13px; border-radius: 9px; font-size: 13px;
-  color: #fca5a5; background: rgba(248, 113, 113, .09); border: 1px solid rgba(248, 113, 113, .28);
-}
-.dr-q-foot {
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-  margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--lp-border);
-}
-.dr-q-foot-note { font-size: 12px; color: var(--lp-muted); margin-left: auto; }
-
 /* ── The summary ────────────────────────────────────────────────────── */
 .dr-result { padding-top: 26px; display: flex; flex-direction: column; gap: 20px; }
-.dr-result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
-.dr-result-title {
-  font-size: clamp(26px, 4vw, 38px); line-height: 1.1; font-weight: 850;
-  letter-spacing: -.03em; color: var(--lp-heading); margin: 0;
-}
+
 .dr-score {
   display: flex; align-items: center; gap: clamp(20px, 4vw, 44px); flex-wrap: wrap;
   padding: 24px 26px; border-radius: 16px;
   background: linear-gradient(140deg, rgba(251, 191, 36, .1), var(--lp-surface) 60%);
   border: 1px solid rgba(251, 191, 36, .25);
 }
-.dr-score-main { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
-.dr-score-big {
-  font-size: clamp(38px, 6vw, 54px); font-weight: 850; letter-spacing: -.04em;
-  line-height: 1; color: var(--lp-heading); font-variant-numeric: tabular-nums;
-}
-.dr-score-of { font-size: .55em; font-weight: 750; color: var(--lp-muted); }
-.dr-score-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--lp-muted); }
+
 .dr-score-stats { display: flex; gap: clamp(16px, 3vw, 34px); flex-wrap: wrap; }
 .dr-stat { display: flex; flex-direction: column; gap: 3px; }
 .dr-stat-value {
@@ -4854,17 +4750,8 @@ select.input { cursor: pointer; }
 .dr-stat-label { font-size: 11.5px; font-weight: 650; color: var(--lp-muted); }
 .dr-stat-hint { font-size: 10.5px; color: var(--lp-muted); opacity: .8; }
 
-.dr-result-grid { align-items: stretch; }
-.dr-moves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .dr-move { display: flex; align-items: center; gap: 10px; font-size: 13.5px; flex-wrap: wrap; }
 .dr-move-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-.dr-move-name { font-weight: 650; color: var(--lp-heading); text-decoration: none; }
-.dr-move-name:hover { color: var(--lp-accent); }
-.dr-move-delta { font-weight: 800; font-variant-numeric: tabular-nums; margin-left: auto; }
-.dr-move-delta.is-up { color: var(--dr-right); }
-.dr-move-score { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.dr-move-missed { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--dr-wrong); }
-.dr-promise { font-size: 12.5px; line-height: 1.65; color: var(--lp-muted); margin: 16px 0 0; }
 
 .dr-review-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .dr-review-row { border: 1px solid var(--lp-border); border-radius: 11px; overflow: hidden; }
@@ -4896,8 +4783,6 @@ select.input { cursor: pointer; }
 .dr-review-time { font-size: 11.5px; color: var(--lp-muted); font-variant-numeric: tabular-nums; }
 .dr-review-chev { flex-shrink: 0; font-size: 11px; color: var(--lp-muted); }
 .dr-review-body { padding: 4px 16px 18px; border-top: 1px solid var(--lp-border); }
-.dr-result-foot { display: flex; gap: 12px; flex-wrap: wrap; }
-.dr-result-foot a { text-decoration: none; }
 
 /* ── Progress & history ─────────────────────────────────────────────── */
 .dr-page { padding-top: 30px; display: flex; flex-direction: column; gap: 20px; }
@@ -5035,12 +4920,482 @@ select.input { cursor: pointer; }
 .dr-hist-none { color: var(--lp-muted); }
 
 @media (max-width: 860px) {
-  .dr-result-grid { grid-template-columns: 1fr; }
+  
   .dr-score { padding: 18px; gap: 18px; }
-  .dr-q { padding: 18px 16px 16px; }
-  .dr-room-top { gap: 10px; }
-  .dr-room-right { width: 100%; justify-content: space-between; }
-  .dr-q-reason { margin-left: 0; }
+  
   .dr-review-tags { margin-left: 0; flex-basis: 100%; }
-  .dr-q-foot-note { margin-left: 0; flex-basis: 100%; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   The drill room — "dq" for drill question
+
+   A training screen, not an exam room. Two columns on a desk: the question
+   takes 70% and keeps the attention, the session rail takes 30% and shows
+   what is happening to the candidate as they work. One column on a phone,
+   with the rail collapsed behind a summary row.
+
+   Everything is built from the arena tokens already in `.lp`. Three accents
+   carry meaning and nothing else does: green for right, red for wrong, the
+   brand blue for "here, now".
+   ═══════════════════════════════════════════════════════════════════════ */
+.lp {
+  --dq-right: #34d399;
+  --dq-wrong: #f87171;
+  --dq-skip: #94a3b8;
+  --dq-amber: #fbbf24;
+  --dq-line: rgba(148, 163, 184, .14);
+  --dq-panel: rgba(255, 255, 255, .028);
+}
+
+.dq-page { padding-top: 26px; padding-bottom: 60px; }
+.dq-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.dq-muted { color: var(--lp-muted); font-size: 12.5px; }
+.dq-dot { color: var(--lp-muted); margin: 0 7px; }
+
+/* ── Header ─────────────────────────────────────────────────────────── */
+.dq-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 20px; flex-wrap: wrap; margin-bottom: 22px;
+}
+.dq-crumb {
+  display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--lp-accent); margin-bottom: 7px;
+}
+.dq-title {
+  font-size: clamp(27px, 3.6vw, 36px); line-height: 1.08; font-weight: 820;
+  letter-spacing: -.03em; color: var(--lp-heading); margin: 0;
+}
+.dq-sub { font-size: 14px; color: var(--lp-muted); margin: 7px 0 0; }
+.dq-head-side { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.dq-streak {
+  font-size: 13.5px; font-weight: 800; color: var(--dq-amber);
+  letter-spacing: -.01em; white-space: nowrap;
+}
+.dq-streak-lg {
+  padding: 8px 16px; border-radius: 30px;
+  border: 1px solid rgba(251, 191, 36, .35); background: rgba(251, 191, 36, .08);
+}
+
+/* The language switch, as one bordered pill with a divider between halves. */
+.dq-lang {
+  display: inline-flex; align-items: stretch; overflow: hidden;
+  border: 1px solid var(--lp-border-2); border-radius: 11px;
+}
+.dq-lang-btn {
+  padding: 7px 15px; font: inherit; font-size: 13.5px; font-weight: 600;
+  color: var(--lp-muted); background: transparent; border: none; cursor: pointer;
+  transition: color .15s, background .15s;
+}
+.dq-lang-btn + .dq-lang-btn { border-left: 1px solid var(--lp-border); }
+.dq-lang-btn:hover { color: var(--lp-heading); }
+.dq-lang-btn.is-on { color: var(--lp-heading); background: var(--lp-surface-2); }
+
+.dq-tools { display: inline-flex; gap: 6px; }
+.dq-tool {
+  display: grid; place-items: center; width: 34px; height: 34px;
+  font-size: 14px; line-height: 1; cursor: pointer;
+  color: var(--lp-muted); background: transparent;
+  border: 1px solid var(--lp-border); border-radius: 10px;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.dq-tool:hover { border-color: var(--lp-border-2); color: var(--lp-heading); }
+.dq-tool.is-on { border-color: var(--lp-accent); background: rgba(91, 140, 255, .12); color: var(--lp-heading); }
+
+/* ── Progress ───────────────────────────────────────────────────────── */
+.dq-progress { margin-bottom: 20px; }
+.dq-progress-top {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.dq-progress-count { font-size: 14px; font-weight: 650; color: var(--lp-text); }
+.dq-progress-count b { color: var(--lp-heading); font-weight: 800; font-variant-numeric: tabular-nums; }
+.dq-progress-meta { font-size: 13px; color: var(--lp-muted); font-variant-numeric: tabular-nums; }
+
+/* One segment per question. A bar says how far through; this says what
+   happened — which is what a training session's progress actually is. */
+.dq-seg { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.dq-seg-item { flex: 1 1 0; min-width: 0; }
+.dq-seg-hit {
+  display: block; width: 100%; height: 8px; padding: 0;
+  border: 1px solid transparent; border-radius: 20px; cursor: default;
+  background: rgba(148, 163, 184, .16);
+  transition: background .25s ease, transform .15s ease, border-color .15s;
+}
+button.dq-seg-hit { cursor: pointer; }
+button.dq-seg-hit:hover { transform: scaleY(1.5); }
+.dq-seg-item.is-correct .dq-seg-hit { background: var(--dq-right); }
+.dq-seg-item.is-incorrect .dq-seg-hit { background: var(--dq-wrong); }
+.dq-seg-item.is-skipped .dq-seg-hit { background: var(--dq-skip); }
+/* An unanswered question the candidate is on: brand blue, so "here" reads
+   even before there is a verdict to colour it with. */
+.dq-seg-item.is-upcoming.is-current .dq-seg-hit { background: var(--lp-accent); }
+/* The ring is "you are here", and it layers over whatever the verdict
+   painted — an answered question the candidate has stepped back to keeps its
+   green or red and still shows where they are. It is also the second signal
+   that makes position legible without relying on hue. */
+.dq-seg-item.is-current .dq-seg-hit {
+  border-color: rgba(255, 255, 255, .6);
+  box-shadow: 0 0 0 2px rgba(91, 140, 255, .28);
+}
+.dq-seg-hit:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; }
+
+/* ── The two columns ────────────────────────────────────────────────── */
+.dq-layout {
+  display: grid; grid-template-columns: minmax(0, 7fr) minmax(280px, 3fr);
+  gap: 18px; align-items: start;
+}
+
+.dq-card {
+  background: var(--lp-surface); border: 1px solid var(--lp-border);
+  border-radius: 16px; overflow: hidden;
+}
+/* A short slide on the way in, so moving between questions reads as motion
+   through a session rather than a page swap. Skipped for anyone who has
+   asked for less of it. */
+.dq-card.is-entering { animation: dq-enter .26s cubic-bezier(.22, .8, .3, 1) both; }
+@keyframes dq-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The mastery bar still moves to the right place; it simply arrives there
+     rather than sliding. The component always writes the value a frame late,
+     so switching the transition off here is all that is needed. */
+  .dq-card.is-entering { animation: none; }
+  .dq-seg-hit, .dq-meter-fill, .dq-opt { transition: none; }
+  .dq-opt:hover:not(:disabled) { transform: none; }
+  button.dq-seg-hit:hover { transform: none; }
+}
+
+.dq-card-head {
+  display: flex; align-items: center; gap: 11px; flex-wrap: wrap;
+  padding: 15px 22px; border-bottom: 1px solid var(--dq-line);
+}
+.dq-subject { font-size: 10.5px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.dq-concept { font-size: 14px; font-weight: 700; color: var(--lp-heading); }
+/* The reason the engine chose this question. Amber throughout rather than a
+   colour per reason: it is one kind of information, and five hues in a header
+   row is noise. */
+.dq-reason {
+  margin-left: auto; font-size: 11px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--dq-amber);
+  cursor: help;
+}
+.dq-reason.is-weakness { color: var(--dq-wrong); }
+.dq-reason.is-progression { color: var(--dq-right); }
+.dq-reason.is-revision { color: var(--lp-accent); }
+
+.dq-body { padding: 20px 22px 4px; }
+.dq-stem {
+  font-size: clamp(16px, 1.5vw, 18.5px); line-height: 1.6;
+  color: var(--lp-heading); margin-bottom: 20px;
+}
+
+/* ── Options ────────────────────────────────────────────────────────── */
+.dq-opts { display: flex; flex-direction: column; gap: 10px; }
+.dq-opt {
+  display: flex; align-items: center; gap: 13px; width: 100%;
+  padding: 14px 16px; font: inherit; text-align: left; cursor: pointer;
+  color: var(--lp-text); background: rgba(255, 255, 255, .022);
+  border: 1px solid var(--lp-border); border-radius: 12px;
+  transition: border-color .15s, background .15s, transform .12s;
+}
+.dq-opt:hover:not(:disabled) {
+  border-color: var(--lp-border-2); background: rgba(255, 255, 255, .055);
+  transform: translateX(2px);
+}
+.dq-opt:disabled { cursor: default; }
+.dq-opt:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.dq-opt.is-picked { border-color: var(--lp-accent); background: rgba(91, 140, 255, .1); }
+.dq-opt.is-correct { border-color: rgba(52, 211, 153, .5); background: rgba(52, 211, 153, .09); }
+.dq-opt.is-wrong { border-color: rgba(248, 113, 113, .45); background: rgba(248, 113, 113, .08); }
+
+.dq-opt-key {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 27px; height: 27px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 800; color: var(--lp-text);
+  background: rgba(148, 163, 184, .15);
+  transition: background .15s, color .15s;
+}
+.dq-opt.is-picked .dq-opt-key { background: var(--lp-accent); color: #fff; }
+.dq-opt.is-correct .dq-opt-key { background: var(--dq-right); color: #05291d; }
+.dq-opt.is-wrong .dq-opt-key { background: var(--dq-wrong); color: #2b0a0a; }
+.dq-opt-text { flex: 1; min-width: 0; font-size: 15px; line-height: 1.55; color: var(--lp-heading); }
+.dq-opt-tag {
+  flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--lp-accent);
+}
+.dq-opt-tag.is-correct { color: var(--dq-right); }
+.dq-opt-tag.is-wrong { color: var(--dq-wrong); }
+
+/* ── Feedback ───────────────────────────────────────────────────────── */
+.dq-feedback { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--dq-line); }
+.dq-feedback-top {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.dq-feedback-verdict { font-size: 16px; font-weight: 800; letter-spacing: -.015em; }
+.dq-feedback.is-correct .dq-feedback-verdict { color: var(--dq-right); }
+.dq-feedback.is-incorrect .dq-feedback-verdict { color: var(--dq-wrong); }
+.dq-feedback.is-skipped .dq-feedback-verdict { color: var(--lp-text); }
+.dq-feedback-delta { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dq-feedback-delta.is-up { color: var(--dq-right); }
+.dq-feedback-delta.is-down { color: var(--dq-wrong); }
+
+.dq-solution { font-size: 14.5px; line-height: 1.68; color: var(--lp-text); }
+.dq-solution-label {
+  font-weight: 800; color: var(--lp-heading); margin-right: 6px;
+}
+.dq-solution-label::after { content: ':'; }
+.dq-solution-text { display: inline; }
+.dq-solution-text p { margin: 0 0 8px; }
+.dq-no-solution { font-size: 13.5px; line-height: 1.6; color: var(--lp-muted); margin: 0; }
+
+/* The authored tip, and the engine's own note. Both are strips rather than
+   paragraphs so they read as asides to the solution, not more of it. */
+.dq-tip, .dq-note {
+  margin: 12px 0 0; padding: 10px 14px; border-radius: 10px;
+  font-size: 13.5px; line-height: 1.6;
+}
+.dq-tip {
+  color: #cfe0ff; background: rgba(91, 140, 255, .1);
+  border: 1px solid rgba(91, 140, 255, .22);
+}
+.dq-tip-label { font-weight: 800; }
+.dq-tip-label::after { content: ':'; }
+.dq-note { color: var(--lp-text); background: rgba(148, 163, 184, .07); }
+
+.dq-error {
+  margin: 14px 0 0; padding: 10px 13px; border-radius: 10px; font-size: 13px;
+  color: #fca5a5; background: rgba(248, 113, 113, .09);
+  border: 1px solid rgba(248, 113, 113, .28);
+}
+
+/* ── Actions ────────────────────────────────────────────────────────── */
+.dq-actions {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; padding: 18px 22px 0;
+}
+.dq-primary { text-decoration: none; }
+/* "Skip" is a text link, not a second button: it is always available and
+   never the thing to do, and two buttons side by side implies a choice
+   between equals. */
+.dq-skip {
+  font: inherit; font-size: 14px; color: var(--lp-muted);
+  background: none; border: none; padding: 4px 0; cursor: pointer;
+  border-bottom: 1px solid transparent;
+}
+.dq-skip:hover:not(:disabled) { color: var(--lp-heading); border-bottom-color: var(--lp-border-2); }
+.dq-minor { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.dq-minor-btn {
+  font: inherit; font-size: 13.5px; color: var(--lp-muted);
+  background: none; border: none; padding: 4px 6px; cursor: pointer;
+  border-radius: 7px; text-decoration: none;
+}
+.dq-minor-btn:hover:not(:disabled) { color: var(--lp-heading); background: var(--lp-surface-2); }
+.dq-minor-btn.is-on { color: var(--dq-amber); }
+
+.dq-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; padding: 14px 22px 18px;
+  font-size: 12px; color: var(--lp-muted);
+}
+.dq-kbd-hint { font-variant-numeric: tabular-nums; }
+
+/* ── The session rail ───────────────────────────────────────────────── */
+.dq-rail { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 76px; }
+.dq-rail-toggle { display: none; }
+.dq-rail-body { display: flex; flex-direction: column; gap: 14px; }
+
+.dq-panel {
+  background: var(--dq-panel); border: 1px solid var(--lp-border);
+  border-radius: 14px; padding: 17px 18px;
+}
+.dq-panel-lg { padding: 20px 22px; }
+.dq-panel-title {
+  font-size: 14.5px; font-weight: 780; color: var(--lp-heading);
+  margin: 0 0 14px; letter-spacing: -.01em;
+}
+.dq-panel-sub {
+  font-size: 13px; font-weight: 780; color: var(--lp-heading);
+  margin: 20px 0 12px; padding-top: 16px; border-top: 1px solid var(--dq-line);
+}
+.dq-panel-foot {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-top: 13px; padding-top: 12px;
+  border-top: 1px solid var(--dq-line); font-size: 12.5px;
+}
+.dq-panel-note { font-size: 12.5px; line-height: 1.65; color: var(--lp-muted); margin: 14px 0 0; }
+
+.dq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
+.dq-figure { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dq-figure-label { font-size: 12px; color: var(--lp-muted); }
+.dq-figure-value {
+  font-size: 23px; font-weight: 820; line-height: 1.05; letter-spacing: -.025em;
+  color: var(--lp-heading); font-variant-numeric: tabular-nums;
+}
+.dq-figure-value.is-good { color: var(--dq-right); }
+.dq-figure-value.is-bad { color: var(--dq-wrong); }
+
+.dq-run { color: var(--dq-amber); font-weight: 700; }
+.dq-run.is-none { color: var(--lp-muted); font-weight: 500; }
+
+.dq-concept-row {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 10px; margin-bottom: 10px;
+}
+.dq-concept-name {
+  font-size: 13.5px; font-weight: 650; color: var(--lp-heading);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dq-concept-score {
+  flex-shrink: 0; font-size: 13.5px; font-weight: 750;
+  color: var(--lp-accent); font-variant-numeric: tabular-nums;
+}
+.dq-concept-meta { font-size: 11.5px; line-height: 1.5; color: var(--lp-muted); margin: 10px 0 0; }
+.dq-delta { font-weight: 750; font-variant-numeric: tabular-nums; }
+.dq-delta.is-up { color: var(--dq-right); }
+.dq-delta.is-down { color: var(--dq-wrong); }
+
+/* The mastery meter. The transition is the animation the design asks for:
+   a bar that slides reads as progress, a bar that jumps reads as a number. */
+.dq-meter {
+  display: block; height: 7px; border-radius: 20px; overflow: hidden;
+  background: rgba(148, 163, 184, .16);
+}
+.dq-meter-fill {
+  display: block; height: 100%; border-radius: 20px;
+  transition: width .6s cubic-bezier(.22, .8, .3, 1), background .3s;
+}
+
+.dq-focus-text { font-size: 13.5px; line-height: 1.65; color: var(--lp-text); margin: 0; }
+.dq-next { font-weight: 700; color: var(--lp-heading); }
+
+.dq-focus-exit {
+  margin: 20px 0 0; text-align: center; font-size: 12.5px; color: var(--lp-muted);
+}
+.dq-focus-exit kbd {
+  font: inherit; font-size: 11.5px; padding: 2px 7px; border-radius: 6px;
+  background: var(--lp-surface-2); border: 1px solid var(--lp-border);
+}
+.dq-leave {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--dq-line);
+}
+
+/* Focus mode: the nav goes, the rail goes, the question is centred and the
+   measure narrows. Everything that is not the question gets out of the way. */
+.dq-room.is-focused .dq-page { padding-top: 34px; max-width: 820px; }
+.dq-room.is-focused .dq-layout { grid-template-columns: minmax(0, 1fr); }
+.dq-room.is-focused .dq-rail { display: none; }
+.dq-room.is-focused .dq-sub { display: none; }
+
+/* ── The completion page ────────────────────────────────────────────── */
+.dq-tiles {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px; margin-bottom: 20px;
+}
+.dq-tile {
+  display: flex; flex-direction: column; gap: 5px; padding: 19px 20px;
+  background: var(--dq-panel); border: 1px solid var(--lp-border); border-radius: 14px;
+}
+.dq-tile-label { font-size: 12.5px; color: var(--lp-muted); }
+.dq-tile-value {
+  font-size: clamp(27px, 3.2vw, 34px); font-weight: 840; line-height: 1.02;
+  letter-spacing: -.035em; color: var(--lp-heading); font-variant-numeric: tabular-nums;
+}
+.dq-tile-value.is-good { color: var(--dq-right); }
+.dq-tile-value.is-streak { color: var(--dq-amber); }
+.dq-tile-hint { font-size: 12px; color: var(--lp-muted); }
+
+.dq-result-grid { align-items: stretch; margin-bottom: 20px; }
+.dq-rows { list-style: none; margin: 0; padding: 0; }
+.dq-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--dq-line);
+}
+.dq-row:last-child { border-bottom: none; }
+.dq-row-name {
+  display: flex; align-items: center; gap: 9px; min-width: 0;
+  font-size: 14px; color: var(--lp-heading); text-decoration: none;
+}
+.dq-row-name:hover { color: var(--lp-accent); }
+.dq-row-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.dq-row-value { flex-shrink: 0; font-size: 13.5px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.dq-row-value.is-up { color: var(--dq-right); }
+.dq-row-tag { flex-shrink: 0; font-size: 13px; font-weight: 700; }
+.dq-row-tag.is-reinforcement { color: var(--dq-amber); }
+.dq-row-tag.is-revision { color: var(--lp-accent); }
+
+.dq-snapshot { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 13px; }
+.dq-snap { display: flex; flex-direction: column; gap: 6px; }
+.dq-snap-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.dq-snap-name { font-size: 13.5px; color: var(--lp-heading); }
+.dq-snap-score { flex-shrink: 0; font-size: 12.5px; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+.dq-result-cta {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--dq-line);
+}
+.dq-result-cta a.lp-btn { text-decoration: none; }
+.dq-result-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap; margin-top: 4px;
+}
+
+/* ── Narrow ─────────────────────────────────────────────────────────── */
+@media (max-width: 1000px) {
+  /* One column, and the rail becomes a drawer under the question. The
+     statistics are worth having and not worth half the screen. */
+  .dq-layout { grid-template-columns: minmax(0, 1fr); }
+  .dq-rail { position: static; }
+  .dq-rail-toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; width: 100%; padding: 14px 18px; font: inherit; cursor: pointer;
+    color: var(--lp-text); background: var(--dq-panel);
+    border: 1px solid var(--lp-border); border-radius: 14px;
+  }
+  .dq-rail-toggle-label { font-size: 14px; font-weight: 750; color: var(--lp-heading); }
+  .dq-rail-toggle-value { font-size: 13.5px; color: var(--lp-muted); font-variant-numeric: tabular-nums; }
+  .dq-rail-chev { margin-left: 9px; }
+  .dq-rail-body { display: none; }
+  .dq-rail-body.is-open { display: flex; }
+}
+
+@media (max-width: 680px) {
+  .dq-head { gap: 14px; }
+  .dq-head-side { width: 100%; justify-content: space-between; }
+  .dq-card-head { padding: 14px 16px; gap: 9px; }
+  /* The reason drops to its own line rather than being squeezed against the
+     difficulty pill. */
+  .dq-reason { margin-left: 0; flex-basis: 100%; }
+  .dq-body { padding: 17px 16px 4px; }
+  .dq-actions, .dq-foot { padding-left: 16px; padding-right: 16px; }
+  .dq-actions { gap: 10px; }
+  .dq-primary { flex: 1; justify-content: center; }
+  .dq-foot { font-size: 11.5px; }
+  .dq-kbd-hint { display: none; }
+  .dq-grid { gap: 12px 10px; }
+  .dq-seg { gap: 4px; }
+  .dq-seg-hit { height: 6px; }
+}
+
+/* Milestones unlocked by the session just finished. Rendered only when
+   something was, so the heading never stands over an empty row. */
+.dq-earned { margin-bottom: 20px; border-color: rgba(251, 191, 36, .28); }
+.dq-earned-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px;
+}
+.dq-earned-item {
+  display: flex; align-items: center; gap: 12px; padding: 13px 15px;
+  border-radius: 12px; background: rgba(251, 191, 36, .07);
+  border: 1px solid rgba(251, 191, 36, .22);
+}
+.dq-earned-icon { font-size: 21px; line-height: 1; flex-shrink: 0; }
+.dq-earned-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dq-earned-label { font-size: 13.5px; font-weight: 750; color: var(--lp-heading); }
+.dq-earned-desc { font-size: 11.5px; line-height: 1.45; color: var(--lp-muted); }

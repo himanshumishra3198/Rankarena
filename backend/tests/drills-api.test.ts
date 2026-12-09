@@ -642,7 +642,31 @@ describe("daily drills over HTTP", () => {
         assert.equal(result.status, 200);
         assert.equal(result.body.answered, questions.length);
         assert.equal(result.body.correct + result.body.wrong + result.body.skipped, questions.length);
-        assert.equal(result.body.accuracy, Math.round((result.body.correct / questions.length) * 100));
+          assert.equal(result.body.accuracy, Math.round((result.body.correct / questions.length) * 100));
+        // Accuracy over what was actually attempted, which is the headline on
+        // the summary. A skip is not a wrong answer anywhere else in this
+        // feature, so it must not read as one here.
+        const attempted = result.body.correct + result.body.wrong;
+        assert.equal(result.body.attemptedCount, attempted);
+        assert.equal(
+          result.body.accuracyAnswered,
+          attempted > 0 ? Math.round((result.body.correct / attempted) * 100) : null,
+        );
+        assert.ok(Array.isArray(result.body.nextFocus));
+        // The milestones this drill unlocked, read from the date on each
+        // badge rather than from the submit response — so a reload of the
+        // summary still shows them.
+        assert.ok(Array.isArray(result.body.achievementsEarned));
+        assert.ok(
+          result.body.achievementsEarned.some((a: any) => a.code === 'FIRST_DRILL'),
+          'finishing a first drill did not report the badge it unlocked',
+        );
+        for (const a of result.body.achievementsEarned) {
+          assert.ok(a.label && a.icon && a.unlockedAt);
+        }
+        for (const f of result.body.nextFocus) {
+          assert.ok(["REINFORCEMENT", "REVISION"].includes(f.kind));
+        }
         // Every reported mastery change is one the engine actually computed.
         for (const change of result.body.masteryChanges) {
           const rows = await prisma.drillQuestionAttempt.findMany({
@@ -891,6 +915,198 @@ describe("daily drills over HTTP", () => {
         await prisma.user.delete({ where: { id: fresh.id } });
         await prisma.question.deleteMany({ where: { id: doomed.id } });
       }
+    });
+  });
+
+  describe("what the room is told", () => {
+    it("carries the concept's standing and why the question was chosen", async () => {
+      const today = await get("/drills/today");
+      const started = await post(`/drills/${today.body.drill.id}/start`);
+
+      assert.equal(typeof started.body.answeredSeconds, "number");
+      assert.ok("nextUp" in started.body);
+
+      for (const q of started.body.questions) {
+        assert.ok(q.concept, "a question arrived with no concept state");
+        assert.equal(q.concept.conceptId, q.conceptId);
+        assert.equal(typeof q.concept.masteryScore, "number");
+        assert.ok(["NEEDS_WORK", "DUE", "MASTERED", "LEARNING", "NEW"].includes(q.concept.state));
+        assert.equal(typeof q.concept.stateLabel, "string");
+        assert.ok(q.focus?.headline, "a question arrived with no reason to show");
+        // The detail is either a sentence or deliberately absent. What it must
+        // never be is an empty string rendered as a blank line.
+        assert.ok(q.focus.detail === null || q.focus.detail.length > 0);
+        assert.equal(typeof q.bookmarked, "boolean");
+      }
+    });
+
+    it("says nothing about a concept it has no record of", async () => {
+      const fresh = await prisma.user.create({
+        data: { name: "Blank", email: `${MARKER}-blank@example.invalid` },
+        select: { id: true, role: true },
+      });
+      const t = jwt.sign({ id: fresh.id, role: fresh.role }, process.env.JWT_SECRET!);
+      try {
+        const today = await get("/drills/today", t);
+        const started = await post(`/drills/${today.body.drill.id}/start`, {}, t);
+        for (const q of started.body.questions) {
+          assert.equal(q.concept.totalAttempts, 0);
+          assert.equal(q.concept.masteryScore, 0);
+          assert.equal(q.concept.state, "NEW");
+          // A first drill is a diagnostic, and the one honest thing to say
+          // about an untouched concept is that it is a first look — phrased
+          // so it is still true once the question has been answered.
+          if (q.focus.detail) {
+            assert.match(q.focus.detail, /first look|first question/i);
+            assert.doesNotMatch(q.focus.detail, /have not (asked|practised|seen)/)
+          }
+        }
+      } finally {
+        await prisma.user.delete({ where: { id: fresh.id } });
+      }
+    });
+
+    it("counts session time from the answers, not the wall clock", async () => {
+      const fresh = await prisma.user.create({
+        data: { name: "Clock", email: `${MARKER}-clock@example.invalid` },
+        select: { id: true, role: true },
+      });
+      const t = jwt.sign({ id: fresh.id, role: fresh.role }, process.env.JWT_SECRET!);
+      try {
+        const today = await get("/drills/today", t);
+        const started = await post(`/drills/${today.body.drill.id}/start`, {}, t);
+        assert.equal(started.body.answeredSeconds, 0);
+
+        const q = started.body.questions[0];
+        await post(
+          `/drills/${today.body.drill.id}/questions/${q.questionId}/answer`,
+          { answer: await keyOf(q.questionId), timeTakenSeconds: 37 },
+          t,
+        );
+        const again = await get(`/drills/${today.body.drill.id}`, t);
+        assert.equal(again.body.answeredSeconds, 37, "a drill left open must not accrue time");
+      } finally {
+        await prisma.user.delete({ where: { id: fresh.id } });
+      }
+    });
+
+    it("reveals the engine's note with the answer, and no tip until one is written", async () => {
+      const fresh = await prisma.user.create({
+        data: { name: "Noted", email: `${MARKER}-note@example.invalid` },
+        select: { id: true, role: true },
+      });
+      const t = jwt.sign({ id: fresh.id, role: fresh.role }, process.env.JWT_SECRET!);
+      try {
+        const today = await get("/drills/today", t);
+        const started = await post(`/drills/${today.body.drill.id}/start`, {}, t);
+        const q = started.body.questions[0];
+
+        const wrong = await post(
+          `/drills/${today.body.drill.id}/questions/${q.questionId}/answer`,
+          { answer: await wrongKeyFor(q.questionId), timeTakenSeconds: 20 },
+          t,
+        );
+        assert.equal(wrong.body.result, "INCORRECT");
+        // The engine really will prioritise a *different* question on this
+        // concept, so saying so is a fact rather than encouragement.
+        assert.match(wrong.body.outcomeNote ?? "", /different/);
+        assert.equal(wrong.body.tip, null, "a tip appeared that nobody wrote");
+        assert.ok(wrong.body.conceptState?.label);
+
+        // Now write one, and it comes back on the next read.
+        await call(
+          "PUT",
+          "/admin/drills/tips/SSC_CGL",
+          { conceptId: q.conceptId, language: "EN", tip: "Check the digit sum." },
+          adminToken,
+        );
+        const reread = await get(`/drills/${today.body.drill.id}`, t);
+        const answered = reread.body.questions.find((x: any) => x.questionId === q.questionId);
+        assert.equal(answered.tip, "Check the digit sum.");
+
+        // And never before the candidate has committed.
+        const pending = reread.body.questions.filter((x: any) => !x.answered);
+        assert.ok(pending.every((x: any) => x.tip === null));
+      } finally {
+        await prisma.user.delete({ where: { id: fresh.id } });
+        await prisma.drillConceptTip.deleteMany({ where: { tip: "Check the digit sum." } });
+      }
+    });
+  });
+
+  describe("concept tips", () => {
+    const conceptId = "QUANT/percentage";
+
+    after(async () => {
+      await prisma.drillConceptTip.deleteMany({ where: { conceptId } });
+    });
+
+    it("is admin-only", async () => {
+      assert.equal((await get("/admin/drills/tips?exam=SSC_CGL", token)).status, 403);
+      assert.equal((await get("/admin/drills/tips?exam=SSC_CGL", adminToken)).status, 200);
+    });
+
+    it("lists the concepts that could carry one", async () => {
+      const res = await get("/admin/drills/tips?exam=SSC_CGL", adminToken);
+      assert.ok(Array.isArray(res.body.concepts));
+      assert.ok(res.body.concepts.length > 0);
+      assert.ok(res.body.concepts.every((c: any) => c.questions > 0));
+      assert.deepEqual(res.body.languages, ["EN", "HI"]);
+    });
+
+    it("writes one per language, and clears it when sent blank", async () => {
+      const en = await call(
+        "PUT",
+        "/admin/drills/tips/SSC_CGL",
+        { conceptId, language: "EN", tip: "Percentage change compounds." },
+        adminToken,
+      );
+      assert.equal(en.status, 200);
+      assert.equal(en.body.removed, false);
+
+      await call(
+        "PUT",
+        "/admin/drills/tips/SSC_CGL",
+        { conceptId, language: "HI", tip: "प्रतिशत परिवर्तन चक्रवृद्धि होता है।" },
+        adminToken,
+      );
+
+      const listed = await get("/admin/drills/tips?exam=SSC_CGL", adminToken);
+      const mine = listed.body.tips.filter((t: any) => t.conceptId === conceptId);
+      assert.equal(mine.length, 2, "the two languages should be separate rows");
+
+      // Writing again replaces rather than duplicating.
+      await call(
+        "PUT",
+        "/admin/drills/tips/SSC_CGL",
+        { conceptId, language: "EN", tip: "Rewritten." },
+        adminToken,
+      );
+      const after = await get("/admin/drills/tips?exam=SSC_CGL", adminToken);
+      const enRows = after.body.tips.filter((t: any) => t.conceptId === conceptId && t.language === "EN");
+      assert.equal(enRows.length, 1);
+      assert.equal(enRows[0].tip, "Rewritten.");
+
+      // Blank removes it.
+      const cleared = await call(
+        "PUT",
+        "/admin/drills/tips/SSC_CGL",
+        { conceptId, language: "EN", tip: "   " },
+        adminToken,
+      );
+      assert.equal(cleared.body.removed, true);
+      const gone = await get("/admin/drills/tips?exam=SSC_CGL", adminToken);
+      assert.equal(gone.body.tips.filter((t: any) => t.conceptId === conceptId && t.language === "EN").length, 0);
+    });
+
+    it("refuses an id that is not a concept", async () => {
+      const bad = await call(
+        "PUT",
+        "/admin/drills/tips/SSC_CGL",
+        { conceptId: "../../etc/passwd", tip: "nope" },
+        adminToken,
+      );
+      assert.equal(bad.status, 400);
     });
   });
 

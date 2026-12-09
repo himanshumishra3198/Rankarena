@@ -54,6 +54,14 @@ export interface PoolEntry {
   languages: Language[];
   /** Set when the question hangs off a shared passage or data table. */
   passageId: string | null;
+  /**
+   * Whether a written solution has been authored for it.
+   *
+   * A drill's whole value after the answer is the explanation, so a question
+   * without one is a worse drill question than an otherwise identical
+   * question with one — and the selector prefers accordingly.
+   */
+  hasSolution: boolean;
   /** SUBTOPIC tag slugs, loaded only when concepts are cut that finely. */
   subtopics: string[];
 }
@@ -181,6 +189,26 @@ export async function readPool(
   subjects: Subject[],
   granularity: ConceptGranularity,
 ): Promise<PoolEntry[]> {
+  // Which eligible questions have no written solution.
+  //
+  // Asked as a separate query returning ids only, rather than selecting
+  // `solution` into the index: the column holds rich text, and pulling it for
+  // every eligible question to compute one boolean would move megabytes to
+  // throw them away. This returns the smaller side of the split — most
+  // questions have a solution — and the index stores the boolean.
+  const unexplained = new Set(
+    (
+      await prisma.question.findMany({
+        where: {
+          ...eligibleWhere(exam, subjects),
+          OR: [{ solution: null }, { solution: "" }],
+        },
+        select: { id: true },
+        take: POOL_LIMIT,
+      })
+    ).map((r) => r.id),
+  );
+
   const query = {
     where: eligibleWhere(exam, subjects),
     // Stable, so two reads of an unchanged bank produce an identical index
@@ -205,16 +233,19 @@ export async function readPool(
       },
     });
     return rows.map((r) => ({
-      ...entryOf(r),
+      ...entryOf(r, unexplained),
       subtopics: r.tags.map((t) => t.tag.slug),
     }));
   }
 
   const rows = await prisma.question.findMany({ ...query, select: POOL_SELECT });
-  return rows.map((r) => ({ ...entryOf(r), subtopics: [] }));
+  return rows.map((r) => ({ ...entryOf(r, unexplained), subtopics: [] }));
 }
 
-function entryOf(r: Prisma.QuestionGetPayload<{ select: typeof POOL_SELECT }>): Omit<PoolEntry, "subtopics"> {
+function entryOf(
+  r: Prisma.QuestionGetPayload<{ select: typeof POOL_SELECT }>,
+  unexplained: Set<string>,
+): Omit<PoolEntry, "subtopics"> {
   return {
     id: r.id,
     subject: r.subject,
@@ -223,6 +254,7 @@ function entryOf(r: Prisma.QuestionGetPayload<{ select: typeof POOL_SELECT }>): 
     questionType: r.questionType,
     languages: r.translations.map((t) => t.language),
     passageId: r.passageId,
+    hasSolution: !unexplained.has(r.id),
   };
 }
 

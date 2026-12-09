@@ -12,9 +12,10 @@ import {
   drillConfigPatchSchema,
   toStoredConfig,
 } from "../lib/drills/config";
-import { conceptOf } from "../lib/drills/concepts";
+import { conceptOf, isValidConceptId } from "../lib/drills/concepts";
 import { addDays, istDay } from "../lib/drills/day";
 import { bustDrillPool, eligibleWhere, readPool } from "../lib/drills/pool";
+import { LANGUAGES } from "../lib/i18n";
 
 /**
  * The drill engine's controls.
@@ -339,6 +340,92 @@ router.patch("/questions", async (req: AuthRequest, res: Response) => {
   });
   await bustDrillPool();
   res.json({ updated: result.count, drillEnabled: parsed.data.drillEnabled });
+});
+
+// ── Concept tips ─────────────────────────────────────────────────────────
+//
+// A short note shown beside the solution once a candidate has answered — the
+// "concept-specific learning tip" the design asks for. There is no generator
+// behind it and there must not be: a tip inferred from a concept's name is
+// the fabricated personalisation the whole feature avoids. A concept with no
+// row simply shows no tip, which is why this list starts empty and is
+// expected to stay sparse.
+
+// GET /admin/drills/tips?exam=  — every authored tip, with the concepts that
+// could carry one, so an admin can see the gaps rather than guess at ids.
+router.get("/tips", async (req: AuthRequest, res: Response) => {
+  const exam = parseExam(req.query.exam);
+  const cfg = await drillConfig(exam);
+
+  const [tips, entries] = await Promise.all([
+    prisma.drillConceptTip.findMany({
+      where: { exam },
+      orderBy: [{ conceptId: "asc" }, { language: "asc" }],
+    }),
+    readPool(exam, cfg.subjects, cfg.conceptGranularity),
+  ]);
+
+  // The concepts that exist to be written about, with how many questions
+  // sit behind each — a tip on a concept with two questions matters less
+  // than one on a concept with fifty.
+  const concepts = new Map<string, { conceptId: string; label: string; subject: string; questions: number }>();
+  for (const e of entries) {
+    const c = conceptOf(
+      { subject: e.subject, topic: e.topic, subtopicSlugs: e.subtopics },
+      cfg.conceptGranularity,
+    );
+    const seen = concepts.get(c.id);
+    if (seen) seen.questions++;
+    else concepts.set(c.id, { conceptId: c.id, label: c.label, subject: c.subject, questions: 1 });
+  }
+
+  res.json({
+    exam,
+    languages: LANGUAGES,
+    tips,
+    concepts: [...concepts.values()].sort(
+      (a, b) => a.subject.localeCompare(b.subject) || a.label.localeCompare(b.label),
+    ),
+  });
+});
+
+const tipSchema = z.object({
+  conceptId: z.string().min(1).max(200),
+  language: z.enum(["EN", "HI"]).default("EN"),
+  // Short on purpose. This sits in a strip under the solution; a paragraph
+  // there competes with the explanation it is meant to complement.
+  tip: z.string().trim().max(400),
+});
+
+// PUT /admin/drills/tips/:exam — writes one, or clears it when sent blank.
+router.put("/tips/:exam", async (req: AuthRequest, res: Response) => {
+  const exam = parseExam(req.params.exam);
+  const parsed = tipSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues });
+    return;
+  }
+  const { conceptId, language, tip } = parsed.data;
+
+  if (!isValidConceptId(conceptId)) {
+    res.status(400).json({ error: "That is not a concept id." });
+    return;
+  }
+
+  // An empty tip means "remove it", so clearing the field in the form is the
+  // delete. A row holding an empty string would render as a blank strip.
+  if (!tip) {
+    await prisma.drillConceptTip.deleteMany({ where: { exam, conceptId, language } });
+    res.json({ ok: true, removed: true });
+    return;
+  }
+
+  const row = await prisma.drillConceptTip.upsert({
+    where: { exam_conceptId_language: { exam, conceptId, language } },
+    create: { exam, conceptId, language, tip },
+    update: { tip },
+  });
+  res.json({ ok: true, removed: false, tip: row });
 });
 
 // ── GET /admin/drills/eligible-count ─────────────────────────────────────
