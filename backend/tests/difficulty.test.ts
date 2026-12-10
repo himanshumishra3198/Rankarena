@@ -76,14 +76,45 @@ test("an easier topic written at length does not come out easy", () => {
   assert.equal(difficulty, "MEDIUM");
 });
 
-test("an unlabelled question is judged on its shape alone", () => {
+test("one signal is not enough to move a band", () => {
+  // A short stem on an untagged question. It is *probably* easy, and the
+  // signal is recorded — but a single weak indicator is not grounds for the
+  // engine to start asking it as remediation, so it stays at MEDIUM.
   const { difficulty, signals } = estimate({
     subject: "GK",
     topic: null,
     text: "Who is the author of the book 'Wings of Fire'?",
   });
-  assert.equal(difficulty, "EASY");
-  assert.deepEqual(signals, ["short-stem"]);
+  assert.equal(difficulty, "MEDIUM");
+  assert.deepEqual(signals, ["short-stem"], "the signal is still reported");
+});
+
+test("a topic prior on its own labels nothing", () => {
+  // This is the case that forced the rule. Unchecked, "SSC geometry is
+  // harder" put 62 of the real bank's 66 geometry questions in HARD — and a
+  // concept holding only hard questions is one a struggling candidate can be
+  // offered nothing from, because a weakness slot falls back only to easier.
+  const { difficulty } = estimate({
+    subject: "QUANT",
+    topic: "Geometry & Mensuration",
+    text: "The radius of a circle is 14 cm. Find its circumference in cm.",
+  });
+  assert.equal(difficulty, "MEDIUM");
+});
+
+test("two signals agreeing is enough", () => {
+  const { difficulty } = estimate({
+    subject: "GK",
+    topic: null,
+    // Long, and carrying several quantities to combine. Two structural
+    // signals agreeing, with no topic prior involved at all.
+    text:
+      "A train 250 m long travelling at 72 km/h crosses a platform 400 m long in a certain time, " +
+      "while a second train 300 m long travelling at 54 km/h in the opposite direction crosses the " +
+      "same platform in a different time. A third train 180 m long takes 15 seconds to cross a pole. " +
+      "Find the ratio of the first two times, given that the platform is used by all three.",
+  });
+  assert.equal(difficulty, "HARD");
 });
 
 // ── The measured answer ──────────────────────────────────────────────────

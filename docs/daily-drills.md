@@ -207,13 +207,23 @@ puts the question in a band at 70% / 40% correct. Two deliberate choices:
 
 **The estimate** (`estimate`) is a prior, not a measurement: a topic prior plus
 a few structural signals (stem length, how many quantities, several
-propositions at once, a passage to read first). It is clamped to one band
-either side of MEDIUM, because those signals are weak individually and
-correlated with each other — letting three of them stack would be reading more
-into them than is there. It is only ever applied to a question that is both
-`IMPORTED` *and* MEDIUM: provenance only started being recorded with this
-feature, so a pre-existing EASY or HARD is evidence that a person chose it, and
-a guess from the stem is a poor trade for a human's reading of the question.
+propositions at once, a passage to read first). Clamped to one band either side
+of MEDIUM, and **two signals have to agree before it moves at all**.
+
+That second rule came out of running it against the real bank. Unchecked, the
+topic prior alone put 62 of 66 geometry questions in HARD and every synonym in
+EASY — labelling whole concepts rather than discriminating inside them. A
+concept that holds only one band breaks the thing this exists to feed: a
+weakness slot falls back only to *easier* questions, so a candidate struggling
+with geometry would have been offered nothing at all rather than something
+gentler. With corroboration required, 14% of the bank moves instead of 48%, and
+the rest stays at MEDIUM — which is the honest answer when the evidence is one
+weak indicator.
+
+It is only ever applied to a question that is both `IMPORTED` *and* MEDIUM:
+provenance only started being recorded with this feature, so a pre-existing
+EASY or HARD is evidence that a person chose it, and a guess from the stem is a
+poor trade for a human's reading of the question.
 
 ### The sweep (`drills/calibrateDifficulty.ts`)
 
@@ -579,6 +589,13 @@ for a month still produces a full drill every day.
   as such in the admin panel. It is better than a bank that is uniformly MEDIUM
   — the ladder has something to climb — but it is not a measurement, and the
   sweep replaces it with one as soon as there is one.
+- **A genuinely one-band concept gets no weakness slot.** Syllogism is the real
+  example: every question in the bank fires two "harder" signals, so the whole
+  concept estimates HARD, and a weakness slot — which falls back only to easier
+  — finds nothing and is redistributed. The concept still reaches candidates
+  through revision, exploration and progression, which fall back nearest-first.
+  The coverage report flags it; the fix is easier questions on that topic, not
+  a band invented to fill the gap.
 - **Mastery is topic-grained** until `SUBTOPIC` tags are attached to questions.
   The engine already handles subtopics; the data does not exist yet.
 - **Concept tips start empty.** The strip under the solution appears only for

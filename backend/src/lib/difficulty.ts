@@ -142,10 +142,28 @@ export function estimate(q: EstimateInput): Estimate {
     signals.push("passage");
   }
 
-  // Clamped to one band either side: these signals are weak individually and
-  // correlated with each other, so letting three of them stack to a two-band
-  // move would be reading more into them than is there.
-  const moved = shift("MEDIUM", Math.sign(score));
+  /**
+   * Two signals have to agree before the band moves.
+   *
+   * One is not enough, and the topic prior is the reason. "SSC geometry tends
+   * to be harder" is a fact about the topic, not a claim about this question,
+   * and on its own it labels a whole concept rather than discriminating
+   * within it. Applied unchecked to the real bank it put 62 of 66 geometry
+   * questions in HARD and every synonym in EASY — and a concept that holds
+   * only one band breaks the thing this exists to feed: a weakness slot falls
+   * back only to *easier* questions, so a candidate struggling with geometry
+   * would be offered nothing at all rather than something gentler.
+   *
+   * Requiring corroboration — the prior plus something about this particular
+   * stem, or two structural signals agreeing — keeps the estimate to the
+   * questions it can actually tell apart, and leaves the rest at MEDIUM,
+   * which is the honest answer when the evidence is one weak indicator.
+   *
+   * Still clamped to one band either side, since these signals are correlated
+   * with each other and three of them agreeing is not three times the
+   * evidence.
+   */
+  const moved = Math.abs(score) >= 2 ? shift("MEDIUM", Math.sign(score)) : "MEDIUM";
   return { difficulty: moved, signals };
 }
 
