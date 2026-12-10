@@ -28,9 +28,13 @@ backend/src/lib/drills/
   generate.ts   orchestration, persistence, concurrency
   attempt.ts    submitting an answer, atomically
   stats.ts      streaks and milestones                             (pure)
+  calibrateDifficulty.ts  the sweep that measures difficulty from attempts
+
+backend/src/lib/difficulty.ts       what "hard" means, and where it came from (pure)
+backend/src/scripts/calibrateDifficulty.ts   seeding and forcing a pass by hand
 
 backend/src/routes/drills.ts        the candidate-facing API
-backend/src/routes/adminDrills.ts   settings, coverage, tips, engagement
+backend/src/routes/adminDrills.ts   settings, coverage, difficulty, tips, engagement
 
 frontend/src/lib/drills.ts                          shared types and labels
 frontend/src/components/dashboard/DailyDrill.tsx    the dashboard card
@@ -42,10 +46,10 @@ frontend/src/pages/DrillResult.tsx                  summary and review
 frontend/src/pages/Drills.tsx                       progress, mastery, history
 frontend/src/pages/DrillConcept.tsx                 one concept's evidence
 
-admin/src/pages/Drills.tsx          the engine's controls, and concept tips
+admin/src/pages/Drills.tsx          the engine's controls, coverage, difficulty, tips
 ```
 
-The five files marked *pure* take every input as an argument — the pool, the
+The files marked *pure* take every input as an argument — the pool, the
 mastery, the clock, the randomness — and touch neither the database nor the
 clock of their own accord. That is what makes a thirty-day adaptation test
 possible at all.
@@ -154,6 +158,9 @@ the only entry point.
 Difficulty is *derived*, never stored-and-nudged: two bands cut from the
 configured thresholds, then streaks move the result one step.
 
+That machinery is only as good as the question bank's own difficulty spread,
+which is what section 5b is about.
+
 ### Spaced repetition
 
 Intervals `[1, 3, 7, 14, 30]` by stage; the last repeats for ever rather than
@@ -168,6 +175,97 @@ is what every spaced-repetition scheme does with a card reviewed ahead of time.
 
 A wrong answer or a skip drops a stage and pulls the concept back to tomorrow,
 so it is both due sooner and ranked higher as a weakness.
+
+### Where a question's difficulty comes from (`lib/difficulty.ts`)
+
+The ladder above asks for a question one band easier or harder. That is
+meaningless if the whole bank is marked MEDIUM, which is how it arrived: an
+importer's default, carried on every row.
+
+Two answers, and the code never confuses them. Every question carries
+`difficulty_source` saying which one it is:
+
+| Source | Meaning |
+|---|---|
+| `CALIBRATED` | Measured. The band comes from the facility index — the share of candidates who answered it correctly. |
+| `ADMIN` | A person changed it on the question form. Never overwritten. |
+| `HEURISTIC` | A provisional estimate from the topic and the shape of the stem, so the ladder has something to climb before anyone has sat the question. |
+| `IMPORTED` | Nobody has judged it and nothing has measured it. |
+
+**The measurement** (`calibrate`) needs `minAnswered` answered attempts (8) and
+puts the question in a band at 70% / 40% correct. Two deliberate choices:
+
+- **Skips are not counted as wrong.** A skipped question is usually a candidate
+  out of time, not a candidate who could not do it; folding the two together
+  would make every late-paper question look hard. The skip count is stored
+  alongside, because a question nobody attempts is its own signal — and usually
+  means the wording.
+- **Hysteresis of 5 points.** A rate sitting on a threshold would otherwise
+  flip the band on every sweep, and a candidate would see the same question
+  asked as EASY on Tuesday and MEDIUM on Wednesday for no reason they could
+  perceive.
+
+**The estimate** (`estimate`) is a prior, not a measurement: a topic prior plus
+a few structural signals (stem length, how many quantities, several
+propositions at once, a passage to read first). It is clamped to one band
+either side of MEDIUM, because those signals are weak individually and
+correlated with each other — letting three of them stack would be reading more
+into them than is there. It is only ever applied to a question that is both
+`IMPORTED` *and* MEDIUM: provenance only started being recorded with this
+feature, so a pre-existing EASY or HARD is evidence that a person chose it, and
+a guess from the stem is a poor trade for a human's reading of the question.
+
+### The sweep (`drills/calibrateDifficulty.ts`)
+
+`startDifficultyCalibration()` runs a pass a minute after boot and every six
+hours after that, behind a short Redis lock — the same shape as the contest
+notifier, and for the same reason: there is no scheduler in this deployment.
+
+Each pass reads **all** attempts rather than incrementing counters:
+
+```
+drill_question_attempts   the verdict is already stored
+mock_attempts.answers     a questionId -> answer map, re-marked
+participations.answers    the same, for contests
+```
+
+The two JSON maps go back through the same `judge()` the papers were scored
+with, so a multiple-select answer counts here exactly as it did on the day.
+Drill attempts are *not* re-marked — the stored verdict is against the snapshot
+the candidate actually saw, and re-marking against today's question would
+mis-count anything edited since.
+
+A full recomputation rather than an increment because the pass must not drift:
+a counter that double-counted a retried submission would be invisible until the
+difficulty it produced was already wrong. The consequence is that running it
+twice changes nothing the second time, which is what makes the lock an
+optimisation rather than a correctness requirement.
+
+Results land in `question_stats` (answered / correct / wrong / skipped, correct
+rate, average seconds, suggested band) whether or not the band moves, so the
+admin panel can show a question being measured before there is enough evidence
+to act.
+
+A measurement that **agrees** with the stored band still stamps the source
+`CALIBRATED`. Nothing moves, but the value stops being a guess — and that is
+the number an admin is actually looking at when they ask how much of the bank
+is backed by evidence.
+
+A measurement that **disagrees with an admin** changes nothing and is reported
+instead. They may know something the numbers do not: that a question is
+mis-keyed, or that it is genuinely easy and the failures point at wording worth
+fixing rather than encoding. The admin page lists these under "Where the
+attempts disagree with you", which is the useful thing to do with them.
+
+```
+npx ts-node src/scripts/calibrateDifficulty.ts                dry run
+npx ts-node src/scripts/calibrateDifficulty.ts --apply        seed + calibrate
+npx ts-node src/scripts/calibrateDifficulty.ts --apply --calibrate-only
+npx ts-node src/scripts/calibrateDifficulty.ts --undo <file>
+```
+
+Dry run is the default, as with the topic classifier, and `--apply` writes a
+JSON undo record of every row it could have touched.
 
 ### Priority (`priority.ts`)
 
@@ -374,6 +472,8 @@ GET    /admin/drills/config
 PUT    /admin/drills/config/:exam          partial; only what was sent is written
 POST   /admin/drills/config/:exam/reset    deletes the row, back to defaults
 GET    /admin/drills/coverage?exam=
+GET    /admin/drills/difficulty?exam=      provenance, spread, and admin-vs-data disagreements
+POST   /admin/drills/difficulty/recalibrate  {dryRun?, seed?}; runs the sweep now
 GET    /admin/drills/metrics?exam=&days=
 GET    /admin/drills/tips?exam=            authored tips + the concepts that could carry one
 PUT    /admin/drills/tips/:exam            {conceptId, language, tip}; blank removes
@@ -437,8 +537,10 @@ and the meter transition are dropped under `prefers-reduced-motion`.
 
 ```
 tests/drills-engine.test.ts       85 tests, no DB: the rules in isolation
-tests/drills-api.test.ts          45 tests, real DB: the HTTP contract
+tests/drills-api.test.ts          48 tests, real DB: the HTTP contract
 tests/drills-simulation.test.ts   15 tests, no DB: thirty days of adaptation
+tests/difficulty.test.ts          18 tests, no DB: the estimate and the maths
+tests/difficulty-calibration.test.ts  19 tests, real DB: the sweep end to end
 ```
 
 The simulation drives the real selection engine and the real mastery maths over
@@ -472,6 +574,11 @@ for a month still produces a full drill every day.
 - **No drill leaderboard**, deliberately — personalised questions are not
   comparable between candidates, and ranking them would reward whoever got the
   easier set.
+- **Difficulty starts as an estimate.** Until a question has been sat eight
+  times its band is a guess from its wording, labelled `HEURISTIC` and visible
+  as such in the admin panel. It is better than a bank that is uniformly MEDIUM
+  — the ladder has something to climb — but it is not a measurement, and the
+  sweep replaces it with one as soon as there is one.
 - **Mastery is topic-grained** until `SUBTOPIC` tags are attached to questions.
   The engine already handles subtopics; the data does not exist yet.
 - **Concept tips start empty.** The strip under the solution appears only for

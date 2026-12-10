@@ -1,3 +1,7 @@
 node_modules
 dist
 .env
+
+# Undo records written by the difficulty calibration script. A snapshot of
+# whatever the bank held before a run — useful locally, never a source file.
+difficulty-*.json

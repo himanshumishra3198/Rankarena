@@ -21,7 +21,8 @@ const router = Router();
 function toQuestionData(d: Record<string, any>) {
   const out: Record<string, any> = {};
   for (const k of ["questionType", "text", "optionA", "optionB", "optionC",
-    "optionD", "subject", "difficulty", "exam", "drillEnabled"] as const) {
+    "optionD", "subject", "difficulty", "exam", "drillEnabled",
+    "difficultySource"] as const) {
     if (d[k] !== undefined) out[k] = d[k];
   }
   // Both halves of the answer key are written together by the validator
@@ -740,6 +741,22 @@ router.put("/questions/:id", async (req: AuthRequest, res: Response) => {
 
   const shape = validateQuestionShape(next as never);
   if (!shape.ok) { res.status(400).json({ error: shape.error }); return; }
+
+  /**
+   * A difficulty an admin actually changed is their judgement, and
+   * calibration will not overwrite it.
+   *
+   * Only when it *changes*. The form posts the field on every save, so
+   * treating any save as a judgement would freeze whatever the question
+   * happened to hold — usually the imported default — against every future
+   * measurement.
+   */
+  if (
+    (parsed.data as Record<string, unknown>).difficulty !== undefined &&
+    parsed.data.difficulty !== current.difficulty
+  ) {
+    (parsed.data as Record<string, unknown>).difficultySource = "ADMIN";
+  }
   // Written unconditionally, so switching a question from single-choice to
   // multiple-select clears the letter it used to carry instead of leaving a
   // key that two different code paths could each believe.

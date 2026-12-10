@@ -120,8 +120,16 @@ export default function Questions() {
   const [showForm, setShowForm] = useState(false)
   const [showPassageForm, setShowPassageForm] = useState(false)
   const [filterTopic, setFilterTopic] = useState('')
-  const [search, setSearch] = useState('')            // what's typed
-  const [searchQuery, setSearchQuery] = useState('')  // what's been sent
+  /**
+   * Opens on a search when the URL carries one.
+   *
+   * So that a report elsewhere in the panel can link to the question it is
+   * talking about. Read once, at mount — the box is the authority afterwards,
+   * and rewriting state from the URL on every render would fight the typing.
+   */
+  const initialSearch = new URLSearchParams(window.location.search).get('search')?.trim() ?? ''
+  const [search, setSearch] = useState(initialSearch)            // what's typed
+  const [searchQuery, setSearchQuery] = useState(initialSearch)  // what's been sent
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const PER_PAGE = 25

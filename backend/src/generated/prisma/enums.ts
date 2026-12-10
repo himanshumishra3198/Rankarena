@@ -175,3 +175,13 @@ export const DrillResult = {
 } as const
 
 export type DrillResult = (typeof DrillResult)[keyof typeof DrillResult]
+
+
+export const DifficultySource = {
+  IMPORTED: 'IMPORTED',
+  HEURISTIC: 'HEURISTIC',
+  CALIBRATED: 'CALIBRATED',
+  ADMIN: 'ADMIN'
+} as const
+
+export type DifficultySource = (typeof DifficultySource)[keyof typeof DifficultySource]

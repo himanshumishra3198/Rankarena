@@ -29,6 +29,7 @@ import seoRoutes from "./routes/seo";
 import prisma from "./lib/prisma";
 import { computeFingerprint } from "./lib/fingerprint";
 import { startContestNotifier } from "./lib/contestNotifier";
+import { startDifficultyCalibration } from "./lib/drills/calibrateDifficulty";
 
 // Backfill fingerprints for any questions missing one (pre-dedup rows).
 async function backfillFingerprints() {
@@ -164,6 +165,12 @@ app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 // container: the work is idempotent at the database level, so the only thing
 // a second replica costs is a wasted query, and a restart is not a gap.
 startContestNotifier();
+
+// Question difficulty, recomputed from how candidates actually perform.
+// Same shape and the same reasoning: no scheduler in this deployment, and a
+// pass is a pure function of the stored attempts, so running it twice is
+// harmless and missing one is not a gap.
+startDifficultyCalibration();
 
 // One-time backfill: compute fingerprints for questions added before the
 // dedup feature existed. Idempotent — only touches rows with NULL fingerprint.

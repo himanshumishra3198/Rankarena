@@ -1275,6 +1275,77 @@ describe("daily drills over HTTP", () => {
       assert.equal(renamed.body.drillEnabled, true, "an unrelated edit reset the switch");
     });
 
+    it("marks a difficulty an admin changed, so calibration leaves it alone", async () => {
+      // The whole guard rests on telling "a person judged this" apart from
+      // "the form posted its default again". Getting that wrong either way is
+      // bad: too eager and the measurement can never correct an import, too
+      // slow and a sweep overwrites somebody's deliberate call.
+      const made = await call(
+        "POST",
+        "/admin/questions",
+        {
+          text: `${MARKER} provenance test`,
+          optionA: "a", optionB: "b", optionC: "c", optionD: "d",
+          correctOption: "B",
+          subject: "QUANT",
+          topic: "Percentage",
+          difficulty: "MEDIUM",
+        },
+        adminToken,
+      );
+      assert.equal(made.status, 201, JSON.stringify(made.body));
+      questionIds.push(made.body.id);
+
+      const source = async () =>
+        (await prisma.question.findUnique({
+          where: { id: made.body.id },
+          select: { difficultySource: true },
+        }))?.difficultySource;
+
+      assert.equal(await source(), "IMPORTED", "creating a question is not judging it");
+
+      // An edit that posts the same difficulty back is not a judgement.
+      await call(
+        "PUT",
+        `/admin/questions/${made.body.id}`,
+        { text: `${MARKER} provenance test edited`, difficulty: "MEDIUM" },
+        adminToken,
+      );
+      assert.equal(await source(), "IMPORTED", "re-posting the default froze the question");
+
+      // Changing it is.
+      await call("PUT", `/admin/questions/${made.body.id}`, { difficulty: "HARD" }, adminToken);
+      assert.equal(await source(), "ADMIN");
+
+      // And an unrelated edit afterwards does not undo that.
+      await call(
+        "PUT",
+        `/admin/questions/${made.body.id}`,
+        { text: `${MARKER} provenance test renamed`, difficulty: "HARD" },
+        adminToken,
+      );
+      assert.equal(await source(), "ADMIN");
+    });
+
+    it("reports the difficulty spread and where each figure came from", async () => {
+      const res = await get("/admin/drills/difficulty?exam=SSC_CGL", adminToken);
+      assert.equal(res.status, 200);
+      assert.equal(res.body.rules.minAnswered, 8);
+      const total =
+        res.body.sources.IMPORTED +
+        res.body.sources.HEURISTIC +
+        res.body.sources.CALIBRATED +
+        res.body.sources.ADMIN;
+      const bands = res.body.bands.EASY + res.body.bands.MEDIUM + res.body.bands.HARD;
+      assert.equal(total, bands, "every question has exactly one source and one band");
+      assert.ok(Array.isArray(res.body.disagreements));
+    });
+
+    it("will not recalibrate for anyone but an admin", async () => {
+      const res = await post("/admin/drills/difficulty/recalibrate", { dryRun: true });
+      assert.equal(res.status, 403);
+    });
+
     it("reports engagement", async () => {
       const res = await get("/admin/drills/metrics?exam=SSC_CGL&days=7", adminToken);
       assert.equal(res.status, 200);

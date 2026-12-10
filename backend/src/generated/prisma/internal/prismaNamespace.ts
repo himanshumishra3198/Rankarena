@@ -414,7 +414,8 @@ export const ModelName = {
   UserConceptMastery: 'UserConceptMastery',
   UserDrillStats: 'UserDrillStats',
   DrillConfig: 'DrillConfig',
-  DrillConceptTip: 'DrillConceptTip'
+  DrillConceptTip: 'DrillConceptTip',
+  QuestionStats: 'QuestionStats'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -430,7 +431,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authToken" | "notification" | "article" | "articleComment" | "articleVote" | "commentVote" | "bookmark" | "follow" | "contest" | "passage" | "question" | "questionReport" | "mockTest" | "mockTestQuestion" | "mockAttempt" | "contestQuestion" | "participation" | "userRating" | "ratingHistory" | "tag" | "questionTag" | "questionTranslation" | "passageTranslation" | "dailyDrill" | "dailyDrillQuestion" | "drillQuestionAttempt" | "userConceptMastery" | "userDrillStats" | "drillConfig" | "drillConceptTip"
+    modelProps: "user" | "authToken" | "notification" | "article" | "articleComment" | "articleVote" | "commentVote" | "bookmark" | "follow" | "contest" | "passage" | "question" | "questionReport" | "mockTest" | "mockTestQuestion" | "mockAttempt" | "contestQuestion" | "participation" | "userRating" | "ratingHistory" | "tag" | "questionTag" | "questionTranslation" | "passageTranslation" | "dailyDrill" | "dailyDrillQuestion" | "drillQuestionAttempt" | "userConceptMastery" | "userDrillStats" | "drillConfig" | "drillConceptTip" | "questionStats"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2728,6 +2729,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    QuestionStats: {
+      payload: Prisma.$QuestionStatsPayload<ExtArgs>
+      fields: Prisma.QuestionStatsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.QuestionStatsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.QuestionStatsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload>
+        }
+        findFirst: {
+          args: Prisma.QuestionStatsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.QuestionStatsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload>
+        }
+        findMany: {
+          args: Prisma.QuestionStatsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload>[]
+        }
+        create: {
+          args: Prisma.QuestionStatsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload>
+        }
+        createMany: {
+          args: Prisma.QuestionStatsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.QuestionStatsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload>[]
+        }
+        delete: {
+          args: Prisma.QuestionStatsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload>
+        }
+        update: {
+          args: Prisma.QuestionStatsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload>
+        }
+        deleteMany: {
+          args: Prisma.QuestionStatsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.QuestionStatsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.QuestionStatsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload>[]
+        }
+        upsert: {
+          args: Prisma.QuestionStatsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$QuestionStatsPayload>
+        }
+        aggregate: {
+          args: Prisma.QuestionStatsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateQuestionStats>
+        }
+        groupBy: {
+          args: Prisma.QuestionStatsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuestionStatsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.QuestionStatsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.QuestionStatsCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2931,6 +3006,7 @@ export const QuestionScalarFieldEnum = {
   subject: 'subject',
   topic: 'topic',
   difficulty: 'difficulty',
+  difficultySource: 'difficultySource',
   passageId: 'passageId',
   structuredData: 'structuredData',
   solution: 'solution',
@@ -3229,6 +3305,21 @@ export const DrillConceptTipScalarFieldEnum = {
 export type DrillConceptTipScalarFieldEnum = (typeof DrillConceptTipScalarFieldEnum)[keyof typeof DrillConceptTipScalarFieldEnum]
 
 
+export const QuestionStatsScalarFieldEnum = {
+  questionId: 'questionId',
+  answered: 'answered',
+  correct: 'correct',
+  wrong: 'wrong',
+  skipped: 'skipped',
+  correctRate: 'correctRate',
+  avgSeconds: 'avgSeconds',
+  suggested: 'suggested',
+  updatedAt: 'updatedAt'
+} as const
+
+export type QuestionStatsScalarFieldEnum = (typeof QuestionStatsScalarFieldEnum)[keyof typeof QuestionStatsScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3501,6 +3592,20 @@ export type ListEnumDifficultyFieldRefInput<$PrismaModel> = FieldRefInputType<$P
 
 
 /**
+ * Reference to a field of type 'DifficultySource'
+ */
+export type EnumDifficultySourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DifficultySource'>
+    
+
+
+/**
+ * Reference to a field of type 'DifficultySource[]'
+ */
+export type ListEnumDifficultySourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DifficultySource[]'>
+    
+
+
+/**
  * Reference to a field of type 'ReportReason'
  */
 export type EnumReportReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ReportReason'>
@@ -3752,6 +3857,7 @@ export type GlobalOmitConfig = {
   userDrillStats?: Prisma.UserDrillStatsOmit
   drillConfig?: Prisma.DrillConfigOmit
   drillConceptTip?: Prisma.DrillConceptTipOmit
+  questionStats?: Prisma.QuestionStatsOmit
 }
 
 /* Types for Logging */

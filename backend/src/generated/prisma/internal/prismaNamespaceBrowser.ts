@@ -81,7 +81,8 @@ export const ModelName = {
   UserConceptMastery: 'UserConceptMastery',
   UserDrillStats: 'UserDrillStats',
   DrillConfig: 'DrillConfig',
-  DrillConceptTip: 'DrillConceptTip'
+  DrillConceptTip: 'DrillConceptTip',
+  QuestionStats: 'QuestionStats'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -264,6 +265,7 @@ export const QuestionScalarFieldEnum = {
   subject: 'subject',
   topic: 'topic',
   difficulty: 'difficulty',
+  difficultySource: 'difficultySource',
   passageId: 'passageId',
   structuredData: 'structuredData',
   solution: 'solution',
@@ -560,6 +562,21 @@ export const DrillConceptTipScalarFieldEnum = {
 } as const
 
 export type DrillConceptTipScalarFieldEnum = (typeof DrillConceptTipScalarFieldEnum)[keyof typeof DrillConceptTipScalarFieldEnum]
+
+
+export const QuestionStatsScalarFieldEnum = {
+  questionId: 'questionId',
+  answered: 'answered',
+  correct: 'correct',
+  wrong: 'wrong',
+  skipped: 'skipped',
+  correctRate: 'correctRate',
+  avgSeconds: 'avgSeconds',
+  suggested: 'suggested',
+  updatedAt: 'updatedAt'
+} as const
+
+export type QuestionStatsScalarFieldEnum = (typeof QuestionStatsScalarFieldEnum)[keyof typeof QuestionStatsScalarFieldEnum]
 
 
 export const SortOrder = {

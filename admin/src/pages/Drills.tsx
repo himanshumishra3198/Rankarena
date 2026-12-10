@@ -85,6 +85,33 @@ interface ConfigResponse {
   defaults: DrillConfig
 }
 
+/**
+ * Where each question's difficulty came from, and what the attempts say.
+ *
+ * Sits beside coverage because it answers the same question from the other
+ * side: coverage asks whether a concept has enough questions, this asks
+ * whether they are spread across difficulties at all. A concept with nine
+ * questions all marked medium still cannot be drilled up or down.
+ */
+interface DifficultyReport {
+  exam: Exam
+  rules: { minAnswered: number; easyAbove: number; hardBelow: number; hysteresis: number }
+  sources: { IMPORTED: number; HEURISTIC: number; CALIBRATED: number; ADMIN: number }
+  bands: { EASY: number; MEDIUM: number; HARD: number }
+  evidence: { measured: number; pending: number }
+  disagreements: {
+    questionId: string
+    subject: string
+    topic: string | null
+    preview: string
+    stored: 'EASY' | 'MEDIUM' | 'HARD'
+    suggested: 'EASY' | 'MEDIUM' | 'HARD'
+    correctRate: number | null
+    answered: number
+    skipped: number
+  }[]
+}
+
 interface Coverage {
   exam: Exam
   conceptGranularity: string
@@ -159,6 +186,8 @@ export default function Drills() {
   const [config, setConfig] = useState<ConfigResponse | null>(null)
   const [draft, setDraft] = useState<DrillConfig | null>(null)
   const [coverage, setCoverage] = useState<Coverage | null>(null)
+  const [difficulty, setDifficulty] = useState<DifficultyReport | null>(null)
+  const [calibrating, setCalibrating] = useState(false)
   const [metrics, setMetrics] = useState<Metrics | null>(null)
   const [tips, setTips] = useState<TipsResponse | null>(null)
   /** Concept id + language -> the text in the box, before it is saved. */
@@ -197,17 +226,19 @@ export default function Drills() {
 
     void (async () => {
       try {
-        const [cfg, cov, met, tp] = await Promise.all([
+        const [cfg, cov, met, tp, dif] = await Promise.all([
           fetchConfig(),
           api.get<Coverage>('/admin/drills/coverage', { params: { exam } }).then(r => r.data),
           api.get<Metrics>('/admin/drills/metrics', { params: { exam, days: 30 } }).then(r => r.data),
           api.get<TipsResponse>('/admin/drills/tips', { params: { exam } }).then(r => r.data),
+          api.get<DifficultyReport>('/admin/drills/difficulty', { params: { exam } }).then(r => r.data),
         ])
         if (cancelled) return
         applyConfig(cfg, exam)
         setCoverage(cov)
         setMetrics(met)
         setTips(tp)
+        setDifficulty(dif)
         setTipDrafts({})
       } catch {
         if (!cancelled) setError('Could not load the drill settings.')
@@ -226,6 +257,57 @@ export default function Drills() {
   function patch<K extends keyof DrillConfig>(key: K, value: DrillConfig[K]) {
     setDraft(d => (d ? { ...d, [key]: value } : d))
     setMessage('')
+  }
+
+  /**
+   * Runs the sweep now rather than waiting for the next scheduled one.
+   *
+   * `seed` also gives every still-unjudged question a provisional difficulty
+   * from its wording. Offered as a separate button because the two are
+   * different kinds of claim, and an admin should be able to take the
+   * measured half without the estimated half.
+   */
+  async function recalibrate(seed: boolean) {
+    setCalibrating(true)
+    setMessage('')
+    setError('')
+    try {
+      const { data } = await api.post<{
+        seeded: { changed: number } | null
+        calibration: {
+          measured: number
+          changed: number
+          confirmed: number
+          adminOverrides: number
+        }
+      }>('/admin/drills/difficulty/recalibrate', { seed })
+
+      const c = data.calibration
+      // Only what actually happened. An override is reported as an aside
+      // rather than as an outcome — it is the pass declining to act.
+      const did: string[] = []
+      if (c.changed > 0) did.push(`${c.changed} moved on real attempts`)
+      if (c.confirmed > 0) did.push(`${c.confirmed} confirmed by them`)
+      if (data.seeded && data.seeded.changed > 0) {
+        did.push(`${data.seeded.changed} given a provisional estimate`)
+      }
+      const aside =
+        c.adminOverrides > 0
+          ? ` ${c.adminOverrides} question(s) measured differently from how you set them, and were left as they are.`
+          : ''
+      setMessage(
+        did.length
+          ? `Done: ${did.join(', ')}.${aside}`
+          : `Nothing moved — nothing has been sat enough times since the last pass.${aside}`,
+      )
+      setDifficulty(
+        (await api.get<DifficultyReport>('/admin/drills/difficulty', { params: { exam } })).data,
+      )
+    } catch {
+      setError('The recalibration did not finish. Nothing was changed.')
+    } finally {
+      setCalibrating(false)
+    }
   }
 
   async function save() {
@@ -655,6 +737,144 @@ export default function Drills() {
                   test is the quickest way to release a batch.
                 </p>
               </div>
+
+              {difficulty && (
+                <div className="card">
+                  <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>Difficulty</h2>
+                  <p className="drill-help">
+                    The ladder is the whole of the adaptive part — a weak concept is asked one step easier, a
+                    strong one a step harder — so it only works if questions are actually spread across the
+                    three bands. Where enough candidates have sat a question, its band comes from how they
+                    did: at least {difficulty.rules.minAnswered} answered attempts, easy above{' '}
+                    {Math.round(difficulty.rules.easyAbove * 100)}% correct, hard below{' '}
+                    {Math.round(difficulty.rules.hardBelow * 100)}%.
+                  </p>
+                  <div className="section-config-stats" style={{ gap: 28, flexWrap: 'wrap', marginTop: 12 }}>
+                    <Stat value={difficulty.bands.EASY} label="Easy" />
+                    <Stat value={difficulty.bands.MEDIUM} label="Medium" />
+                    <Stat value={difficulty.bands.HARD} label="Hard" />
+                  </div>
+
+                  <h3 style={{ fontSize: 13, margin: '18px 0 4px', color: 'var(--muted)' }}>
+                    Where each figure came from
+                  </h3>
+                  <table className="drill-table">
+                    <tbody>
+                      <tr>
+                        <td>Measured from attempts</td>
+                        <td>
+                          <b>{difficulty.sources.CALIBRATED}</b>
+                        </td>
+                        <td className="drill-help" style={{ padding: '6px 8px' }}>
+                          The real thing: the share of candidates who got it right.
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Set by an admin</td>
+                        <td>
+                          <b>{difficulty.sources.ADMIN}</b>
+                        </td>
+                        <td className="drill-help" style={{ padding: '6px 8px' }}>
+                          Changed by hand on the question form. Never overwritten by the data.
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Estimated from the question</td>
+                        <td>
+                          <b>{difficulty.sources.HEURISTIC}</b>
+                        </td>
+                        <td className="drill-help" style={{ padding: '6px 8px' }}>
+                          A provisional guess from the topic and the shape of the stem, so the ladder has
+                          something to climb before anyone has sat the question. Replaced by attempts.
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>Still the import default</td>
+                        <td>
+                          <b>{difficulty.sources.IMPORTED}</b>
+                        </td>
+                        <td className="drill-help" style={{ padding: '6px 8px' }}>
+                          Nobody has judged these and nothing has measured them.
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <div className="section-config-stats" style={{ gap: 28, flexWrap: 'wrap', marginTop: 16 }}>
+                    <Stat value={difficulty.evidence.measured} label="Enough attempts to measure" />
+                    <Stat value={difficulty.evidence.pending} label="Seen, but not enough times yet" />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+                    <button
+                      className="btn btn-sm btn-primary"
+                      disabled={calibrating}
+                      onClick={() => void recalibrate(false)}
+                    >
+                      {calibrating ? 'Working…' : 'Recalibrate from attempts'}
+                    </button>
+                    <button
+                      className="btn btn-sm btn-ghost"
+                      disabled={calibrating}
+                      onClick={() => void recalibrate(true)}
+                    >
+                      Also estimate the unjudged
+                    </button>
+                  </div>
+                  <p className="drill-help" style={{ marginTop: 8 }}>
+                    This runs on its own every few hours; the buttons only save you the wait. Running it twice
+                    changes nothing the second time.
+                  </p>
+                </div>
+              )}
+
+              {difficulty && difficulty.disagreements.length > 0 && (
+                <div className="card">
+                  <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>
+                    Where the attempts disagree with you
+                  </h2>
+                  <p className="drill-help">
+                    These kept the difficulty you set — your reading of a question beats a statistic. But each
+                    one is worth a look: a question marked easy that nobody can do is usually mis-keyed or
+                    badly worded, not hard.
+                  </p>
+                  <table className="drill-table">
+                    <thead>
+                      <tr>
+                        <th>Question</th>
+                        <th>Section</th>
+                        <th>You set</th>
+                        <th>Data says</th>
+                        <th>Correct</th>
+                        <th>Attempts</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {difficulty.disagreements.map(d => (
+                        <tr key={d.questionId}>
+                          <td style={{ maxWidth: 420 }}>
+                            {/* The questions page opens on this search, so the
+                                question is one click away rather than a hunt. */}
+                            <a href={`/questions?search=${encodeURIComponent(d.preview.slice(0, 60))}`}>
+                              {d.preview}
+                            </a>
+                          </td>
+                          <td>{d.topic ?? d.subject}</td>
+                          <td>{d.stored}</td>
+                          <td style={{ fontWeight: 600 }}>{d.suggested}</td>
+                          <td>{d.correctRate === null ? '—' : `${d.correctRate}%`}</td>
+                          <td>
+                            {d.answered}
+                            {d.skipped > 0 && (
+                              <span className="drill-help"> (+{d.skipped} skipped)</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
               <div className="card">
                 <h2 style={{ fontSize: 16, margin: '0 0 10px' }}>By section</h2>

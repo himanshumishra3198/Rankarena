@@ -258,3 +258,23 @@ export type DrillConfig = Prisma.DrillConfigModel
  *  * none — never an English one wedged under a Hindi solution.
  */
 export type DrillConceptTip = Prisma.DrillConceptTipModel
+/**
+ * Model QuestionStats
+ * *
+ *  * How candidates have actually performed on one question.
+ *  *
+ *  * The evidence behind a calibrated difficulty, kept so the number can be
+ *  * inspected rather than taken on trust — an admin looking at a question
+ *  * marked HARD should be able to see that forty people sat it and twelve got
+ *  * it right.
+ *  *
+ *  * Its own table rather than columns on `questions`: this is recomputed by a
+ *  * sweep over every attempt on the platform, and rewriting the hot question
+ *  * row on every pass would churn a table that is read constantly and written
+ *  * rarely.
+ *  *
+ *  * `suggested` is what the data says, which is deliberately separate from
+ *  * `questions.difficulty` — where a person has overridden the measurement,
+ *  * the disagreement is worth seeing rather than hiding.
+ */
+export type QuestionStats = Prisma.QuestionStatsModel

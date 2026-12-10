@@ -16,6 +16,8 @@ import { conceptOf, isValidConceptId } from "../lib/drills/concepts";
 import { addDays, istDay } from "../lib/drills/day";
 import { bustDrillPool, eligibleWhere, readPool } from "../lib/drills/pool";
 import { LANGUAGES } from "../lib/i18n";
+import { calibrateDifficulty, seedHeuristicDifficulty } from "../lib/drills/calibrateDifficulty";
+import { DEFAULT_CALIBRATION } from "../lib/difficulty";
 
 /**
  * The drill engine's controls.
@@ -426,6 +428,125 @@ router.put("/tips/:exam", async (req: AuthRequest, res: Response) => {
     update: { tip },
   });
   res.json({ ok: true, removed: false, tip: row });
+});
+
+// ── GET /admin/drills/difficulty ─────────────────────────────────────────
+//
+// Where every question's difficulty came from, and what the attempts say
+// about it.
+//
+// The engine's ladder is only as good as this spread, so the panel needs to
+// show three things plainly: how much of the bank is still carrying an
+// importer's default, how much is a provisional estimate, and — the one that
+// actually needs a human — where an admin's judgement and the measured
+// performance disagree.
+router.get("/difficulty", async (req: AuthRequest, res: Response) => {
+  const exam = parseExam(req.query.exam);
+
+  const [bySource, byBand, measured, pending] = await Promise.all([
+    prisma.question.groupBy({ by: ["difficultySource"], where: { exam }, _count: { _all: true } }),
+    prisma.question.groupBy({ by: ["difficulty"], where: { exam }, _count: { _all: true } }),
+    // Enough attempts to have said something.
+    prisma.questionStats.count({
+      where: { question: { exam }, answered: { gte: DEFAULT_CALIBRATION.minAnswered } },
+    }),
+    // Seen, but not yet enough times to measure.
+    prisma.questionStats.count({
+      where: { question: { exam }, answered: { gt: 0, lt: DEFAULT_CALIBRATION.minAnswered } },
+    }),
+  ]);
+
+  /**
+   * Questions where the data disagrees with a person.
+   *
+   * Calibration leaves these alone by design — an admin may know the
+   * question is mis-keyed, or that candidates are failing it for a reason
+   * worth fixing rather than encoding. Listing them is the useful thing to
+   * do: each one is either a question to repair or a prior to correct.
+   */
+  const disagreementRows = await prisma.questionStats.findMany({
+    where: {
+      question: { exam, difficultySource: "ADMIN" },
+      answered: { gte: DEFAULT_CALIBRATION.minAnswered },
+      suggested: { not: null },
+    },
+    orderBy: { answered: "desc" },
+    take: 50,
+    select: {
+      questionId: true,
+      answered: true,
+      correctRate: true,
+      suggested: true,
+      skipped: true,
+      question: { select: { difficulty: true, subject: true, topic: true, text: true } },
+    },
+  });
+
+  const disagreements = disagreementRows
+    .filter((r) => r.suggested !== r.question.difficulty)
+    .map((r) => ({
+      questionId: r.questionId,
+      subject: r.question.subject,
+      topic: r.question.topic,
+      // Enough to recognise the question in a list, not the whole stem.
+      preview: r.question.text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140),
+      stored: r.question.difficulty,
+      suggested: r.suggested,
+      correctRate: r.correctRate,
+      answered: r.answered,
+      skipped: r.skipped,
+    }));
+
+  const count = (rows: { _count: { _all: number } }[], key: string, field: string) =>
+    rows.find((r) => (r as unknown as Record<string, unknown>)[field] === key)?._count._all ?? 0;
+
+  res.json({
+    exam,
+    rules: DEFAULT_CALIBRATION,
+    sources: {
+      IMPORTED: count(bySource, "IMPORTED", "difficultySource"),
+      HEURISTIC: count(bySource, "HEURISTIC", "difficultySource"),
+      CALIBRATED: count(bySource, "CALIBRATED", "difficultySource"),
+      ADMIN: count(bySource, "ADMIN", "difficultySource"),
+    },
+    bands: {
+      EASY: count(byBand, "EASY", "difficulty"),
+      MEDIUM: count(byBand, "MEDIUM", "difficulty"),
+      HARD: count(byBand, "HARD", "difficulty"),
+    },
+    evidence: { measured, pending },
+    disagreements,
+  });
+});
+
+// ── POST /admin/drills/difficulty/recalibrate ────────────────────────────
+//
+// Runs the sweep now instead of waiting for the next one. Same code path, so
+// there is nothing an admin can do here that the schedule would not have done
+// on its own — `dryRun` just reports what it would change.
+router.post("/difficulty/recalibrate", async (req: AuthRequest, res: Response) => {
+  const dryRun = req.body?.dryRun === true;
+  const seed = req.body?.seed === true;
+
+  // Seeding first, so a question that has never been sat at least carries an
+  // estimate rather than an importer's default. Evidence overrides it in the
+  // same pass if there is any.
+  const seeded = seed ? await seedHeuristicDifficulty(!dryRun) : null;
+  const outcome = await calibrateDifficulty({ apply: !dryRun });
+
+  res.json({
+    dryRun,
+    seeded,
+    calibration: {
+      measured: outcome.measured,
+      changed: outcome.changed,
+      confirmed: outcome.confirmed,
+      withheld: outcome.withheld,
+      adminOverrides: outcome.adminOverrides,
+      // Capped: an admin wants to see that it worked, not read a thousand rows.
+      changes: outcome.changes.slice(0, 50),
+    },
+  });
 });
 
 // ── GET /admin/drills/eligible-count ─────────────────────────────────────
