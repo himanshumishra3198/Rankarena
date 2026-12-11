@@ -519,6 +519,69 @@ router.get("/difficulty", async (req: AuthRequest, res: Response) => {
   });
 });
 
+// ── GET /admin/drills/solutions ──────────────────────────────────────────
+//
+// How much of the bank actually explains itself, and who wrote the
+// explanations.
+//
+// A drill reveals the solution once the candidate has committed, so a
+// question without one teaches nothing — it just says "wrong" and moves on.
+// Roughly half the released bank was in that state. The ones filled in since
+// were written by a model that solved each question *without* being shown the
+// key and kept only where its answer matched, which is a real check but not
+// the same as a person having read it. The panel says which is which so an
+// admin can review them, and so they could be withdrawn as a batch if the
+// quality does not hold up.
+router.get("/solutions", async (req: AuthRequest, res: Response) => {
+  const exam = parseExam(req.query.exam);
+
+  const [bySource, missing, total, generatedSample] = await Promise.all([
+    prisma.question.groupBy({
+      by: ["solutionSource"],
+      where: { exam, NOT: [{ solution: null }, { solution: "" }] },
+      _count: { _all: true },
+    }),
+    prisma.question.count({
+      where: { exam, OR: [{ solution: null }, { solution: "" }] },
+    }),
+    prisma.question.count({ where: { exam } }),
+    // Questions carry no timestamp, so there is no "most recently written"
+    // to sort by. A stable order by id at least means an admin working
+    // through the list sees the same page twice rather than a reshuffle.
+    prisma.question.findMany({
+      where: { exam, solutionSource: "GENERATED" },
+      orderBy: [{ subject: "asc" }, { id: "asc" }],
+      take: 50,
+      select: {
+        id: true, subject: true, topic: true, text: true,
+        solution: true, correctOption: true,
+      },
+    }),
+  ]);
+
+  const count = (key: string) =>
+    bySource.find((r) => r.solutionSource === key)?._count._all ?? 0;
+
+  res.json({
+    exam,
+    total,
+    missing,
+    sources: {
+      IMPORTED: count("IMPORTED"),
+      ADMIN: count("ADMIN"),
+      GENERATED: count("GENERATED"),
+    },
+    review: generatedSample.map((q) => ({
+      questionId: q.id,
+      subject: q.subject,
+      topic: q.topic,
+      preview: q.text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 140),
+      answer: q.correctOption,
+      solution: q.solution,
+    })),
+  });
+});
+
 // ── POST /admin/drills/difficulty/recalibrate ────────────────────────────
 //
 // Runs the sweep now instead of waiting for the next one. Same code path, so

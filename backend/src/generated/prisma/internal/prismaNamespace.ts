@@ -3010,6 +3010,7 @@ export const QuestionScalarFieldEnum = {
   passageId: 'passageId',
   structuredData: 'structuredData',
   solution: 'solution',
+  solutionSource: 'solutionSource',
   fingerprint: 'fingerprint',
   drillEnabled: 'drillEnabled'
 } as const
@@ -3602,6 +3603,20 @@ export type EnumDifficultySourceFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'DifficultySource[]'
  */
 export type ListEnumDifficultySourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DifficultySource[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SolutionSource'
+ */
+export type EnumSolutionSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SolutionSource'>
+    
+
+
+/**
+ * Reference to a field of type 'SolutionSource[]'
+ */
+export type ListEnumSolutionSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SolutionSource[]'>
     
 
 

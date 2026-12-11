@@ -22,7 +22,7 @@ function toQuestionData(d: Record<string, any>) {
   const out: Record<string, any> = {};
   for (const k of ["questionType", "text", "optionA", "optionB", "optionC",
     "optionD", "subject", "difficulty", "exam", "drillEnabled",
-    "difficultySource"] as const) {
+    "difficultySource", "solutionSource"] as const) {
     if (d[k] !== undefined) out[k] = d[k];
   }
   // Both halves of the answer key are written together by the validator
@@ -756,6 +756,20 @@ router.put("/questions/:id", async (req: AuthRequest, res: Response) => {
     parsed.data.difficulty !== current.difficulty
   ) {
     (parsed.data as Record<string, unknown>).difficultySource = "ADMIN";
+  }
+
+  /**
+   * Same for the solution: editing the text makes it the admin's.
+   *
+   * This is how a generated solution graduates. Somebody reads it, fixes a
+   * line, saves — and it stops being flagged for review, because it now has
+   * a person behind it.
+   */
+  if (
+    (parsed.data as Record<string, unknown>).solution !== undefined &&
+    (parsed.data.solution ?? "") !== (current.solution ?? "")
+  ) {
+    (parsed.data as Record<string, unknown>).solutionSource = "ADMIN";
   }
   // Written unconditionally, so switching a question from single-choice to
   // multiple-select clears the letter it used to carry instead of leaving a

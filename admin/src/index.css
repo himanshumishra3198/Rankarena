@@ -910,3 +910,20 @@ tr:hover td { background: var(--surface-raised); }
   border-bottom: 1px solid var(--border);
 }
 .drill-table tr:last-child td { border-bottom: none; }
+
+/* A generated solution in the admin review list: collapsed to its stem, and
+   expanded to the full explanation when somebody wants to check one. */
+.drill-review {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.drill-review > summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  line-height: 1.45;
+}
+.drill-review[open] > summary { font-weight: 600; }
+.drill-review p { margin: 0 0 8px; line-height: 1.6; }
+.drill-review ul, .drill-review ol { margin: 0 0 8px 18px; }

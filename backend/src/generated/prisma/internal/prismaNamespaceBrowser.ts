@@ -269,6 +269,7 @@ export const QuestionScalarFieldEnum = {
   passageId: 'passageId',
   structuredData: 'structuredData',
   solution: 'solution',
+  solutionSource: 'solutionSource',
   fingerprint: 'fingerprint',
   drillEnabled: 'drillEnabled'
 } as const

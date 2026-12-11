@@ -1346,6 +1346,71 @@ describe("daily drills over HTTP", () => {
       assert.equal(res.status, 403);
     });
 
+    it("marks a solution an admin edited, so it leaves the review queue", async () => {
+      const made = await call(
+        "POST",
+        "/admin/questions",
+        {
+          text: `${MARKER} solution provenance`,
+          optionA: "a", optionB: "b", optionC: "c", optionD: "d",
+          correctOption: "B",
+          subject: "QUANT",
+          topic: "Percentage",
+          solution: "<p>Generated working.</p>",
+        },
+        adminToken,
+      );
+      assert.equal(made.status, 201, JSON.stringify(made.body));
+      questionIds.push(made.body.id);
+
+      const source = async () =>
+        (await prisma.question.findUnique({
+          where: { id: made.body.id },
+          select: { solutionSource: true },
+        }))?.solutionSource;
+
+      // Stand in for the import pipeline, which is what normally sets this.
+      await prisma.question.update({
+        where: { id: made.body.id },
+        data: { solutionSource: "GENERATED" },
+      });
+
+      // An edit that leaves the solution alone must not claim it.
+      await call("PUT", `/admin/questions/${made.body.id}`, { difficulty: "EASY" }, adminToken);
+      assert.equal(await source(), "GENERATED");
+
+      // Re-posting the identical text is not an edit either.
+      await call(
+        "PUT",
+        `/admin/questions/${made.body.id}`,
+        { solution: "<p>Generated working.</p>" },
+        adminToken,
+      );
+      assert.equal(await source(), "GENERATED", "an unchanged solution was claimed");
+
+      // Actually changing it is.
+      await call(
+        "PUT",
+        `/admin/questions/${made.body.id}`,
+        { solution: "<p>Corrected working.</p>" },
+        adminToken,
+      );
+      assert.equal(await source(), "ADMIN");
+    });
+
+    it("reports how much of the bank explains itself", async () => {
+      const res = await get("/admin/drills/solutions?exam=SSC_CGL", adminToken);
+      assert.equal(res.status, 200);
+      const written =
+        res.body.sources.IMPORTED + res.body.sources.ADMIN + res.body.sources.GENERATED;
+      assert.equal(
+        written + res.body.missing,
+        res.body.total,
+        "every question either has an explanation or is counted as missing one",
+      );
+      assert.ok(Array.isArray(res.body.review));
+    });
+
     it("reports engagement", async () => {
       const res = await get("/admin/drills/metrics?exam=SSC_CGL&days=7", adminToken);
       assert.equal(res.status, 200);

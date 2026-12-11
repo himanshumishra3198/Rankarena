@@ -23,7 +23,7 @@ import type { Exam, Section } from '../lib/types'
  * about a question is one switch on its form.
  */
 
-type Tab = 'settings' | 'coverage' | 'tips' | 'metrics'
+type Tab = 'settings' | 'coverage' | 'solutions' | 'tips' | 'metrics'
 
 interface Distribution {
   WEAKNESS: number
@@ -112,6 +112,29 @@ interface DifficultyReport {
   }[]
 }
 
+/**
+ * How much of the bank explains itself, and who wrote the explanations.
+ *
+ * A drill shows the solution once the candidate has answered, so a question
+ * without one just says "wrong" and moves on. The GENERATED ones were solved
+ * without the answer key in view and kept only where the answer matched —
+ * a real check, but not the same as a person having read it.
+ */
+interface SolutionReport {
+  exam: Exam
+  total: number
+  missing: number
+  sources: { IMPORTED: number; ADMIN: number; GENERATED: number }
+  review: {
+    questionId: string
+    subject: string
+    topic: string | null
+    preview: string
+    answer: string | null
+    solution: string | null
+  }[]
+}
+
 interface Coverage {
   exam: Exam
   conceptGranularity: string
@@ -187,6 +210,7 @@ export default function Drills() {
   const [draft, setDraft] = useState<DrillConfig | null>(null)
   const [coverage, setCoverage] = useState<Coverage | null>(null)
   const [difficulty, setDifficulty] = useState<DifficultyReport | null>(null)
+  const [solutions, setSolutions] = useState<SolutionReport | null>(null)
   const [calibrating, setCalibrating] = useState(false)
   const [metrics, setMetrics] = useState<Metrics | null>(null)
   const [tips, setTips] = useState<TipsResponse | null>(null)
@@ -226,12 +250,13 @@ export default function Drills() {
 
     void (async () => {
       try {
-        const [cfg, cov, met, tp, dif] = await Promise.all([
+        const [cfg, cov, met, tp, dif, sol] = await Promise.all([
           fetchConfig(),
           api.get<Coverage>('/admin/drills/coverage', { params: { exam } }).then(r => r.data),
           api.get<Metrics>('/admin/drills/metrics', { params: { exam, days: 30 } }).then(r => r.data),
           api.get<TipsResponse>('/admin/drills/tips', { params: { exam } }).then(r => r.data),
           api.get<DifficultyReport>('/admin/drills/difficulty', { params: { exam } }).then(r => r.data),
+          api.get<SolutionReport>('/admin/drills/solutions', { params: { exam } }).then(r => r.data),
         ])
         if (cancelled) return
         applyConfig(cfg, exam)
@@ -239,6 +264,7 @@ export default function Drills() {
         setMetrics(met)
         setTips(tp)
         setDifficulty(dif)
+        setSolutions(sol)
         setTipDrafts({})
       } catch {
         if (!cancelled) setError('Could not load the drill settings.')
@@ -416,6 +442,7 @@ export default function Drills() {
           {([
             ['settings', 'Settings'],
             ['coverage', 'Coverage'],
+            ['solutions', 'Solutions'],
             ['tips', 'Concept tips'],
             ['metrics', 'Engagement'],
           ] as [Tab, string][]).map(([key, label]) => (
@@ -940,6 +967,88 @@ export default function Drills() {
                   </tbody>
                 </table>
               </div>
+            </>
+          )
+        ) : tab === 'solutions' ? (
+          !solutions ? (
+            <p className="empty">No solution data.</p>
+          ) : (
+            <>
+              <div className="card">
+                <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>Solutions</h2>
+                <p className="drill-help">
+                  A drill reveals the explanation once a candidate has committed to an answer. A question with
+                  no explanation simply tells them they were wrong and moves on, which is the one thing
+                  practice is supposed to avoid.
+                </p>
+                <div className="section-config-stats" style={{ gap: 28, flexWrap: 'wrap', marginTop: 12 }}>
+                  <Stat value={solutions.total - solutions.missing} label="Have an explanation" />
+                  <Stat value={solutions.missing} label="Still have none" />
+                  <Stat
+                    value={`${Math.round(((solutions.total - solutions.missing) / Math.max(solutions.total, 1)) * 100)}%`}
+                    label="Covered"
+                  />
+                </div>
+
+                <h3 style={{ fontSize: 13, margin: '18px 0 4px', color: 'var(--muted)' }}>Who wrote them</h3>
+                <table className="drill-table">
+                  <tbody>
+                    <tr>
+                      <td>Came with the question</td>
+                      <td><b>{solutions.sources.IMPORTED}</b></td>
+                      <td className="drill-help" style={{ padding: '6px 8px' }}>
+                        Imported alongside the question itself.
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Written or edited here</td>
+                      <td><b>{solutions.sources.ADMIN}</b></td>
+                      <td className="drill-help" style={{ padding: '6px 8px' }}>
+                        A person wrote it, or corrected a generated one. Editing any solution on the question
+                        form moves it into this row.
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Generated and answer-checked</td>
+                      <td><b>{solutions.sources.GENERATED}</b></td>
+                      <td className="drill-help" style={{ padding: '6px 8px' }}>
+                        Solved without the answer key in view, then kept only because the answer it argued for
+                        matched the stored one. Worth reading — the check proves the conclusion, not the prose.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {solutions.review.length > 0 && (
+                <div className="card">
+                  <h2 style={{ fontSize: 16, margin: '0 0 4px' }}>Generated solutions, for review</h2>
+                  <p className="drill-help">
+                    Open any question and edit its solution to take ownership of it — that moves it out of this
+                    list. Showing {solutions.review.length} of {solutions.sources.GENERATED}.
+                  </p>
+                  {solutions.review.map(r => (
+                    <details key={r.questionId} className="drill-review">
+                      <summary>
+                        <span className="drill-help">{r.topic ?? r.subject} · answer {r.answer}</span>
+                        <br />
+                        {r.preview}
+                      </summary>
+                      <div
+                        style={{ padding: '10px 12px', borderTop: '1px solid var(--border)' }}
+                        // The server stores these stripped to a short tag allowlist with
+                        // no attributes, which is what makes rendering them here safe.
+                        dangerouslySetInnerHTML={{ __html: r.solution ?? '' }}
+                      />
+                      <div style={{ padding: '0 12px 10px' }}>
+                        <a href={`/questions?search=${encodeURIComponent(r.preview.slice(0, 60))}`}>
+                          Open this question
+                        </a>
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              )}
             </>
           )
         ) : tab === 'tips' ? (

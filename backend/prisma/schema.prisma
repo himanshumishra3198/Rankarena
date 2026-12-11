@@ -329,6 +329,10 @@ model Question {
   passageId      String?      @map("passage_id")
   structuredData Json?        @map("structured_data") // for SYLLOGISM: { statements: string[], conclusions: string[] }
   solution       String?      // rich-text detailed solution / explanation (HTML)
+  // Who wrote that solution. GENERATED ones were solved without the key in
+  // view and kept only because the answer matched, but they are still worth
+  // a human eye — see docs/generated-solutions.md.
+  solutionSource SolutionSource @default(IMPORTED) @map("solution_source")
   fingerprint    String?      // normalized hash of text + options, for exact-duplicate detection
   // Whether daily drills may draw this question.
   //
@@ -1081,6 +1085,13 @@ model QuestionStats {
 }
 
 /** Where a question's difficulty came from. See `questions.difficulty_source`. */
+/** Where a question's written solution came from. */
+enum SolutionSource {
+  IMPORTED
+  ADMIN
+  GENERATED
+}
+
 enum DifficultySource {
   IMPORTED
   HEURISTIC

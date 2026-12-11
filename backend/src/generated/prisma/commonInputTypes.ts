@@ -427,6 +427,13 @@ export type EnumDifficultySourceFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumDifficultySourceFilter<$PrismaModel> | $Enums.DifficultySource
 }
 
+export type EnumSolutionSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.SolutionSource | Prisma.EnumSolutionSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.SolutionSource[] | Prisma.ListEnumSolutionSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SolutionSource[] | Prisma.ListEnumSolutionSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSolutionSourceFilter<$PrismaModel> | $Enums.SolutionSource
+}
+
 export type EnumQuestionTypeWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.QuestionType | Prisma.EnumQuestionTypeFieldRefInput<$PrismaModel>
   in?: $Enums.QuestionType[] | Prisma.ListEnumQuestionTypeFieldRefInput<$PrismaModel>
@@ -465,6 +472,16 @@ export type EnumDifficultySourceWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumDifficultySourceFilter<$PrismaModel>
   _max?: Prisma.NestedEnumDifficultySourceFilter<$PrismaModel>
+}
+
+export type EnumSolutionSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SolutionSource | Prisma.EnumSolutionSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.SolutionSource[] | Prisma.ListEnumSolutionSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SolutionSource[] | Prisma.ListEnumSolutionSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSolutionSourceWithAggregatesFilter<$PrismaModel> | $Enums.SolutionSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSolutionSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSolutionSourceFilter<$PrismaModel>
 }
 
 export type EnumReportReasonFilter<$PrismaModel = never> = {
@@ -1070,6 +1087,13 @@ export type NestedEnumDifficultySourceFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumDifficultySourceFilter<$PrismaModel> | $Enums.DifficultySource
 }
 
+export type NestedEnumSolutionSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.SolutionSource | Prisma.EnumSolutionSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.SolutionSource[] | Prisma.ListEnumSolutionSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SolutionSource[] | Prisma.ListEnumSolutionSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSolutionSourceFilter<$PrismaModel> | $Enums.SolutionSource
+}
+
 export type NestedEnumQuestionTypeWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.QuestionType | Prisma.EnumQuestionTypeFieldRefInput<$PrismaModel>
   in?: $Enums.QuestionType[] | Prisma.ListEnumQuestionTypeFieldRefInput<$PrismaModel>
@@ -1108,6 +1132,16 @@ export type NestedEnumDifficultySourceWithAggregatesFilter<$PrismaModel = never>
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumDifficultySourceFilter<$PrismaModel>
   _max?: Prisma.NestedEnumDifficultySourceFilter<$PrismaModel>
+}
+
+export type NestedEnumSolutionSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SolutionSource | Prisma.EnumSolutionSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.SolutionSource[] | Prisma.ListEnumSolutionSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SolutionSource[] | Prisma.ListEnumSolutionSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSolutionSourceWithAggregatesFilter<$PrismaModel> | $Enums.SolutionSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSolutionSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSolutionSourceFilter<$PrismaModel>
 }
 
 export type NestedEnumReportReasonFilter<$PrismaModel = never> = {

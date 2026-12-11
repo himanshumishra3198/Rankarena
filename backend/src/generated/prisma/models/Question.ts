@@ -41,6 +41,7 @@ export type QuestionMinAggregateOutputType = {
   difficultySource: $Enums.DifficultySource | null
   passageId: string | null
   solution: string | null
+  solutionSource: $Enums.SolutionSource | null
   fingerprint: string | null
   drillEnabled: boolean | null
 }
@@ -62,6 +63,7 @@ export type QuestionMaxAggregateOutputType = {
   difficultySource: $Enums.DifficultySource | null
   passageId: string | null
   solution: string | null
+  solutionSource: $Enums.SolutionSource | null
   fingerprint: string | null
   drillEnabled: boolean | null
 }
@@ -85,6 +87,7 @@ export type QuestionCountAggregateOutputType = {
   passageId: number
   structuredData: number
   solution: number
+  solutionSource: number
   fingerprint: number
   drillEnabled: number
   _all: number
@@ -108,6 +111,7 @@ export type QuestionMinAggregateInputType = {
   difficultySource?: true
   passageId?: true
   solution?: true
+  solutionSource?: true
   fingerprint?: true
   drillEnabled?: true
 }
@@ -129,6 +133,7 @@ export type QuestionMaxAggregateInputType = {
   difficultySource?: true
   passageId?: true
   solution?: true
+  solutionSource?: true
   fingerprint?: true
   drillEnabled?: true
 }
@@ -152,6 +157,7 @@ export type QuestionCountAggregateInputType = {
   passageId?: true
   structuredData?: true
   solution?: true
+  solutionSource?: true
   fingerprint?: true
   drillEnabled?: true
   _all?: true
@@ -248,6 +254,7 @@ export type QuestionGroupByOutputType = {
   passageId: string | null
   structuredData: runtime.JsonValue | null
   solution: string | null
+  solutionSource: $Enums.SolutionSource
   fingerprint: string | null
   drillEnabled: boolean
   _count: QuestionCountAggregateOutputType | null
@@ -292,6 +299,7 @@ export type QuestionWhereInput = {
   passageId?: Prisma.StringNullableFilter<"Question"> | string | null
   structuredData?: Prisma.JsonNullableFilter<"Question">
   solution?: Prisma.StringNullableFilter<"Question"> | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFilter<"Question"> | $Enums.SolutionSource
   fingerprint?: Prisma.StringNullableFilter<"Question"> | string | null
   drillEnabled?: Prisma.BoolFilter<"Question"> | boolean
   translations?: Prisma.QuestionTranslationListRelationFilter
@@ -324,6 +332,7 @@ export type QuestionOrderByWithRelationInput = {
   passageId?: Prisma.SortOrderInput | Prisma.SortOrder
   structuredData?: Prisma.SortOrderInput | Prisma.SortOrder
   solution?: Prisma.SortOrderInput | Prisma.SortOrder
+  solutionSource?: Prisma.SortOrder
   fingerprint?: Prisma.SortOrderInput | Prisma.SortOrder
   drillEnabled?: Prisma.SortOrder
   translations?: Prisma.QuestionTranslationOrderByRelationAggregateInput
@@ -359,6 +368,7 @@ export type QuestionWhereUniqueInput = Prisma.AtLeast<{
   passageId?: Prisma.StringNullableFilter<"Question"> | string | null
   structuredData?: Prisma.JsonNullableFilter<"Question">
   solution?: Prisma.StringNullableFilter<"Question"> | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFilter<"Question"> | $Enums.SolutionSource
   fingerprint?: Prisma.StringNullableFilter<"Question"> | string | null
   drillEnabled?: Prisma.BoolFilter<"Question"> | boolean
   translations?: Prisma.QuestionTranslationListRelationFilter
@@ -391,6 +401,7 @@ export type QuestionOrderByWithAggregationInput = {
   passageId?: Prisma.SortOrderInput | Prisma.SortOrder
   structuredData?: Prisma.SortOrderInput | Prisma.SortOrder
   solution?: Prisma.SortOrderInput | Prisma.SortOrder
+  solutionSource?: Prisma.SortOrder
   fingerprint?: Prisma.SortOrderInput | Prisma.SortOrder
   drillEnabled?: Prisma.SortOrder
   _count?: Prisma.QuestionCountOrderByAggregateInput
@@ -420,6 +431,7 @@ export type QuestionScalarWhereWithAggregatesInput = {
   passageId?: Prisma.StringNullableWithAggregatesFilter<"Question"> | string | null
   structuredData?: Prisma.JsonNullableWithAggregatesFilter<"Question">
   solution?: Prisma.StringNullableWithAggregatesFilter<"Question"> | string | null
+  solutionSource?: Prisma.EnumSolutionSourceWithAggregatesFilter<"Question"> | $Enums.SolutionSource
   fingerprint?: Prisma.StringNullableWithAggregatesFilter<"Question"> | string | null
   drillEnabled?: Prisma.BoolWithAggregatesFilter<"Question"> | boolean
 }
@@ -442,6 +454,7 @@ export type QuestionCreateInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
@@ -474,6 +487,7 @@ export type QuestionUncheckedCreateInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
@@ -504,6 +518,7 @@ export type QuestionUpdateInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
@@ -536,6 +551,7 @@ export type QuestionUncheckedUpdateInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
@@ -567,6 +583,7 @@ export type QuestionCreateManyInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
 }
@@ -589,6 +606,7 @@ export type QuestionUpdateManyMutationInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
@@ -612,6 +630,7 @@ export type QuestionUncheckedUpdateManyInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
@@ -650,6 +669,7 @@ export type QuestionCountOrderByAggregateInput = {
   passageId?: Prisma.SortOrder
   structuredData?: Prisma.SortOrder
   solution?: Prisma.SortOrder
+  solutionSource?: Prisma.SortOrder
   fingerprint?: Prisma.SortOrder
   drillEnabled?: Prisma.SortOrder
 }
@@ -671,6 +691,7 @@ export type QuestionMaxOrderByAggregateInput = {
   difficultySource?: Prisma.SortOrder
   passageId?: Prisma.SortOrder
   solution?: Prisma.SortOrder
+  solutionSource?: Prisma.SortOrder
   fingerprint?: Prisma.SortOrder
   drillEnabled?: Prisma.SortOrder
 }
@@ -692,6 +713,7 @@ export type QuestionMinOrderByAggregateInput = {
   difficultySource?: Prisma.SortOrder
   passageId?: Prisma.SortOrder
   solution?: Prisma.SortOrder
+  solutionSource?: Prisma.SortOrder
   fingerprint?: Prisma.SortOrder
   drillEnabled?: Prisma.SortOrder
 }
@@ -771,6 +793,10 @@ export type EnumDifficultyFieldUpdateOperationsInput = {
 
 export type EnumDifficultySourceFieldUpdateOperationsInput = {
   set?: $Enums.DifficultySource
+}
+
+export type EnumSolutionSourceFieldUpdateOperationsInput = {
+  set?: $Enums.SolutionSource
 }
 
 export type QuestionCreateNestedOneWithoutReportsInput = {
@@ -891,6 +917,7 @@ export type QuestionCreateWithoutBookmarksInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
@@ -922,6 +949,7 @@ export type QuestionUncheckedCreateWithoutBookmarksInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
@@ -967,6 +995,7 @@ export type QuestionUpdateWithoutBookmarksInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
@@ -998,6 +1027,7 @@ export type QuestionUncheckedUpdateWithoutBookmarksInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
@@ -1027,6 +1057,7 @@ export type QuestionCreateWithoutPassageInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
@@ -1057,6 +1088,7 @@ export type QuestionUncheckedCreateWithoutPassageInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
@@ -1117,6 +1149,7 @@ export type QuestionScalarWhereInput = {
   passageId?: Prisma.StringNullableFilter<"Question"> | string | null
   structuredData?: Prisma.JsonNullableFilter<"Question">
   solution?: Prisma.StringNullableFilter<"Question"> | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFilter<"Question"> | $Enums.SolutionSource
   fingerprint?: Prisma.StringNullableFilter<"Question"> | string | null
   drillEnabled?: Prisma.BoolFilter<"Question"> | boolean
 }
@@ -1139,6 +1172,7 @@ export type QuestionCreateWithoutReportsInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
@@ -1170,6 +1204,7 @@ export type QuestionUncheckedCreateWithoutReportsInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
@@ -1215,6 +1250,7 @@ export type QuestionUpdateWithoutReportsInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
@@ -1246,6 +1282,7 @@ export type QuestionUncheckedUpdateWithoutReportsInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
@@ -1275,6 +1312,7 @@ export type QuestionCreateWithoutMockTestQuestionsInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
@@ -1306,6 +1344,7 @@ export type QuestionUncheckedCreateWithoutMockTestQuestionsInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
@@ -1351,6 +1390,7 @@ export type QuestionUpdateWithoutMockTestQuestionsInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
@@ -1382,6 +1422,7 @@ export type QuestionUncheckedUpdateWithoutMockTestQuestionsInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
@@ -1411,6 +1452,7 @@ export type QuestionCreateWithoutContestQuestionsInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
@@ -1442,6 +1484,7 @@ export type QuestionUncheckedCreateWithoutContestQuestionsInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
@@ -1487,6 +1530,7 @@ export type QuestionUpdateWithoutContestQuestionsInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
@@ -1518,6 +1562,7 @@ export type QuestionUncheckedUpdateWithoutContestQuestionsInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
@@ -1547,6 +1592,7 @@ export type QuestionCreateWithoutTagsInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
@@ -1578,6 +1624,7 @@ export type QuestionUncheckedCreateWithoutTagsInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
@@ -1623,6 +1670,7 @@ export type QuestionUpdateWithoutTagsInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
@@ -1654,6 +1702,7 @@ export type QuestionUncheckedUpdateWithoutTagsInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
@@ -1683,6 +1732,7 @@ export type QuestionCreateWithoutTranslationsInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   passage?: Prisma.PassageCreateNestedOneWithoutQuestionsInput
@@ -1714,6 +1764,7 @@ export type QuestionUncheckedCreateWithoutTranslationsInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   contestQuestions?: Prisma.ContestQuestionUncheckedCreateNestedManyWithoutQuestionInput
@@ -1759,6 +1810,7 @@ export type QuestionUpdateWithoutTranslationsInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   passage?: Prisma.PassageUpdateOneWithoutQuestionsNestedInput
@@ -1790,6 +1842,7 @@ export type QuestionUncheckedUpdateWithoutTranslationsInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   contestQuestions?: Prisma.ContestQuestionUncheckedUpdateManyWithoutQuestionNestedInput
@@ -1819,6 +1872,7 @@ export type QuestionCreateWithoutDrillQuestionsInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
@@ -1850,6 +1904,7 @@ export type QuestionUncheckedCreateWithoutDrillQuestionsInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
@@ -1895,6 +1950,7 @@ export type QuestionUpdateWithoutDrillQuestionsInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
@@ -1926,6 +1982,7 @@ export type QuestionUncheckedUpdateWithoutDrillQuestionsInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
@@ -1955,6 +2012,7 @@ export type QuestionCreateWithoutStatsInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
@@ -1986,6 +2044,7 @@ export type QuestionUncheckedCreateWithoutStatsInput = {
   passageId?: string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
   translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
@@ -2031,6 +2090,7 @@ export type QuestionUpdateWithoutStatsInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
@@ -2062,6 +2122,7 @@ export type QuestionUncheckedUpdateWithoutStatsInput = {
   passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
@@ -2091,6 +2152,7 @@ export type QuestionCreateManyPassageInput = {
   difficultySource?: $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: string | null
+  solutionSource?: $Enums.SolutionSource
   fingerprint?: string | null
   drillEnabled?: boolean
 }
@@ -2113,6 +2175,7 @@ export type QuestionUpdateWithoutPassageInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
@@ -2143,6 +2206,7 @@ export type QuestionUncheckedUpdateWithoutPassageInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
@@ -2173,6 +2237,7 @@ export type QuestionUncheckedUpdateManyWithoutPassageInput = {
   difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
   structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
   fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
@@ -2281,6 +2346,7 @@ export type QuestionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   passageId?: boolean
   structuredData?: boolean
   solution?: boolean
+  solutionSource?: boolean
   fingerprint?: boolean
   drillEnabled?: boolean
   translations?: boolean | Prisma.Question$translationsArgs<ExtArgs>
@@ -2314,6 +2380,7 @@ export type QuestionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   passageId?: boolean
   structuredData?: boolean
   solution?: boolean
+  solutionSource?: boolean
   fingerprint?: boolean
   drillEnabled?: boolean
   passage?: boolean | Prisma.Question$passageArgs<ExtArgs>
@@ -2338,6 +2405,7 @@ export type QuestionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   passageId?: boolean
   structuredData?: boolean
   solution?: boolean
+  solutionSource?: boolean
   fingerprint?: boolean
   drillEnabled?: boolean
   passage?: boolean | Prisma.Question$passageArgs<ExtArgs>
@@ -2362,11 +2430,12 @@ export type QuestionSelectScalar = {
   passageId?: boolean
   structuredData?: boolean
   solution?: boolean
+  solutionSource?: boolean
   fingerprint?: boolean
   drillEnabled?: boolean
 }
 
-export type QuestionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "questionType" | "text" | "imageUrl" | "optionA" | "optionB" | "optionC" | "optionD" | "correctOption" | "answerConfig" | "exam" | "subject" | "topic" | "difficulty" | "difficultySource" | "passageId" | "structuredData" | "solution" | "fingerprint" | "drillEnabled", ExtArgs["result"]["question"]>
+export type QuestionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "questionType" | "text" | "imageUrl" | "optionA" | "optionB" | "optionC" | "optionD" | "correctOption" | "answerConfig" | "exam" | "subject" | "topic" | "difficulty" | "difficultySource" | "passageId" | "structuredData" | "solution" | "solutionSource" | "fingerprint" | "drillEnabled", ExtArgs["result"]["question"]>
 export type QuestionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   translations?: boolean | Prisma.Question$translationsArgs<ExtArgs>
   passage?: boolean | Prisma.Question$passageArgs<ExtArgs>
@@ -2429,6 +2498,7 @@ export type $QuestionPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     passageId: string | null
     structuredData: runtime.JsonValue | null
     solution: string | null
+    solutionSource: $Enums.SolutionSource
     fingerprint: string | null
     drillEnabled: boolean
   }, ExtArgs["result"]["question"]>
@@ -2881,6 +2951,7 @@ export interface QuestionFieldRefs {
   readonly passageId: Prisma.FieldRef<"Question", 'String'>
   readonly structuredData: Prisma.FieldRef<"Question", 'Json'>
   readonly solution: Prisma.FieldRef<"Question", 'String'>
+  readonly solutionSource: Prisma.FieldRef<"Question", 'SolutionSource'>
   readonly fingerprint: Prisma.FieldRef<"Question", 'String'>
   readonly drillEnabled: Prisma.FieldRef<"Question", 'Boolean'>
 }
