@@ -50,11 +50,10 @@ It is one of two things, and both want a human:
 - **the question is mis-keyed** — and this is the only sweep on the platform
   that would ever surface it
 
-The first batch of 39 produced 38 matches and one disagreement, and the
-disagreement was the second kind. A pipes-and-cisterns question stored `B`
-(9 hours); the only option satisfying the stem is `D` (15 hours), and `B`
-would require the third pipe to fill the tank in zero hours. Candidates
-answering that question correctly were being marked wrong.
+Over the full run of 506 questions, 473 matched and 33 did not — and 27 of
+those 33 turned out to be defects in the bank rather than bad solutions: 13
+mis-keyed questions and 14 whose options belong to a different question
+entirely. They are catalogued in `docs/question-defects-2026-12-11.md`.
 
 Mismatches are therefore printed in full rather than counted.
 
@@ -70,8 +69,8 @@ Mismatches are therefore printed in full rather than counted.
   against.
 - **Questions that already have a solution.** Never overwritten.
 
-Of 545 released questions lacking an explanation, 506 are text-only and
-therefore solvable this way.
+Of 545 released questions lacking an explanation, 506 were text-only and
+therefore solvable this way. All 506 have now been attempted.
 
 ## Unsolvable questions
 
