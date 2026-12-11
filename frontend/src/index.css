@@ -5399,3 +5399,166 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
 .dq-earned-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dq-earned-label { font-size: 13.5px; font-weight: 750; color: var(--lp-heading); }
 .dq-earned-desc { font-size: 11.5px; line-height: 1.45; color: var(--lp-muted); }
+
+/* ── Intelligent Upsolving ───────────────────────────────────────────────
+   The recovery room reuses the drill room's question card (.dq-*) wholesale;
+   what is new here is everything that distinguishes a retry from a transfer,
+   because that distinction is the only reason the session exists. */
+
+.rv-layout { align-items: start; }
+
+/* Progress drawn as alternating pairs: each retry sits flush against the
+   transfer that follows it, so a session reads as four pieces of work
+   rather than eight unrelated questions. */
+.rv-progress {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.rv-seg {
+  height: 6px;
+  width: 26px;
+  border-radius: 3px;
+  background: var(--border);
+  transition: background 0.2s ease;
+}
+.rv-seg.is-retry { width: 18px; opacity: 0.75; }
+.rv-seg.is-transfer { margin-right: 9px; }
+.rv-seg.is-correct { background: var(--success); }
+.rv-seg.is-incorrect { background: var(--danger); }
+.rv-seg.is-skipped { background: var(--muted); }
+.rv-seg.is-current { outline: 2px solid var(--primary); outline-offset: 2px; }
+.rv-progress .dq-progress-count { margin-left: auto; }
+
+/* The label that says what kind of question this is. The retry is muted and
+   the transfer is not, because the transfer is the one that counts. */
+.rv-kind {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.rv-kind.is-retry { background: var(--surface-2, rgba(128, 128, 128, 0.12)); color: var(--muted); }
+.rv-kind.is-transfer { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+
+.rv-why { margin: 10px 0 2px; font-weight: 600; font-size: 14px; }
+.rv-kind-note { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+/* The mastery line in the feedback block. A withheld figure is stated, not
+   left blank — a candidate who sees nothing move should know why. */
+.rv-mastery { font-size: 13px; font-weight: 600; }
+.rv-mastery.is-withheld { color: var(--muted); font-weight: 500; }
+.rv-withheld-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.rv-rail-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 13px;
+}
+.rv-rail-card h2 { font-size: 14px; margin: 0 0 10px; }
+.rv-rail-card p { line-height: 1.6; margin: 0 0 10px; }
+.rv-uncovered { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+.rv-uncovered h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 6px; }
+.rv-uncovered ul, .rv-uncovered-list { margin: 0; padding-left: 16px; }
+.rv-uncovered li, .rv-uncovered-list li { margin-bottom: 6px; line-height: 1.5; }
+
+/* ── Result ───────────────────────────────────────────────────────────── */
+/* The page shell is a column flex container, so `margin: 0 auto` alone
+   shrink-wraps this to its content width instead of centring a full-width
+   block. The explicit width is what makes the max-width mean anything. */
+.rv-result { width: 100%; max-width: 860px; margin: 0 auto; }
+.rv-result-head h1 { font-size: 26px; line-height: 1.3; margin: 6px 0 8px; }
+
+.rv-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+.rv-stat {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+/* The retry count is deliberately quieter than the transfer count: it is
+   recorded for completeness, not offered as an achievement. */
+.rv-stat.is-quiet { opacity: 0.72; }
+.rv-stat b { display: block; font-size: 24px; line-height: 1.1; }
+.rv-stat span { display: block; font-size: 13px; font-weight: 600; margin-top: 4px; }
+.rv-stat small { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+
+.rv-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.rv-card h2 { font-size: 16px; margin: 0 0 10px; }
+
+.rv-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rv-table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.rv-table td { padding: 8px; border-bottom: 1px solid var(--border); }
+.rv-table td.is-up { color: var(--success); font-weight: 600; }
+.rv-table td.is-down { color: var(--danger); font-weight: 600; }
+
+.rv-review { border: 1px solid var(--border); border-radius: 10px; margin-top: 8px; }
+.rv-review > summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.rv-verdict { font-size: 12px; font-weight: 700; }
+.rv-verdict.is-correct { color: var(--success); }
+.rv-verdict.is-incorrect { color: var(--danger); }
+.rv-verdict.is-skipped { color: var(--muted); }
+.rv-review-body { padding: 0 14px 14px; border-top: 1px solid var(--border); }
+
+.rv-result-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+@media (max-width: 860px) {
+  .rv-layout { grid-template-columns: 1fr; }
+  .rv-result-head h1 { font-size: 21px; }
+}
+
+/* The offer on a result page. Sits apart from the score block: the paper is
+   finished and this is about what happens next, not about the mark. */
+.rv-cta {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin: 18px 0;
+}
+.rv-cta-body { flex: 1 1 320px; }
+.rv-cta h2 { font-size: 16px; margin: 0 0 6px; }
+.rv-cta-note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.rv-cta-note b { color: var(--text); }
+.rv-cta-meta { margin: 8px 0 0; font-size: 12px; color: var(--muted); }

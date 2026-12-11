@@ -3,6 +3,7 @@ import DOMPurify from 'dompurify'
 import { useConfirm, useNotify } from '../components/ConfirmDialog'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import api from '../lib/api'
+import RecoveryCta from '../components/RecoveryCta'
 import Navbar from '../components/Navbar'
 import ReportModal from '../components/ReportModal'
 import QuestionDetail from '../components/QuestionDetail'
@@ -427,6 +428,11 @@ export default function Result() {
         </div>
 
         {tab === 'overview' && (<>
+        {/* Recovery sits above the breakdown: the first useful thing after
+            seeing a score is doing something about it. Renders nothing when
+            there is nothing to recover. */}
+        {contestId && !result.isTest && <RecoveryCta sourceType="CONTEST" sourceId={contestId} />}
+
         {/* ── Overall Performance Summary ──────────────────────────────── */}
         <div className="card result-summary-card">
           <div className="result-summary-title">Overall Performance Summary</div>

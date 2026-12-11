@@ -564,6 +564,16 @@ for a month still produces a full drill every day.
 
 ---
 
+## 12a. What else reads this engine
+
+**Intelligent Upsolving** (`docs/intelligent-upsolving.md`) reuses
+`concepts.ts`, `mastery.ts`, `snapshot.ts` and the drill room's markup
+wholesale, and writes to the same `UserConceptMastery` rows. One rule is its
+own: a question the candidate has already sat is replayed read-only and moves
+mastery by zero, so only the unseen transfer variant counts as evidence.
+
+---
+
 ## 13. Known limitations
 
 - **Thin concepts repeat.** A concept with a handful of eligible questions per

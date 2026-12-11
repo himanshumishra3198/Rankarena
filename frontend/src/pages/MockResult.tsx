@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import api from '../lib/api'
+import RecoveryCta from '../components/RecoveryCta'
 import Navbar from '../components/Navbar'
 import ReportModal from '../components/ReportModal'
 import QuestionDetail from '../components/QuestionDetail'
@@ -282,6 +283,9 @@ export default function MockResult() {
         {/* ── OVERVIEW TAB ─────────────────────────────────────────── */}
         {tab === 'overview' && (
           <>
+            {/* Renders nothing when the paper has nothing to recover. */}
+            {id && <RecoveryCta sourceType="MOCK" sourceId={id} />}
+
             <div className="perf-row">
               <StatCard icon="🏅" color="#ef4444"
                 value={data.rank !== null ? `#${data.rank}` : '—'}

@@ -18,6 +18,8 @@ import Practice from './pages/Practice'
 import Drills from './pages/Drills'
 import DrillRoom from './pages/DrillRoom'
 import DrillResult from './pages/DrillResult'
+import RecoveryRoom from './pages/RecoveryRoom'
+import RecoveryResult from './pages/RecoveryResult'
 import DrillConcept from './pages/DrillConcept'
 import PracticeProblem from './pages/PracticeProblem'
 import Bookmarks from './pages/Bookmarks'
@@ -86,6 +88,8 @@ export default function App() {
         <Route path="/drills/today" element={<PrivateRoute><DrillRoom /></PrivateRoute>} />
         <Route path="/drills/:id" element={<PrivateRoute><DrillRoom /></PrivateRoute>} />
         <Route path="/drills/:id/result" element={<PrivateRoute><DrillResult /></PrivateRoute>} />
+        <Route path="/recovery/:id" element={<PrivateRoute><RecoveryRoom /></PrivateRoute>} />
+        <Route path="/recovery/:id/result" element={<PrivateRoute><RecoveryResult /></PrivateRoute>} />
         <Route path="/bookmarks" element={<PrivateRoute><Bookmarks /></PrivateRoute>} />
         <Route path="/profile" element={<PrivateRoute><Profile /></PrivateRoute>} />
         <Route path="/profile/:id" element={<PrivateRoute><PublicProfile /></PrivateRoute>} />
