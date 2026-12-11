@@ -55,6 +55,7 @@ model User {
   drills          DailyDrill[]
   conceptMastery  UserConceptMastery[]
   drillStats      UserDrillStats[]
+  recoverySessions RecoverySession[]
 
   @@map("users")
 }
@@ -352,6 +353,7 @@ model Question {
   bookmarks         Bookmark[]
   tags              QuestionTag[]
   drillQuestions    DailyDrillQuestion[]
+  recoveryItems     RecoveryItem[]      @relation("RecoveryItemQuestion")
   stats             QuestionStats?
 
   @@index([fingerprint])
@@ -885,6 +887,134 @@ model DrillQuestionAttempt {
 }
 
 /** A skip is tracked apart from a wrong answer: it is not the same mistake. */
+/**
+ * One short session putting right what a candidate got wrong on one paper.
+ *
+ * Keyed to the source attempt, not to the user and the day: a recovery
+ * session belongs to a particular contest or mock, and asking for it twice
+ * returns the one that already exists rather than generating a second.
+ *
+ * Nothing here touches the paper it came from. The original score, the
+ * rating and the leaderboard are settled and stay settled — this records
+ * only what was learned afterwards.
+ */
+model RecoverySession {
+  id         String         @id @default(uuid())
+  userId     String         @map("user_id")
+  exam       Exam
+  sourceType RecoverySource @map("source_type")
+  /** The contest or mock test this recovers from. */
+  sourceId   String         @map("source_id")
+  status     DrillStatus    @default(NOT_STARTED)
+  language   Language       @default(EN)
+  itemCount  Int            @map("item_count")
+  /**
+   * Marks the paper swung against them across the chosen opportunities, as
+   * calculated at generation. Stored because the figure is shown back to the
+   * candidate and the paper's marking could be corrected later.
+   */
+  recoverableMarks Decimal   @default(0) @map("recoverable_marks")
+  /**
+   * How the session was put together: the opportunities considered, those
+   * chosen, and any that had no variant to offer. Kept so the session can be
+   * explained after mastery and the question bank have both moved on.
+   */
+  plan        Json?
+  algorithmVersion Int       @default(1) @map("algorithm_version")
+  startedAt   DateTime?      @map("started_at")
+  completedAt DateTime?      @map("completed_at")
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items RecoveryItem[]
+
+  @@unique([userId, sourceType, sourceId])
+  @@index([userId, createdAt])
+  @@map("recovery_sessions")
+}
+
+/** One question in a recovery session. */
+model RecoveryItem {
+  id        String           @id @default(uuid())
+  sessionId String           @map("session_id")
+  position  Int
+  kind      RecoveryItemKind
+  reason    RecoveryReason
+  /** The question being asked now. Null once it is deleted from the bank. */
+  questionId String?         @map("question_id")
+  /**
+   * The mistake this item is recovering. For a RETRY it is the same as
+   * questionId; for a TRANSFER it is the question they originally got wrong,
+   * which is what lets the room say what this is a variant of.
+   */
+  originQuestionId String?   @map("origin_question_id")
+  conceptId String           @map("concept_id")
+  difficultyAtAssignment Difficulty @map("difficulty_at_assignment")
+  snapshot  Json
+
+  session  RecoverySession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question Question?        @relation("RecoveryItemQuestion", fields: [questionId], references: [id], onDelete: SetNull)
+  attempt  RecoveryAttempt?
+
+  @@unique([sessionId, position])
+  @@index([sessionId])
+  @@index([questionId])
+  @@map("recovery_items")
+}
+
+/**
+ * One answer to one recovery item.
+ *
+ * `masteryDelta` is zero for every RETRY, by design rather than by accident:
+ * the candidate has already seen that question and its answer, so nothing
+ * they do with it is evidence about the concept.
+ */
+model RecoveryAttempt {
+  id             String      @id @default(uuid())
+  recoveryItemId String      @unique @map("recovery_item_id")
+  answer         Json?
+  result         DrillResult
+  timeTakenSeconds Int       @default(0) @map("time_taken_seconds")
+  masteryDelta   Int         @default(0) @map("mastery_delta")
+  answeredAt     DateTime    @default(now()) @map("answered_at")
+
+  item RecoveryItem @relation(fields: [recoveryItemId], references: [id], onDelete: Cascade)
+
+  @@map("recovery_attempts")
+}
+
+/** Which paper a recovery session is putting right. */
+enum RecoverySource {
+  CONTEST
+  MOCK
+}
+
+/** Why a question was picked for recovery. Mirrors the roadmap's table. */
+enum RecoveryReason {
+  // Answered and got it wrong.
+  INCORRECT
+  // Left blank.
+  SKIPPED
+  // Right, but slowly enough that it would cost marks elsewhere.
+  SLOW_CORRECT
+  // The same concept missed more than once in one paper.
+  REPEATED
+}
+
+/**
+ * What a recovery item is for.
+ *
+ * The distinction is the whole feature. A RETRY is the candidate's own
+ * question handed back to them; they have seen it, so however they answer is
+ * not evidence that anything was learned. A TRANSFER is a question on the
+ * same concept that they have never met, and that is the only kind of answer
+ * allowed to move mastery.
+ */
+enum RecoveryItemKind {
+  RETRY
+  TRANSFER
+}
+
 enum DrillResult {
   CORRECT
   INCORRECT

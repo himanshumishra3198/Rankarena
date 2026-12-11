@@ -310,6 +310,7 @@ export type QuestionWhereInput = {
   bookmarks?: Prisma.BookmarkListRelationFilter
   tags?: Prisma.QuestionTagListRelationFilter
   drillQuestions?: Prisma.DailyDrillQuestionListRelationFilter
+  recoveryItems?: Prisma.RecoveryItemListRelationFilter
   stats?: Prisma.XOR<Prisma.QuestionStatsNullableScalarRelationFilter, Prisma.QuestionStatsWhereInput> | null
 }
 
@@ -343,6 +344,7 @@ export type QuestionOrderByWithRelationInput = {
   bookmarks?: Prisma.BookmarkOrderByRelationAggregateInput
   tags?: Prisma.QuestionTagOrderByRelationAggregateInput
   drillQuestions?: Prisma.DailyDrillQuestionOrderByRelationAggregateInput
+  recoveryItems?: Prisma.RecoveryItemOrderByRelationAggregateInput
   stats?: Prisma.QuestionStatsOrderByWithRelationInput
 }
 
@@ -379,6 +381,7 @@ export type QuestionWhereUniqueInput = Prisma.AtLeast<{
   bookmarks?: Prisma.BookmarkListRelationFilter
   tags?: Prisma.QuestionTagListRelationFilter
   drillQuestions?: Prisma.DailyDrillQuestionListRelationFilter
+  recoveryItems?: Prisma.RecoveryItemListRelationFilter
   stats?: Prisma.XOR<Prisma.QuestionStatsNullableScalarRelationFilter, Prisma.QuestionStatsWhereInput> | null
 }, "id">
 
@@ -465,6 +468,7 @@ export type QuestionCreateInput = {
   bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
 }
 
@@ -497,6 +501,7 @@ export type QuestionUncheckedCreateInput = {
   bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
 }
 
@@ -529,6 +534,7 @@ export type QuestionUpdateInput = {
   bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
 }
 
@@ -561,6 +567,7 @@ export type QuestionUncheckedUpdateInput = {
   bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
 }
 
@@ -885,6 +892,22 @@ export type QuestionUpdateOneWithoutDrillQuestionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.QuestionUpdateToOneWithWhereWithoutDrillQuestionsInput, Prisma.QuestionUpdateWithoutDrillQuestionsInput>, Prisma.QuestionUncheckedUpdateWithoutDrillQuestionsInput>
 }
 
+export type QuestionCreateNestedOneWithoutRecoveryItemsInput = {
+  create?: Prisma.XOR<Prisma.QuestionCreateWithoutRecoveryItemsInput, Prisma.QuestionUncheckedCreateWithoutRecoveryItemsInput>
+  connectOrCreate?: Prisma.QuestionCreateOrConnectWithoutRecoveryItemsInput
+  connect?: Prisma.QuestionWhereUniqueInput
+}
+
+export type QuestionUpdateOneWithoutRecoveryItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.QuestionCreateWithoutRecoveryItemsInput, Prisma.QuestionUncheckedCreateWithoutRecoveryItemsInput>
+  connectOrCreate?: Prisma.QuestionCreateOrConnectWithoutRecoveryItemsInput
+  upsert?: Prisma.QuestionUpsertWithoutRecoveryItemsInput
+  disconnect?: Prisma.QuestionWhereInput | boolean
+  delete?: Prisma.QuestionWhereInput | boolean
+  connect?: Prisma.QuestionWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.QuestionUpdateToOneWithWhereWithoutRecoveryItemsInput, Prisma.QuestionUpdateWithoutRecoveryItemsInput>, Prisma.QuestionUncheckedUpdateWithoutRecoveryItemsInput>
+}
+
 export type QuestionCreateNestedOneWithoutStatsInput = {
   create?: Prisma.XOR<Prisma.QuestionCreateWithoutStatsInput, Prisma.QuestionUncheckedCreateWithoutStatsInput>
   connectOrCreate?: Prisma.QuestionCreateOrConnectWithoutStatsInput
@@ -927,6 +950,7 @@ export type QuestionCreateWithoutBookmarksInput = {
   reports?: Prisma.QuestionReportCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
 }
 
@@ -958,6 +982,7 @@ export type QuestionUncheckedCreateWithoutBookmarksInput = {
   reports?: Prisma.QuestionReportUncheckedCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
 }
 
@@ -1005,6 +1030,7 @@ export type QuestionUpdateWithoutBookmarksInput = {
   reports?: Prisma.QuestionReportUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1036,6 +1062,7 @@ export type QuestionUncheckedUpdateWithoutBookmarksInput = {
   reports?: Prisma.QuestionReportUncheckedUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1067,6 +1094,7 @@ export type QuestionCreateWithoutPassageInput = {
   bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
 }
 
@@ -1098,6 +1126,7 @@ export type QuestionUncheckedCreateWithoutPassageInput = {
   bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
 }
 
@@ -1182,6 +1211,7 @@ export type QuestionCreateWithoutReportsInput = {
   bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
 }
 
@@ -1213,6 +1243,7 @@ export type QuestionUncheckedCreateWithoutReportsInput = {
   bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
 }
 
@@ -1260,6 +1291,7 @@ export type QuestionUpdateWithoutReportsInput = {
   bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1291,6 +1323,7 @@ export type QuestionUncheckedUpdateWithoutReportsInput = {
   bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1322,6 +1355,7 @@ export type QuestionCreateWithoutMockTestQuestionsInput = {
   bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
 }
 
@@ -1353,6 +1387,7 @@ export type QuestionUncheckedCreateWithoutMockTestQuestionsInput = {
   bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
 }
 
@@ -1400,6 +1435,7 @@ export type QuestionUpdateWithoutMockTestQuestionsInput = {
   bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1431,6 +1467,7 @@ export type QuestionUncheckedUpdateWithoutMockTestQuestionsInput = {
   bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1462,6 +1499,7 @@ export type QuestionCreateWithoutContestQuestionsInput = {
   bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
 }
 
@@ -1493,6 +1531,7 @@ export type QuestionUncheckedCreateWithoutContestQuestionsInput = {
   bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
 }
 
@@ -1540,6 +1579,7 @@ export type QuestionUpdateWithoutContestQuestionsInput = {
   bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1571,6 +1611,7 @@ export type QuestionUncheckedUpdateWithoutContestQuestionsInput = {
   bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1602,6 +1643,7 @@ export type QuestionCreateWithoutTagsInput = {
   reports?: Prisma.QuestionReportCreateNestedManyWithoutQuestionInput
   bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
 }
 
@@ -1633,6 +1675,7 @@ export type QuestionUncheckedCreateWithoutTagsInput = {
   reports?: Prisma.QuestionReportUncheckedCreateNestedManyWithoutQuestionInput
   bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
 }
 
@@ -1680,6 +1723,7 @@ export type QuestionUpdateWithoutTagsInput = {
   reports?: Prisma.QuestionReportUpdateManyWithoutQuestionNestedInput
   bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1711,6 +1755,7 @@ export type QuestionUncheckedUpdateWithoutTagsInput = {
   reports?: Prisma.QuestionReportUncheckedUpdateManyWithoutQuestionNestedInput
   bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1742,6 +1787,7 @@ export type QuestionCreateWithoutTranslationsInput = {
   bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
 }
 
@@ -1773,6 +1819,7 @@ export type QuestionUncheckedCreateWithoutTranslationsInput = {
   bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
 }
 
@@ -1820,6 +1867,7 @@ export type QuestionUpdateWithoutTranslationsInput = {
   bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1851,6 +1899,7 @@ export type QuestionUncheckedUpdateWithoutTranslationsInput = {
   bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1882,6 +1931,7 @@ export type QuestionCreateWithoutDrillQuestionsInput = {
   reports?: Prisma.QuestionReportCreateNestedManyWithoutQuestionInput
   bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
 }
 
@@ -1913,6 +1963,7 @@ export type QuestionUncheckedCreateWithoutDrillQuestionsInput = {
   reports?: Prisma.QuestionReportUncheckedCreateNestedManyWithoutQuestionInput
   bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
   stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
 }
 
@@ -1960,6 +2011,7 @@ export type QuestionUpdateWithoutDrillQuestionsInput = {
   reports?: Prisma.QuestionReportUpdateManyWithoutQuestionNestedInput
   bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
 }
 
@@ -1991,6 +2043,151 @@ export type QuestionUncheckedUpdateWithoutDrillQuestionsInput = {
   reports?: Prisma.QuestionReportUncheckedUpdateManyWithoutQuestionNestedInput
   bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
+  stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
+}
+
+export type QuestionCreateWithoutRecoveryItemsInput = {
+  id?: string
+  questionType?: $Enums.QuestionType
+  text: string
+  imageUrl?: string | null
+  optionA?: string
+  optionB?: string
+  optionC?: string
+  optionD?: string
+  correctOption?: string | null
+  answerConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  exam?: $Enums.Exam
+  subject: $Enums.Subject
+  topic?: string | null
+  difficulty?: $Enums.Difficulty
+  difficultySource?: $Enums.DifficultySource
+  structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  solution?: string | null
+  solutionSource?: $Enums.SolutionSource
+  fingerprint?: string | null
+  drillEnabled?: boolean
+  translations?: Prisma.QuestionTranslationCreateNestedManyWithoutQuestionInput
+  passage?: Prisma.PassageCreateNestedOneWithoutQuestionsInput
+  contestQuestions?: Prisma.ContestQuestionCreateNestedManyWithoutQuestionInput
+  mockTestQuestions?: Prisma.MockTestQuestionCreateNestedManyWithoutQuestionInput
+  reports?: Prisma.QuestionReportCreateNestedManyWithoutQuestionInput
+  bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
+  tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
+  drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  stats?: Prisma.QuestionStatsCreateNestedOneWithoutQuestionInput
+}
+
+export type QuestionUncheckedCreateWithoutRecoveryItemsInput = {
+  id?: string
+  questionType?: $Enums.QuestionType
+  text: string
+  imageUrl?: string | null
+  optionA?: string
+  optionB?: string
+  optionC?: string
+  optionD?: string
+  correctOption?: string | null
+  answerConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  exam?: $Enums.Exam
+  subject: $Enums.Subject
+  topic?: string | null
+  difficulty?: $Enums.Difficulty
+  difficultySource?: $Enums.DifficultySource
+  passageId?: string | null
+  structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  solution?: string | null
+  solutionSource?: $Enums.SolutionSource
+  fingerprint?: string | null
+  drillEnabled?: boolean
+  translations?: Prisma.QuestionTranslationUncheckedCreateNestedManyWithoutQuestionInput
+  contestQuestions?: Prisma.ContestQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  mockTestQuestions?: Prisma.MockTestQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  reports?: Prisma.QuestionReportUncheckedCreateNestedManyWithoutQuestionInput
+  bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
+  tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
+  drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  stats?: Prisma.QuestionStatsUncheckedCreateNestedOneWithoutQuestionInput
+}
+
+export type QuestionCreateOrConnectWithoutRecoveryItemsInput = {
+  where: Prisma.QuestionWhereUniqueInput
+  create: Prisma.XOR<Prisma.QuestionCreateWithoutRecoveryItemsInput, Prisma.QuestionUncheckedCreateWithoutRecoveryItemsInput>
+}
+
+export type QuestionUpsertWithoutRecoveryItemsInput = {
+  update: Prisma.XOR<Prisma.QuestionUpdateWithoutRecoveryItemsInput, Prisma.QuestionUncheckedUpdateWithoutRecoveryItemsInput>
+  create: Prisma.XOR<Prisma.QuestionCreateWithoutRecoveryItemsInput, Prisma.QuestionUncheckedCreateWithoutRecoveryItemsInput>
+  where?: Prisma.QuestionWhereInput
+}
+
+export type QuestionUpdateToOneWithWhereWithoutRecoveryItemsInput = {
+  where?: Prisma.QuestionWhereInput
+  data: Prisma.XOR<Prisma.QuestionUpdateWithoutRecoveryItemsInput, Prisma.QuestionUncheckedUpdateWithoutRecoveryItemsInput>
+}
+
+export type QuestionUpdateWithoutRecoveryItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  questionType?: Prisma.EnumQuestionTypeFieldUpdateOperationsInput | $Enums.QuestionType
+  text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  optionA?: Prisma.StringFieldUpdateOperationsInput | string
+  optionB?: Prisma.StringFieldUpdateOperationsInput | string
+  optionC?: Prisma.StringFieldUpdateOperationsInput | string
+  optionD?: Prisma.StringFieldUpdateOperationsInput | string
+  correctOption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  answerConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  exam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  subject?: Prisma.EnumSubjectFieldUpdateOperationsInput | $Enums.Subject
+  topic?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  difficulty?: Prisma.EnumDifficultyFieldUpdateOperationsInput | $Enums.Difficulty
+  difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
+  structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
+  fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  translations?: Prisma.QuestionTranslationUpdateManyWithoutQuestionNestedInput
+  passage?: Prisma.PassageUpdateOneWithoutQuestionsNestedInput
+  contestQuestions?: Prisma.ContestQuestionUpdateManyWithoutQuestionNestedInput
+  mockTestQuestions?: Prisma.MockTestQuestionUpdateManyWithoutQuestionNestedInput
+  reports?: Prisma.QuestionReportUpdateManyWithoutQuestionNestedInput
+  bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
+  tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
+  drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
+}
+
+export type QuestionUncheckedUpdateWithoutRecoveryItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  questionType?: Prisma.EnumQuestionTypeFieldUpdateOperationsInput | $Enums.QuestionType
+  text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  optionA?: Prisma.StringFieldUpdateOperationsInput | string
+  optionB?: Prisma.StringFieldUpdateOperationsInput | string
+  optionC?: Prisma.StringFieldUpdateOperationsInput | string
+  optionD?: Prisma.StringFieldUpdateOperationsInput | string
+  correctOption?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  answerConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  exam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  subject?: Prisma.EnumSubjectFieldUpdateOperationsInput | $Enums.Subject
+  topic?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  difficulty?: Prisma.EnumDifficultyFieldUpdateOperationsInput | $Enums.Difficulty
+  difficultySource?: Prisma.EnumDifficultySourceFieldUpdateOperationsInput | $Enums.DifficultySource
+  passageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  structuredData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  solution?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  solutionSource?: Prisma.EnumSolutionSourceFieldUpdateOperationsInput | $Enums.SolutionSource
+  fingerprint?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  drillEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  translations?: Prisma.QuestionTranslationUncheckedUpdateManyWithoutQuestionNestedInput
+  contestQuestions?: Prisma.ContestQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  mockTestQuestions?: Prisma.MockTestQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  reports?: Prisma.QuestionReportUncheckedUpdateManyWithoutQuestionNestedInput
+  bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
+  tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
+  drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
 }
 
@@ -2023,6 +2220,7 @@ export type QuestionCreateWithoutStatsInput = {
   bookmarks?: Prisma.BookmarkCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemCreateNestedManyWithoutQuestionInput
 }
 
 export type QuestionUncheckedCreateWithoutStatsInput = {
@@ -2054,6 +2252,7 @@ export type QuestionUncheckedCreateWithoutStatsInput = {
   bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutQuestionInput
   tags?: Prisma.QuestionTagUncheckedCreateNestedManyWithoutQuestionInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedCreateNestedManyWithoutQuestionInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedCreateNestedManyWithoutQuestionInput
 }
 
 export type QuestionCreateOrConnectWithoutStatsInput = {
@@ -2101,6 +2300,7 @@ export type QuestionUpdateWithoutStatsInput = {
   bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
 }
 
 export type QuestionUncheckedUpdateWithoutStatsInput = {
@@ -2132,6 +2332,7 @@ export type QuestionUncheckedUpdateWithoutStatsInput = {
   bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
 }
 
 export type QuestionCreateManyPassageInput = {
@@ -2185,6 +2386,7 @@ export type QuestionUpdateWithoutPassageInput = {
   bookmarks?: Prisma.BookmarkUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUpdateOneWithoutQuestionNestedInput
 }
 
@@ -2216,6 +2418,7 @@ export type QuestionUncheckedUpdateWithoutPassageInput = {
   bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutQuestionNestedInput
   tags?: Prisma.QuestionTagUncheckedUpdateManyWithoutQuestionNestedInput
   drillQuestions?: Prisma.DailyDrillQuestionUncheckedUpdateManyWithoutQuestionNestedInput
+  recoveryItems?: Prisma.RecoveryItemUncheckedUpdateManyWithoutQuestionNestedInput
   stats?: Prisma.QuestionStatsUncheckedUpdateOneWithoutQuestionNestedInput
 }
 
@@ -2255,6 +2458,7 @@ export type QuestionCountOutputType = {
   bookmarks: number
   tags: number
   drillQuestions: number
+  recoveryItems: number
 }
 
 export type QuestionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2265,6 +2469,7 @@ export type QuestionCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensio
   bookmarks?: boolean | QuestionCountOutputTypeCountBookmarksArgs
   tags?: boolean | QuestionCountOutputTypeCountTagsArgs
   drillQuestions?: boolean | QuestionCountOutputTypeCountDrillQuestionsArgs
+  recoveryItems?: boolean | QuestionCountOutputTypeCountRecoveryItemsArgs
 }
 
 /**
@@ -2326,6 +2531,13 @@ export type QuestionCountOutputTypeCountDrillQuestionsArgs<ExtArgs extends runti
   where?: Prisma.DailyDrillQuestionWhereInput
 }
 
+/**
+ * QuestionCountOutputType without action
+ */
+export type QuestionCountOutputTypeCountRecoveryItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RecoveryItemWhereInput
+}
+
 
 export type QuestionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2357,6 +2569,7 @@ export type QuestionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   bookmarks?: boolean | Prisma.Question$bookmarksArgs<ExtArgs>
   tags?: boolean | Prisma.Question$tagsArgs<ExtArgs>
   drillQuestions?: boolean | Prisma.Question$drillQuestionsArgs<ExtArgs>
+  recoveryItems?: boolean | Prisma.Question$recoveryItemsArgs<ExtArgs>
   stats?: boolean | Prisma.Question$statsArgs<ExtArgs>
   _count?: boolean | Prisma.QuestionCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["question"]>
@@ -2445,6 +2658,7 @@ export type QuestionInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   bookmarks?: boolean | Prisma.Question$bookmarksArgs<ExtArgs>
   tags?: boolean | Prisma.Question$tagsArgs<ExtArgs>
   drillQuestions?: boolean | Prisma.Question$drillQuestionsArgs<ExtArgs>
+  recoveryItems?: boolean | Prisma.Question$recoveryItemsArgs<ExtArgs>
   stats?: boolean | Prisma.Question$statsArgs<ExtArgs>
   _count?: boolean | Prisma.QuestionCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -2466,6 +2680,7 @@ export type $QuestionPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     bookmarks: Prisma.$BookmarkPayload<ExtArgs>[]
     tags: Prisma.$QuestionTagPayload<ExtArgs>[]
     drillQuestions: Prisma.$DailyDrillQuestionPayload<ExtArgs>[]
+    recoveryItems: Prisma.$RecoveryItemPayload<ExtArgs>[]
     stats: Prisma.$QuestionStatsPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -2903,6 +3118,7 @@ export interface Prisma__QuestionClient<T, Null = never, ExtArgs extends runtime
   bookmarks<T extends Prisma.Question$bookmarksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Question$bookmarksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookmarkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tags<T extends Prisma.Question$tagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Question$tagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuestionTagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   drillQuestions<T extends Prisma.Question$drillQuestionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Question$drillQuestionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyDrillQuestionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  recoveryItems<T extends Prisma.Question$recoveryItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Question$recoveryItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecoveryItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   stats<T extends Prisma.Question$statsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Question$statsArgs<ExtArgs>>): Prisma.Prisma__QuestionStatsClient<runtime.Types.Result.GetResult<Prisma.$QuestionStatsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -3539,6 +3755,30 @@ export type Question$drillQuestionsArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.DailyDrillQuestionScalarFieldEnum | Prisma.DailyDrillQuestionScalarFieldEnum[]
+}
+
+/**
+ * Question.recoveryItems
+ */
+export type Question$recoveryItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RecoveryItem
+   */
+  select?: Prisma.RecoveryItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RecoveryItem
+   */
+  omit?: Prisma.RecoveryItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RecoveryItemInclude<ExtArgs> | null
+  where?: Prisma.RecoveryItemWhereInput
+  orderBy?: Prisma.RecoveryItemOrderByWithRelationInput | Prisma.RecoveryItemOrderByWithRelationInput[]
+  cursor?: Prisma.RecoveryItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RecoveryItemScalarFieldEnum | Prisma.RecoveryItemScalarFieldEnum[]
 }
 
 /**

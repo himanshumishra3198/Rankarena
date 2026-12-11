@@ -671,6 +671,57 @@ export type EnumDrillResultWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumDrillResultFilter<$PrismaModel>
 }
 
+export type EnumRecoverySourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoverySource | Prisma.EnumRecoverySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoverySource[] | Prisma.ListEnumRecoverySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoverySource[] | Prisma.ListEnumRecoverySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoverySourceFilter<$PrismaModel> | $Enums.RecoverySource
+}
+
+export type EnumRecoverySourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoverySource | Prisma.EnumRecoverySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoverySource[] | Prisma.ListEnumRecoverySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoverySource[] | Prisma.ListEnumRecoverySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoverySourceWithAggregatesFilter<$PrismaModel> | $Enums.RecoverySource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRecoverySourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRecoverySourceFilter<$PrismaModel>
+}
+
+export type EnumRecoveryItemKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoveryItemKind | Prisma.EnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoveryItemKind[] | Prisma.ListEnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoveryItemKind[] | Prisma.ListEnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoveryItemKindFilter<$PrismaModel> | $Enums.RecoveryItemKind
+}
+
+export type EnumRecoveryReasonFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoveryReason | Prisma.EnumRecoveryReasonFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoveryReason[] | Prisma.ListEnumRecoveryReasonFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoveryReason[] | Prisma.ListEnumRecoveryReasonFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoveryReasonFilter<$PrismaModel> | $Enums.RecoveryReason
+}
+
+export type EnumRecoveryItemKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoveryItemKind | Prisma.EnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoveryItemKind[] | Prisma.ListEnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoveryItemKind[] | Prisma.ListEnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoveryItemKindWithAggregatesFilter<$PrismaModel> | $Enums.RecoveryItemKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRecoveryItemKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRecoveryItemKindFilter<$PrismaModel>
+}
+
+export type EnumRecoveryReasonWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoveryReason | Prisma.EnumRecoveryReasonFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoveryReason[] | Prisma.ListEnumRecoveryReasonFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoveryReason[] | Prisma.ListEnumRecoveryReasonFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoveryReasonWithAggregatesFilter<$PrismaModel> | $Enums.RecoveryReason
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRecoveryReasonFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRecoveryReasonFilter<$PrismaModel>
+}
+
 export type EnumDifficultyNullableFilter<$PrismaModel = never> = {
   equals?: $Enums.Difficulty | Prisma.EnumDifficultyFieldRefInput<$PrismaModel> | null
   in?: $Enums.Difficulty[] | Prisma.ListEnumDifficultyFieldRefInput<$PrismaModel> | null
@@ -1302,6 +1353,57 @@ export type NestedEnumDrillResultWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumDrillResultFilter<$PrismaModel>
   _max?: Prisma.NestedEnumDrillResultFilter<$PrismaModel>
+}
+
+export type NestedEnumRecoverySourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoverySource | Prisma.EnumRecoverySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoverySource[] | Prisma.ListEnumRecoverySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoverySource[] | Prisma.ListEnumRecoverySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoverySourceFilter<$PrismaModel> | $Enums.RecoverySource
+}
+
+export type NestedEnumRecoverySourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoverySource | Prisma.EnumRecoverySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoverySource[] | Prisma.ListEnumRecoverySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoverySource[] | Prisma.ListEnumRecoverySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoverySourceWithAggregatesFilter<$PrismaModel> | $Enums.RecoverySource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRecoverySourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRecoverySourceFilter<$PrismaModel>
+}
+
+export type NestedEnumRecoveryItemKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoveryItemKind | Prisma.EnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoveryItemKind[] | Prisma.ListEnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoveryItemKind[] | Prisma.ListEnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoveryItemKindFilter<$PrismaModel> | $Enums.RecoveryItemKind
+}
+
+export type NestedEnumRecoveryReasonFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoveryReason | Prisma.EnumRecoveryReasonFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoveryReason[] | Prisma.ListEnumRecoveryReasonFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoveryReason[] | Prisma.ListEnumRecoveryReasonFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoveryReasonFilter<$PrismaModel> | $Enums.RecoveryReason
+}
+
+export type NestedEnumRecoveryItemKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoveryItemKind | Prisma.EnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoveryItemKind[] | Prisma.ListEnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoveryItemKind[] | Prisma.ListEnumRecoveryItemKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoveryItemKindWithAggregatesFilter<$PrismaModel> | $Enums.RecoveryItemKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRecoveryItemKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRecoveryItemKindFilter<$PrismaModel>
+}
+
+export type NestedEnumRecoveryReasonWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.RecoveryReason | Prisma.EnumRecoveryReasonFieldRefInput<$PrismaModel>
+  in?: $Enums.RecoveryReason[] | Prisma.ListEnumRecoveryReasonFieldRefInput<$PrismaModel>
+  notIn?: $Enums.RecoveryReason[] | Prisma.ListEnumRecoveryReasonFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumRecoveryReasonWithAggregatesFilter<$PrismaModel> | $Enums.RecoveryReason
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumRecoveryReasonFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumRecoveryReasonFilter<$PrismaModel>
 }
 
 export type NestedEnumDifficultyNullableFilter<$PrismaModel = never> = {

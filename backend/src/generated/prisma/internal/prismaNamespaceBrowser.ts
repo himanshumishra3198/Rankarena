@@ -78,6 +78,9 @@ export const ModelName = {
   DailyDrill: 'DailyDrill',
   DailyDrillQuestion: 'DailyDrillQuestion',
   DrillQuestionAttempt: 'DrillQuestionAttempt',
+  RecoverySession: 'RecoverySession',
+  RecoveryItem: 'RecoveryItem',
+  RecoveryAttempt: 'RecoveryAttempt',
   UserConceptMastery: 'UserConceptMastery',
   UserDrillStats: 'UserDrillStats',
   DrillConfig: 'DrillConfig',
@@ -488,6 +491,55 @@ export const DrillQuestionAttemptScalarFieldEnum = {
 } as const
 
 export type DrillQuestionAttemptScalarFieldEnum = (typeof DrillQuestionAttemptScalarFieldEnum)[keyof typeof DrillQuestionAttemptScalarFieldEnum]
+
+
+export const RecoverySessionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  exam: 'exam',
+  sourceType: 'sourceType',
+  sourceId: 'sourceId',
+  status: 'status',
+  language: 'language',
+  itemCount: 'itemCount',
+  recoverableMarks: 'recoverableMarks',
+  plan: 'plan',
+  algorithmVersion: 'algorithmVersion',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type RecoverySessionScalarFieldEnum = (typeof RecoverySessionScalarFieldEnum)[keyof typeof RecoverySessionScalarFieldEnum]
+
+
+export const RecoveryItemScalarFieldEnum = {
+  id: 'id',
+  sessionId: 'sessionId',
+  position: 'position',
+  kind: 'kind',
+  reason: 'reason',
+  questionId: 'questionId',
+  originQuestionId: 'originQuestionId',
+  conceptId: 'conceptId',
+  difficultyAtAssignment: 'difficultyAtAssignment',
+  snapshot: 'snapshot'
+} as const
+
+export type RecoveryItemScalarFieldEnum = (typeof RecoveryItemScalarFieldEnum)[keyof typeof RecoveryItemScalarFieldEnum]
+
+
+export const RecoveryAttemptScalarFieldEnum = {
+  id: 'id',
+  recoveryItemId: 'recoveryItemId',
+  answer: 'answer',
+  result: 'result',
+  timeTakenSeconds: 'timeTakenSeconds',
+  masteryDelta: 'masteryDelta',
+  answeredAt: 'answeredAt'
+} as const
+
+export type RecoveryAttemptScalarFieldEnum = (typeof RecoveryAttemptScalarFieldEnum)[keyof typeof RecoveryAttemptScalarFieldEnum]
 
 
 export const UserConceptMasteryScalarFieldEnum = {

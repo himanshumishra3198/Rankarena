@@ -201,6 +201,36 @@ export type DailyDrillQuestion = Prisma.DailyDrillQuestionModel
  */
 export type DrillQuestionAttempt = Prisma.DrillQuestionAttemptModel
 /**
+ * Model RecoverySession
+ * * A skip is tracked apart from a wrong answer: it is not the same mistake.
+ * *
+ *  * One short session putting right what a candidate got wrong on one paper.
+ *  *
+ *  * Keyed to the source attempt, not to the user and the day: a recovery
+ *  * session belongs to a particular contest or mock, and asking for it twice
+ *  * returns the one that already exists rather than generating a second.
+ *  *
+ *  * Nothing here touches the paper it came from. The original score, the
+ *  * rating and the leaderboard are settled and stay settled — this records
+ *  * only what was learned afterwards.
+ */
+export type RecoverySession = Prisma.RecoverySessionModel
+/**
+ * Model RecoveryItem
+ * * One question in a recovery session.
+ */
+export type RecoveryItem = Prisma.RecoveryItemModel
+/**
+ * Model RecoveryAttempt
+ * *
+ *  * One answer to one recovery item.
+ *  *
+ *  * `masteryDelta` is zero for every RETRY, by design rather than by accident:
+ *  * the candidate has already seen that question and its answer, so nothing
+ *  * they do with it is evidence about the concept.
+ */
+export type RecoveryAttempt = Prisma.RecoveryAttemptModel
+/**
  * Model UserConceptMastery
  * *
  *  * How well one candidate knows one concept of one examination.

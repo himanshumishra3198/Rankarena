@@ -290,6 +290,7 @@ export type UserWhereInput = {
   drills?: Prisma.DailyDrillListRelationFilter
   conceptMastery?: Prisma.UserConceptMasteryListRelationFilter
   drillStats?: Prisma.UserDrillStatsListRelationFilter
+  recoverySessions?: Prisma.RecoverySessionListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -323,6 +324,7 @@ export type UserOrderByWithRelationInput = {
   drills?: Prisma.DailyDrillOrderByRelationAggregateInput
   conceptMastery?: Prisma.UserConceptMasteryOrderByRelationAggregateInput
   drillStats?: Prisma.UserDrillStatsOrderByRelationAggregateInput
+  recoverySessions?: Prisma.RecoverySessionOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -359,6 +361,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   drills?: Prisma.DailyDrillListRelationFilter
   conceptMastery?: Prisma.UserConceptMasteryListRelationFilter
   drillStats?: Prisma.UserDrillStatsListRelationFilter
+  recoverySessions?: Prisma.RecoverySessionListRelationFilter
 }, "id" | "email" | "googleId">
 
 export type UserOrderByWithAggregationInput = {
@@ -430,6 +433,7 @@ export type UserCreateInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -463,6 +467,7 @@ export type UserUncheckedCreateInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -496,6 +501,7 @@ export type UserUpdateInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -529,6 +535,7 @@ export type UserUncheckedUpdateInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -897,6 +904,20 @@ export type UserUpdateOneRequiredWithoutDrillsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDrillsInput, Prisma.UserUpdateWithoutDrillsInput>, Prisma.UserUncheckedUpdateWithoutDrillsInput>
 }
 
+export type UserCreateNestedOneWithoutRecoverySessionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRecoverySessionsInput, Prisma.UserUncheckedCreateWithoutRecoverySessionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRecoverySessionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutRecoverySessionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRecoverySessionsInput, Prisma.UserUncheckedCreateWithoutRecoverySessionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRecoverySessionsInput
+  upsert?: Prisma.UserUpsertWithoutRecoverySessionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRecoverySessionsInput, Prisma.UserUpdateWithoutRecoverySessionsInput>, Prisma.UserUncheckedUpdateWithoutRecoverySessionsInput>
+}
+
 export type UserCreateNestedOneWithoutConceptMasteryInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutConceptMasteryInput, Prisma.UserUncheckedCreateWithoutConceptMasteryInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutConceptMasteryInput
@@ -955,6 +976,7 @@ export type UserCreateWithoutAuthTokensInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuthTokensInput = {
@@ -987,6 +1009,7 @@ export type UserUncheckedCreateWithoutAuthTokensInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuthTokensInput = {
@@ -1035,6 +1058,7 @@ export type UserUpdateWithoutAuthTokensInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuthTokensInput = {
@@ -1067,6 +1091,7 @@ export type UserUncheckedUpdateWithoutAuthTokensInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -1099,6 +1124,7 @@ export type UserCreateWithoutNotificationsInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -1131,6 +1157,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -1168,6 +1195,7 @@ export type UserCreateWithoutActedNotificationsInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutActedNotificationsInput = {
@@ -1200,6 +1228,7 @@ export type UserUncheckedCreateWithoutActedNotificationsInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutActedNotificationsInput = {
@@ -1248,6 +1277,7 @@ export type UserUpdateWithoutNotificationsInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -1280,6 +1310,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutActedNotificationsInput = {
@@ -1323,6 +1354,7 @@ export type UserUpdateWithoutActedNotificationsInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutActedNotificationsInput = {
@@ -1355,6 +1387,7 @@ export type UserUncheckedUpdateWithoutActedNotificationsInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutArticlesInput = {
@@ -1387,6 +1420,7 @@ export type UserCreateWithoutArticlesInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutArticlesInput = {
@@ -1419,6 +1453,7 @@ export type UserUncheckedCreateWithoutArticlesInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutArticlesInput = {
@@ -1467,6 +1502,7 @@ export type UserUpdateWithoutArticlesInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutArticlesInput = {
@@ -1499,6 +1535,7 @@ export type UserUncheckedUpdateWithoutArticlesInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutArticleCommentsInput = {
@@ -1531,6 +1568,7 @@ export type UserCreateWithoutArticleCommentsInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutArticleCommentsInput = {
@@ -1563,6 +1601,7 @@ export type UserUncheckedCreateWithoutArticleCommentsInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutArticleCommentsInput = {
@@ -1611,6 +1650,7 @@ export type UserUpdateWithoutArticleCommentsInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutArticleCommentsInput = {
@@ -1643,6 +1683,7 @@ export type UserUncheckedUpdateWithoutArticleCommentsInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutArticleVotesInput = {
@@ -1675,6 +1716,7 @@ export type UserCreateWithoutArticleVotesInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutArticleVotesInput = {
@@ -1707,6 +1749,7 @@ export type UserUncheckedCreateWithoutArticleVotesInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutArticleVotesInput = {
@@ -1755,6 +1798,7 @@ export type UserUpdateWithoutArticleVotesInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutArticleVotesInput = {
@@ -1787,6 +1831,7 @@ export type UserUncheckedUpdateWithoutArticleVotesInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCommentVotesInput = {
@@ -1819,6 +1864,7 @@ export type UserCreateWithoutCommentVotesInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCommentVotesInput = {
@@ -1851,6 +1897,7 @@ export type UserUncheckedCreateWithoutCommentVotesInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCommentVotesInput = {
@@ -1899,6 +1946,7 @@ export type UserUpdateWithoutCommentVotesInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCommentVotesInput = {
@@ -1931,6 +1979,7 @@ export type UserUncheckedUpdateWithoutCommentVotesInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutBookmarksInput = {
@@ -1963,6 +2012,7 @@ export type UserCreateWithoutBookmarksInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBookmarksInput = {
@@ -1995,6 +2045,7 @@ export type UserUncheckedCreateWithoutBookmarksInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBookmarksInput = {
@@ -2043,6 +2094,7 @@ export type UserUpdateWithoutBookmarksInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBookmarksInput = {
@@ -2075,6 +2127,7 @@ export type UserUncheckedUpdateWithoutBookmarksInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFollowingInput = {
@@ -2107,6 +2160,7 @@ export type UserCreateWithoutFollowingInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFollowingInput = {
@@ -2139,6 +2193,7 @@ export type UserUncheckedCreateWithoutFollowingInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFollowingInput = {
@@ -2176,6 +2231,7 @@ export type UserCreateWithoutFollowersInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFollowersInput = {
@@ -2208,6 +2264,7 @@ export type UserUncheckedCreateWithoutFollowersInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFollowersInput = {
@@ -2256,6 +2313,7 @@ export type UserUpdateWithoutFollowingInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFollowingInput = {
@@ -2288,6 +2346,7 @@ export type UserUncheckedUpdateWithoutFollowingInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserUpsertWithoutFollowersInput = {
@@ -2331,6 +2390,7 @@ export type UserUpdateWithoutFollowersInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFollowersInput = {
@@ -2363,6 +2423,7 @@ export type UserUncheckedUpdateWithoutFollowersInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutQuestionReportsInput = {
@@ -2395,6 +2456,7 @@ export type UserCreateWithoutQuestionReportsInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutQuestionReportsInput = {
@@ -2427,6 +2489,7 @@ export type UserUncheckedCreateWithoutQuestionReportsInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutQuestionReportsInput = {
@@ -2475,6 +2538,7 @@ export type UserUpdateWithoutQuestionReportsInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutQuestionReportsInput = {
@@ -2507,6 +2571,7 @@ export type UserUncheckedUpdateWithoutQuestionReportsInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutMockAttemptsInput = {
@@ -2539,6 +2604,7 @@ export type UserCreateWithoutMockAttemptsInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutMockAttemptsInput = {
@@ -2571,6 +2637,7 @@ export type UserUncheckedCreateWithoutMockAttemptsInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutMockAttemptsInput = {
@@ -2619,6 +2686,7 @@ export type UserUpdateWithoutMockAttemptsInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutMockAttemptsInput = {
@@ -2651,6 +2719,7 @@ export type UserUncheckedUpdateWithoutMockAttemptsInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutParticipationsInput = {
@@ -2683,6 +2752,7 @@ export type UserCreateWithoutParticipationsInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutParticipationsInput = {
@@ -2715,6 +2785,7 @@ export type UserUncheckedCreateWithoutParticipationsInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutParticipationsInput = {
@@ -2763,6 +2834,7 @@ export type UserUpdateWithoutParticipationsInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutParticipationsInput = {
@@ -2795,6 +2867,7 @@ export type UserUncheckedUpdateWithoutParticipationsInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutExamRatingsInput = {
@@ -2827,6 +2900,7 @@ export type UserCreateWithoutExamRatingsInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutExamRatingsInput = {
@@ -2859,6 +2933,7 @@ export type UserUncheckedCreateWithoutExamRatingsInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutExamRatingsInput = {
@@ -2907,6 +2982,7 @@ export type UserUpdateWithoutExamRatingsInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutExamRatingsInput = {
@@ -2939,6 +3015,7 @@ export type UserUncheckedUpdateWithoutExamRatingsInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRatingHistoryInput = {
@@ -2971,6 +3048,7 @@ export type UserCreateWithoutRatingHistoryInput = {
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRatingHistoryInput = {
@@ -3003,6 +3081,7 @@ export type UserUncheckedCreateWithoutRatingHistoryInput = {
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRatingHistoryInput = {
@@ -3051,6 +3130,7 @@ export type UserUpdateWithoutRatingHistoryInput = {
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRatingHistoryInput = {
@@ -3083,6 +3163,7 @@ export type UserUncheckedUpdateWithoutRatingHistoryInput = {
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDrillsInput = {
@@ -3115,6 +3196,7 @@ export type UserCreateWithoutDrillsInput = {
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDrillsInput = {
@@ -3147,6 +3229,7 @@ export type UserUncheckedCreateWithoutDrillsInput = {
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDrillsInput = {
@@ -3195,6 +3278,7 @@ export type UserUpdateWithoutDrillsInput = {
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDrillsInput = {
@@ -3225,6 +3309,155 @@ export type UserUncheckedUpdateWithoutDrillsInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutRecoverySessionsInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash?: string | null
+  googleId?: string | null
+  avatarUrl?: string | null
+  emailVerified?: boolean
+  contestEmails?: boolean
+  role?: $Enums.Role
+  rating?: number
+  preferredExam?: $Enums.Exam
+  createdAt?: Date | string
+  participations?: Prisma.ParticipationCreateNestedManyWithoutUserInput
+  ratingHistory?: Prisma.RatingHistoryCreateNestedManyWithoutUserInput
+  examRatings?: Prisma.UserRatingCreateNestedManyWithoutUserInput
+  mockAttempts?: Prisma.MockAttemptCreateNestedManyWithoutUserInput
+  questionReports?: Prisma.QuestionReportCreateNestedManyWithoutUserInput
+  bookmarks?: Prisma.BookmarkCreateNestedManyWithoutUserInput
+  following?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  articles?: Prisma.ArticleCreateNestedManyWithoutAuthorInput
+  articleComments?: Prisma.ArticleCommentCreateNestedManyWithoutAuthorInput
+  articleVotes?: Prisma.ArticleVoteCreateNestedManyWithoutUserInput
+  commentVotes?: Prisma.CommentVoteCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  actedNotifications?: Prisma.NotificationCreateNestedManyWithoutActorInput
+  authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutRecoverySessionsInput = {
+  id?: string
+  name: string
+  email: string
+  passwordHash?: string | null
+  googleId?: string | null
+  avatarUrl?: string | null
+  emailVerified?: boolean
+  contestEmails?: boolean
+  role?: $Enums.Role
+  rating?: number
+  preferredExam?: $Enums.Exam
+  createdAt?: Date | string
+  participations?: Prisma.ParticipationUncheckedCreateNestedManyWithoutUserInput
+  ratingHistory?: Prisma.RatingHistoryUncheckedCreateNestedManyWithoutUserInput
+  examRatings?: Prisma.UserRatingUncheckedCreateNestedManyWithoutUserInput
+  mockAttempts?: Prisma.MockAttemptUncheckedCreateNestedManyWithoutUserInput
+  questionReports?: Prisma.QuestionReportUncheckedCreateNestedManyWithoutUserInput
+  bookmarks?: Prisma.BookmarkUncheckedCreateNestedManyWithoutUserInput
+  following?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  articles?: Prisma.ArticleUncheckedCreateNestedManyWithoutAuthorInput
+  articleComments?: Prisma.ArticleCommentUncheckedCreateNestedManyWithoutAuthorInput
+  articleVotes?: Prisma.ArticleVoteUncheckedCreateNestedManyWithoutUserInput
+  commentVotes?: Prisma.CommentVoteUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  actedNotifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutActorInput
+  authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
+  drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
+  conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutRecoverySessionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutRecoverySessionsInput, Prisma.UserUncheckedCreateWithoutRecoverySessionsInput>
+}
+
+export type UserUpsertWithoutRecoverySessionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutRecoverySessionsInput, Prisma.UserUncheckedUpdateWithoutRecoverySessionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutRecoverySessionsInput, Prisma.UserUncheckedCreateWithoutRecoverySessionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutRecoverySessionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutRecoverySessionsInput, Prisma.UserUncheckedUpdateWithoutRecoverySessionsInput>
+}
+
+export type UserUpdateWithoutRecoverySessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participations?: Prisma.ParticipationUpdateManyWithoutUserNestedInput
+  ratingHistory?: Prisma.RatingHistoryUpdateManyWithoutUserNestedInput
+  examRatings?: Prisma.UserRatingUpdateManyWithoutUserNestedInput
+  mockAttempts?: Prisma.MockAttemptUpdateManyWithoutUserNestedInput
+  questionReports?: Prisma.QuestionReportUpdateManyWithoutUserNestedInput
+  bookmarks?: Prisma.BookmarkUpdateManyWithoutUserNestedInput
+  following?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  articles?: Prisma.ArticleUpdateManyWithoutAuthorNestedInput
+  articleComments?: Prisma.ArticleCommentUpdateManyWithoutAuthorNestedInput
+  articleVotes?: Prisma.ArticleVoteUpdateManyWithoutUserNestedInput
+  commentVotes?: Prisma.CommentVoteUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  actedNotifications?: Prisma.NotificationUpdateManyWithoutActorNestedInput
+  authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
+  conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutRecoverySessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  contestEmails?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  preferredExam?: Prisma.EnumExamFieldUpdateOperationsInput | $Enums.Exam
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  participations?: Prisma.ParticipationUncheckedUpdateManyWithoutUserNestedInput
+  ratingHistory?: Prisma.RatingHistoryUncheckedUpdateManyWithoutUserNestedInput
+  examRatings?: Prisma.UserRatingUncheckedUpdateManyWithoutUserNestedInput
+  mockAttempts?: Prisma.MockAttemptUncheckedUpdateManyWithoutUserNestedInput
+  questionReports?: Prisma.QuestionReportUncheckedUpdateManyWithoutUserNestedInput
+  bookmarks?: Prisma.BookmarkUncheckedUpdateManyWithoutUserNestedInput
+  following?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  articles?: Prisma.ArticleUncheckedUpdateManyWithoutAuthorNestedInput
+  articleComments?: Prisma.ArticleCommentUncheckedUpdateManyWithoutAuthorNestedInput
+  articleVotes?: Prisma.ArticleVoteUncheckedUpdateManyWithoutUserNestedInput
+  commentVotes?: Prisma.CommentVoteUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  actedNotifications?: Prisma.NotificationUncheckedUpdateManyWithoutActorNestedInput
+  authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
+  drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -3259,6 +3492,7 @@ export type UserCreateWithoutConceptMasteryInput = {
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutConceptMasteryInput = {
@@ -3291,6 +3525,7 @@ export type UserUncheckedCreateWithoutConceptMasteryInput = {
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   drillStats?: Prisma.UserDrillStatsUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutConceptMasteryInput = {
@@ -3339,6 +3574,7 @@ export type UserUpdateWithoutConceptMasteryInput = {
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConceptMasteryInput = {
@@ -3371,6 +3607,7 @@ export type UserUncheckedUpdateWithoutConceptMasteryInput = {
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   drillStats?: Prisma.UserDrillStatsUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutDrillStatsInput = {
@@ -3403,6 +3640,7 @@ export type UserCreateWithoutDrillStatsInput = {
   authTokens?: Prisma.AuthTokenCreateNestedManyWithoutUserInput
   drills?: Prisma.DailyDrillCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutDrillStatsInput = {
@@ -3435,6 +3673,7 @@ export type UserUncheckedCreateWithoutDrillStatsInput = {
   authTokens?: Prisma.AuthTokenUncheckedCreateNestedManyWithoutUserInput
   drills?: Prisma.DailyDrillUncheckedCreateNestedManyWithoutUserInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedCreateNestedManyWithoutUserInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutDrillStatsInput = {
@@ -3483,6 +3722,7 @@ export type UserUpdateWithoutDrillStatsInput = {
   authTokens?: Prisma.AuthTokenUpdateManyWithoutUserNestedInput
   drills?: Prisma.DailyDrillUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDrillStatsInput = {
@@ -3515,6 +3755,7 @@ export type UserUncheckedUpdateWithoutDrillStatsInput = {
   authTokens?: Prisma.AuthTokenUncheckedUpdateManyWithoutUserNestedInput
   drills?: Prisma.DailyDrillUncheckedUpdateManyWithoutUserNestedInput
   conceptMastery?: Prisma.UserConceptMasteryUncheckedUpdateManyWithoutUserNestedInput
+  recoverySessions?: Prisma.RecoverySessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -3541,6 +3782,7 @@ export type UserCountOutputType = {
   drills: number
   conceptMastery: number
   drillStats: number
+  recoverySessions: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3562,6 +3804,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   drills?: boolean | UserCountOutputTypeCountDrillsArgs
   conceptMastery?: boolean | UserCountOutputTypeCountConceptMasteryArgs
   drillStats?: boolean | UserCountOutputTypeCountDrillStatsArgs
+  recoverySessions?: boolean | UserCountOutputTypeCountRecoverySessionsArgs
 }
 
 /**
@@ -3700,6 +3943,13 @@ export type UserCountOutputTypeCountDrillStatsArgs<ExtArgs extends runtime.Types
   where?: Prisma.UserDrillStatsWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountRecoverySessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RecoverySessionWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3732,6 +3982,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   drills?: boolean | Prisma.User$drillsArgs<ExtArgs>
   conceptMastery?: boolean | Prisma.User$conceptMasteryArgs<ExtArgs>
   drillStats?: boolean | Prisma.User$drillStatsArgs<ExtArgs>
+  recoverySessions?: boolean | Prisma.User$recoverySessionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -3800,6 +4051,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   drills?: boolean | Prisma.User$drillsArgs<ExtArgs>
   conceptMastery?: boolean | Prisma.User$conceptMasteryArgs<ExtArgs>
   drillStats?: boolean | Prisma.User$drillStatsArgs<ExtArgs>
+  recoverySessions?: boolean | Prisma.User$recoverySessionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -3826,6 +4078,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     drills: Prisma.$DailyDrillPayload<ExtArgs>[]
     conceptMastery: Prisma.$UserConceptMasteryPayload<ExtArgs>[]
     drillStats: Prisma.$UserDrillStatsPayload<ExtArgs>[]
+    recoverySessions: Prisma.$RecoverySessionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -4252,6 +4505,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   drills<T extends Prisma.User$drillsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$drillsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyDrillPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   conceptMastery<T extends Prisma.User$conceptMasteryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$conceptMasteryArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserConceptMasteryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   drillStats<T extends Prisma.User$drillStatsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$drillStatsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserDrillStatsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  recoverySessions<T extends Prisma.User$recoverySessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$recoverySessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RecoverySessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5115,6 +5369,30 @@ export type User$drillStatsArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.UserDrillStatsScalarFieldEnum | Prisma.UserDrillStatsScalarFieldEnum[]
+}
+
+/**
+ * User.recoverySessions
+ */
+export type User$recoverySessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RecoverySession
+   */
+  select?: Prisma.RecoverySessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RecoverySession
+   */
+  omit?: Prisma.RecoverySessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RecoverySessionInclude<ExtArgs> | null
+  where?: Prisma.RecoverySessionWhereInput
+  orderBy?: Prisma.RecoverySessionOrderByWithRelationInput | Prisma.RecoverySessionOrderByWithRelationInput[]
+  cursor?: Prisma.RecoverySessionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RecoverySessionScalarFieldEnum | Prisma.RecoverySessionScalarFieldEnum[]
 }
 
 /**

@@ -168,6 +168,32 @@ export const DrillSelectionReason = {
 export type DrillSelectionReason = (typeof DrillSelectionReason)[keyof typeof DrillSelectionReason]
 
 
+export const RecoverySource = {
+  CONTEST: 'CONTEST',
+  MOCK: 'MOCK'
+} as const
+
+export type RecoverySource = (typeof RecoverySource)[keyof typeof RecoverySource]
+
+
+export const RecoveryReason = {
+  INCORRECT: 'INCORRECT',
+  SKIPPED: 'SKIPPED',
+  SLOW_CORRECT: 'SLOW_CORRECT',
+  REPEATED: 'REPEATED'
+} as const
+
+export type RecoveryReason = (typeof RecoveryReason)[keyof typeof RecoveryReason]
+
+
+export const RecoveryItemKind = {
+  RETRY: 'RETRY',
+  TRANSFER: 'TRANSFER'
+} as const
+
+export type RecoveryItemKind = (typeof RecoveryItemKind)[keyof typeof RecoveryItemKind]
+
+
 export const DrillResult = {
   CORRECT: 'CORRECT',
   INCORRECT: 'INCORRECT',

@@ -22,6 +22,7 @@ import reportRoutes from "./routes/reports";
 import bookmarkRoutes from "./routes/bookmarks";
 import practiceRoutes from "./routes/practice";
 import drillRoutes from "./routes/drills";
+import recoveryRoutes from "./routes/recovery";
 import statsRoutes from "./routes/stats";
 import communityRoutes from "./routes/community";
 import notificationRoutes from "./routes/notifications";
@@ -143,6 +144,10 @@ app.use("/reports", reportRoutes);
 app.use("/bookmarks", bookmarkRoutes);
 app.use("/practice", practiceLimiter, practiceRoutes);
 app.use("/drills", drillLimiter, drillRoutes);
+// Intelligent Upsolving. Behind the same limiter as drills: it is the same
+// kind of traffic — one authenticated candidate answering questions — and
+// the same reveal rules apply to its responses.
+app.use("/recovery", drillLimiter, recoveryRoutes);
 app.use("/stats", statsRoutes);
 app.use("/community", communityWriteLimiter, communityRoutes);
 app.use("/notifications", notificationRoutes);
