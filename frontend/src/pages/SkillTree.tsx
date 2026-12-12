@@ -95,7 +95,7 @@ export default function SkillTree() {
   if (phase === 'loading') {
     return (
       <div className="lp db-page">
-        <LandingNav active="Daily Drill" />
+        <LandingNav active="Skill Tree" />
         <main className="lp-shell dq-page"><div className="db-skel" style={{ height: 460 }} /></main>
       </div>
     )
@@ -103,7 +103,7 @@ export default function SkillTree() {
   if (phase === 'failed' || !data || !counts) {
     return (
       <div className="lp db-page">
-        <LandingNav active="Daily Drill" />
+        <LandingNav active="Skill Tree" />
         <main className="lp-shell dq-page">
           <div className="dq-error">
             <p>The skill tree could not be loaded.</p>
@@ -121,7 +121,7 @@ export default function SkillTree() {
 
   return (
     <div className="lp db-page">
-      <LandingNav active="Daily Drill" />
+      <LandingNav active="Skill Tree" />
       <main className="lp-shell dq-page">
         <header className="st-head">
           <div>

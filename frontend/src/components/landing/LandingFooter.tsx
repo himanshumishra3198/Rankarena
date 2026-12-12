@@ -13,7 +13,10 @@ const COLUMNS: { title: string; links: { label: string; to: string }[] }[] = [
   {
     title: 'Platform',
     links: [
-      { label: 'Roadmap', to: '#roadmap' },
+      // A real address, not an anchor: '#roadmap' only resolved on the
+      // landing page, so this link did nothing from every other page
+      // the footer appears on.
+      { label: 'Roadmap', to: '/roadmap' },
       { label: 'Community', to: '/community' },
       { label: 'Practice', to: '/practice' },
     ],
@@ -40,9 +43,7 @@ export default function LandingFooter() {
           <nav className="lp-footer-col" key={col.title} aria-label={col.title}>
             <h3>{col.title}</h3>
             {col.links.map(l => (
-              l.to.startsWith('#')
-                ? <a key={l.label} href={l.to}>{l.label}</a>
-                : <Link key={l.label} to={l.to}>{l.label}</Link>
+              <Link key={l.label} to={l.to}>{l.label}</Link>
             ))}
           </nav>
         ))}

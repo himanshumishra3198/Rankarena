@@ -20,11 +20,21 @@ const LINKS = [
   // guest clicking it lands on the login screen, which is where somebody
   // interested in a personalised drill should end up anyway.
   { label: 'Daily Drill', to: '/drills' },
+  // Mastery and syllabus coverage. It had no entry here at all, so the only
+  // ways in were the Daily Drill page and a dashboard link that appeared
+  // once the day's drill was finished — which is no way to reach a primary
+  // surface.
+  { label: 'Skill Tree', to: '/skill-tree' },
   { label: 'Contests', to: '/contests' },
   { label: 'Mock Tests', to: '/mocks' },
   { label: 'Leaderboard', to: '/leaderboard' },
-  { label: 'Rankings', to: '#leaderboard', hash: true },
-  { label: 'Roadmap', to: '#roadmap', hash: true },
+  // Real addresses, not scroll anchors. These two were '#roadmap' and
+  // '#leaderboard', which resolve only on the landing page; signed in, '/'
+  // renders the dashboard, so `querySelector` found nothing and the
+  // optional chaining below swallowed the click in silence. 'Rankings'
+  // pointed at the landing page's preview of the very table 'Leaderboard'
+  // already opens, so it is gone rather than duplicated.
+  { label: 'Roadmap', to: '/roadmap' },
 ]
 
 export default function LandingNav({ active }: { active?: string } = {}) {
@@ -60,8 +70,7 @@ export default function LandingNav({ active }: { active?: string } = {}) {
 
   function go(link: typeof LINKS[number]) {
     setOpen(false)
-    if (link.hash) document.querySelector(link.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    else navigate(link.to)
+    navigate(link.to)
   }
 
   return (

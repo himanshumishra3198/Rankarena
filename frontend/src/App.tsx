@@ -8,6 +8,7 @@ import Privacy from './pages/Privacy'
 import Terms from './pages/Terms'
 import Dashboard from './pages/Dashboard'
 import Landing from './pages/Landing'
+import RoadmapPage from './pages/RoadmapPage'
 import ContestList from './pages/ContestList'
 import ContestRoom from './pages/ContestRoom'
 import Result from './pages/Result'
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="/unsubscribe" element={<Unsubscribe />} />
         {/* Public and unauthenticated: Google's reviewer has to reach these. */}
         <Route path="/privacy" element={<Privacy />} />
+        <Route path="/roadmap" element={<RoadmapPage />} />
         <Route path="/terms" element={<Terms />} />
         {/* Visitors get the landing page; signed-in users get their feed.
             Someone who came back to sit a contest should not be sold the
