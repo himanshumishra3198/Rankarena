@@ -26,12 +26,19 @@ export default function ProgressSummary({ p }: { p: ProfileData }) {
   const tier = getTier(user.rating)
   const rated = stats.totalContests > 0
 
+  /* Every source behind the number, named. The count used to credit drill
+     questions to nothing at all — it excluded them — while the strapline
+     read "contests · mocks", so neither the figure nor its caption
+     described the work the page's main button produces. */
+  const sources = [
+    stats.totalContests ? `${stats.totalContests} contests` : null,
+    stats.totalMocks ? `${stats.totalMocks} mocks` : null,
+    stats.totalDrills ? `${stats.totalDrills} drills` : null,
+  ].filter(Boolean)
+
   return (
-    <section className="dh-progress">
-      <header className="dh-progress-head">
-        <h2 className="dh-section-title">Your progress</h2>
-        <Link className="dh-more" to="/profile">View full performance <span aria-hidden="true">→</span></Link>
-      </header>
+    <section className="dh-progress" aria-labelledby="dh-progress-h">
+      <h2 className="dh-sr-only" id="dh-progress-h">Your progress</h2>
 
       <div className="dh-metrics">
         <div className="dh-metric">
@@ -55,8 +62,10 @@ export default function ProgressSummary({ p }: { p: ProfileData }) {
         <div className="dh-metric">
           <b>{stats.totalSolved.toLocaleString('en-IN')}</b>
           <span>Questions solved</span>
-          <small>{stats.totalContests} contests · {stats.totalMocks} mocks</small>
+          <small>{sources.length ? sources.join(' · ') : 'Nothing sat yet'}</small>
         </div>
+
+        <Link className="dh-more" to="/profile">View full performance <span aria-hidden="true">→</span></Link>
       </div>
     </section>
   )

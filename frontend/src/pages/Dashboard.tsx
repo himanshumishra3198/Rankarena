@@ -142,7 +142,17 @@ export default function Dashboard() {
             <div className="db-skel" style={{ height: 150, borderRadius: 14 }} />
             <div className="db-skel" style={{ height: 150, borderRadius: 14 }} />
           </div>
-          <div className="db-skel" style={{ height: 110, borderRadius: 14 }} />
+          {/* The last two groups are flat rows, so the skeleton is flat too.
+              A rounded block here would promise a card that never arrives and
+              shift the layout the moment the data lands. */}
+          <div className="dh-skel-flat">
+            <div className="db-skel" style={{ height: 50, width: 150, borderRadius: 8 }} />
+            <div className="db-skel" style={{ height: 50, width: 150, borderRadius: 8 }} />
+            <div className="db-skel" style={{ height: 50, width: 150, borderRadius: 8 }} />
+          </div>
+          <div className="dh-skel-flat">
+            <div className="db-skel" style={{ height: 18, width: 300, borderRadius: 6 }} />
+          </div>
         </main>
       </div>
     )
@@ -186,8 +196,12 @@ export default function Dashboard() {
 
         <PrimaryAction action={action} onEnterContest={enterContest} entering={entering} />
 
-        <section className="dh-opps-wrap">
-          <h2 className="dh-section-title">Next opportunities</h2>
+        {/* No visible heading: two cards that each carry their own label do
+            not need a third label above them, and the page is short enough
+            that the pair reads as a pair. The landmark stays for screen
+            readers. */}
+        <section className="dh-opps-wrap" aria-labelledby="dh-opps-h">
+          <h2 className="dh-sr-only" id="dh-opps-h">Next opportunities</h2>
           <div className="dh-opps">
             {failed.mocks
               ? <OppError label="Practice" onRetry={() => { setLoading(true); void load() }} />

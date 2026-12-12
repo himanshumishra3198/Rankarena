@@ -88,13 +88,14 @@ export default function PrimaryAction({
            never a generic line, and never when there is nothing to say. */
         reason={d.focus.length ? `Working on ${d.focus.slice(0, 3).map(f => f.label).join(', ')}` : null}
         progress={{ done: d.answeredCount, total: d.totalQuestions }}
+        tone="training"
         cta={
           <Link className="lp-btn lp-btn-primary lp-btn-lg" to={`/drills/${d.id}`}>
             {resuming ? 'Continue drill' : "Start today's drill"} <span aria-hidden="true">→</span>
           </Link>
         }
         secondary={<Link to="/drills">Progress &amp; history</Link>}
-        aside={<>Daily practice<br />Independent of contest rating</>}
+        aside="Practice — does not affect your contest rating"
       />
     )
   }
@@ -104,6 +105,7 @@ export default function PrimaryAction({
     return (
       <Hero
         tag="TODAY'S TRAINING — DONE"
+        tone="training"
         title="Drill complete"
         meta={[`${d.totalQuestions} questions answered`, 'Back tomorrow morning']}
         cta={
@@ -129,7 +131,7 @@ export default function PrimaryAction({
 }
 
 function Hero({
-  tag, title, meta, note, reason, progress, cta, secondary, aside, live,
+  tag, title, meta, note, reason, progress, cta, secondary, aside, live, tone,
 }: {
   tag: string
   title: string
@@ -141,11 +143,13 @@ function Hero({
   secondary?: React.ReactNode
   aside?: React.ReactNode
   live?: boolean
+  /** 'training' tints the eyebrow violet; rated work stays brand blue. */
+  tone?: 'training'
 }) {
   return (
     <section className={`dh-hero ${live ? 'is-live' : ''}`}>
       <div className="dh-hero-top">
-        <span className="dh-hero-tag">
+        <span className={`dh-hero-tag ${tone === 'training' ? 'is-training' : ''}`}>
           {live && <i className="ct-dot" aria-hidden="true" />}{tag}
         </span>
         {progress && (
@@ -164,7 +168,10 @@ function Hero({
 
       {progress && (
         <div className="dh-hero-bar" role="progressbar" aria-valuenow={progress.done} aria-valuemin={0} aria-valuemax={progress.total}>
-          <span style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
+          <span
+            className={tone === 'training' ? 'is-training' : undefined}
+            style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }}
+          />
         </div>
       )}
 

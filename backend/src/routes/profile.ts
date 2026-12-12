@@ -16,7 +16,7 @@ async function buildProfileData(userId: string) {
   // once everything overdue is marked ENDED.
   await settleEndedContests();
 
-  const [user, ratingHistory, participations, mockAttempts] = await Promise.all([
+  const [user, ratingHistory, participations, mockAttempts, drills] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, name: true, role: true, rating: true, createdAt: true, contestEmails: true, preferredExam: true },
@@ -38,13 +38,22 @@ async function buildProfileData(userId: string) {
         mockTestId: true, answers: true,
       },
     }),
+    // Drills count as problem-solving too. They were missing here, which is
+    // why a candidate who drilled every morning and sat no paper was told
+    // their streak was zero on a page whose main action is the drill.
+    prisma.dailyDrill.findMany({
+      where: { userId, status: { in: ["IN_PROGRESS", "COMPLETED"] } },
+      select: { drillDate: true, questions: { select: { attempt: { select: { id: true } } } } },
+    }),
   ]);
 
   if (!user) return null;
 
-  // Heatmap: date → number of problems solved that day (contests + mocks).
-  // A day only appears if at least one problem was actually attempted, so it
-  // reflects a problem-solving streak, not just tests taken.
+  // Heatmap: date → number of problems solved that day, across contests,
+  // mocks and drills. A day only appears if at least one problem was actually
+  // attempted, so it reflects a problem-solving streak, not just tests taken.
+  // All three sources feed it, because the streak beside the homepage's drill
+  // button has to count the drills.
   const heatmap: Record<string, number> = {};
   let totalSolved = 0;
   for (const p of participations) {
@@ -60,6 +69,17 @@ async function buildProfileData(userId: string) {
     const date = a.submittedAt!.toISOString().split("T")[0];
     heatmap[date] = (heatmap[date] ?? 0) + solved;
     totalSolved += solved;
+  }
+  // `drillDate` is already the local calendar day the drill belongs to, which
+  // is the day to credit — not the timestamp of the last answer, which can
+  // land after midnight and break an otherwise unbroken run.
+  let drillSolved = 0;
+  for (const d of drills) {
+    const answered = d.questions.filter(q => q.attempt !== null).length;
+    if (answered <= 0) continue;
+    heatmap[d.drillDate] = (heatmap[d.drillDate] ?? 0) + answered;
+    totalSolved += answered;
+    drillSolved += answered;
   }
 
   // ── Accuracy, by subject and by topic ──────────────────────────────────
@@ -265,6 +285,10 @@ async function buildProfileData(userId: string) {
     stats: {
       totalContests: participations.length,
       totalMocks: mockAttempts.length,
+      // Reported separately so the homepage can name every source behind
+      // `totalSolved` instead of crediting drill questions to mocks.
+      totalDrills: drills.filter(d => d.questions.some(q => q.attempt !== null)).length,
+      drillSolved,
       totalSolved,
       activeDays: Object.keys(heatmap).length,
       bestRank, maxRating, maxStreak, currentStreak,

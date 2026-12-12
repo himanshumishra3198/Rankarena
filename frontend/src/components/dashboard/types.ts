@@ -8,6 +8,8 @@ export interface ProfileData {
   stats: {
     totalContests: number
     totalMocks: number
+    totalDrills: number
+    drillSolved: number
     totalSolved: number
     activeDays: number
     bestRank: number | null
