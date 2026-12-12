@@ -238,6 +238,120 @@ describe("the topic classifier", () => {
       }
     });
 
+    it("reads an instrument, a dance or a festival as culture, not as a date", () => {
+      // Every one of these also carries a year, an award or a place that a
+      // later rule would claim. The arts rules run first for exactly that
+      // reason, and these are the real stems that forced the ordering.
+      for (const text of [
+        "Who among the following musicians is popular for his mastery over the musical instrument Sitar?",
+        "Hindustani singer Pandit Venkatesh Kumar was honoured with 'Kalidas Samman-2022' by which state government?",
+        "Mohan Veena player, Pandit Vishwa Mohan Bhatt won the ____________ Award in the year 1994.",
+        "'Mati-Akhora' is associated with which of the following classical dances of India?",
+        "Yakshagan is a folk dance of which of the following states?",
+        "Who among the following dancers was the first one from the state of Odisha to be conferred the Padma Vibhushan Award?",
+        "Which of the following festivals in Punjab is celebrated to commemorate the formation of the Khalsa Panth?",
+        "Which of the following playback singers is the recipient of the Karnataka Ratna Award 2005?",
+      ]) {
+        assert.equal(topicOf("GK", text), "Art & Culture", text.slice(0, 48));
+      }
+    });
+
+    it("gives a question about a landform in a historical setting to history", () => {
+      // History and geography share a whole vocabulary. A question about the
+      // seven rivers of the Vedic Aryans is history that happens to name
+      // rivers, which is why history is asked first.
+      assert.equal(
+        topicOf("GK", "The Vedic Aryans lived in the area called Sapt-Sindhu, which means area drained by seven rivers. One of them is Jhelum. What was its ancient name?"),
+        "Indian History",
+      );
+      assert.equal(
+        topicOf("GK", "Details about Sudarshana lake is given in a rock inscription at Girnar, composed to record the achievements of the Shaka ruler ______."),
+        "Indian History",
+      );
+      // And geography keeps everything with no historical marker on it.
+      assert.equal(
+        topicOf("GK", "Subansiri, Jia Bharali and Dhansiri are the major tributaries of which river?"),
+        "Geography (India & World)",
+      );
+      assert.equal(
+        topicOf("GK", "Which plateaus are very fertile because they are rich in black soil?"),
+        "Geography (India & World)",
+      );
+    });
+
+    it("does not read a surname as a dynasty", () => {
+      // `gupta` is both a dynasty and one of the commonest Indian surnames.
+      // Unqualified, it sent a question about a chess player to Indian
+      // History.
+      assert.equal(classifyTopic({ subject: "GK", text: "Sankalp Gupta is associated with which of the following events?" }), null);
+      assert.equal(
+        topicOf("GK", "Chandragupta Maurya's court was visited by which Greek ambassador?"),
+        "Indian History",
+      );
+      assert.equal(
+        topicOf("GK", "The Gupta dynasty is associated with which period of Indian history?"),
+        "Indian History",
+      );
+    });
+
+    it("treats a named day as a day, whatever the day is about", () => {
+      // "World Wetlands Day" is a question about a date; the geography rule
+      // would otherwise claim it for the word "wetlands".
+      assert.equal(
+        topicOf("GK", "According to Ramsar Convention, which of the following is World Wetlands Day?"),
+        "Static GK (Books, Awards, Days)",
+      );
+      assert.equal(
+        topicOf("GK", "Which of the following days is celebrated as 'World Water Day'?"),
+        "Static GK (Books, Awards, Days)",
+      );
+    });
+
+    it("treats a Nobel Prize question as an award question, not as science", () => {
+      // What it tests is who won, not chemistry — and the chemistry rule
+      // runs first, so this needs its own rule ahead of it.
+      assert.equal(
+        topicOf("GK", "When did Linus Carl Pauling receive the Nobel Prize in Chemistry for his research into the nature of the chemical bond?"),
+        "Static GK (Books, Awards, Days)",
+      );
+    });
+
+    it("matches a plural the same as a singular", () => {
+      // Every one of these was missed by a pattern whose word boundary sat
+      // against the plural s: `\bplayback singer\b` does not match
+      // "playback singers", and `\bscheme\b` does not match "schemes".
+      for (const [text, topic] of [
+        ["Which of the following schemes provides risk coverage of 2 lakh?", "Current Affairs"],
+        ["Who among the following freedom fighters is known as 'Deshbandhu'?", "Indian History"],
+        ["The Tripartite struggle happened among the Palas, the Pratiharas and the ______.", "Indian History"],
+        ["Which of the following biosphere reserves was first established by the Government of India?", "Geography (India & World)"],
+      ] as [string, string][]) {
+        assert.equal(topicOf("GK", text), topic, text.slice(0, 46));
+      }
+    });
+
+    it("matches a mountain pass, which is not spelt like its plural", () => {
+      // `passes?` reads as "passe" plus an optional s, because the base word
+      // already ends in one. It matched nothing at all.
+      assert.equal(
+        topicOf("GK", "Name the pass in Uttarakhand which is used by pilgrims to Kailash-Mansarovar Yatra."),
+        "Geography (India & World)",
+      );
+    });
+
+    it("leaves a question it cannot read alone", () => {
+      // Two of these are filed under GK but are not GK questions at all —
+      // the bank has a handful of mis-subjected rows. Labelling them with a
+      // GK topic would bury the real problem.
+      for (const text of [
+        "If in a circle a chord of length 14 cm is at a distance of 24 cm from its centre, then the radius is:",
+        "In a team of seven members, the average age of six of the members is 42 years.",
+        "Which of the following is related to neem?",
+      ]) {
+        assert.equal(classifyTopic({ subject: "GK", text }), null, text.slice(0, 44));
+      }
+    });
+
     it("recognises the science sections", () => {
       assert.equal(topicOf("GK", "Which types of gametes are found in Spirogyra?"), "General Science — Biology");
       assert.equal(topicOf("GK", "Which of the following is a correct order of basicity?"), "General Science — Chemistry");

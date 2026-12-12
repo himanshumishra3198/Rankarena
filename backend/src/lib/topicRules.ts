@@ -323,80 +323,173 @@ const QUANT_RULES: Rule[] = [
 // ambiguous — a 2022 appointment is both Current Affairs and Polity — so most
 // rules here are MEDIUM and land in the review queue rather than being
 // written automatically.
+// ── General awareness ─────────────────────────────────────────────────────
+//
+// ── On confidence ──────────────────────────────────────────────────────
+//
+// HIGH is reserved for vocabulary that names one thing and nothing else: a
+// sitar, Bharatanatyam, Diwali, an Article of the Constitution, a gamete.
+// Everything whose signal is genuinely shared — a date, an award, a
+// movement, a river that might be history or geography — is MEDIUM, which
+// keeps it out of an unreviewed `--apply` and into the review pass instead.
+//
+// That distinction matters more here than in the other three sections for a
+// reason worth stating plainly: these patterns were written by reading the
+// 188 untagged GK questions in the bank. Their accuracy on *those* is close
+// to total, and their accuracy on questions nobody has looked at is unknown
+// and certainly lower. Marking the arguable ones MEDIUM is how that
+// uncertainty stays visible instead of being laundered into the database.
+//
+// The hardest of the four, and the reason is structural. English, reasoning
+// and quant questions announce themselves in the stem — "select the synonym",
+// "complete the series", "find the area" — so a rule can read the instruction
+// and be right. A GK question is a plain question about the world, and what
+// separates history from geography is the *subject matter*, not the phrasing.
+//
+// So these rules key off the entities a topic actually talks about: the
+// instruments and dance forms of Art & Culture, the dynasties and movements
+// of History, the landforms and crops of Geography. That makes order
+// load-bearing in a way it is not elsewhere. A question about an award given
+// to a sitar player in 2022 contains a musician, an award and a recent year,
+// and would be caught by three different rules; the first one wins, so the
+// most distinctive vocabulary has to be asked first.
+//
+// Hence the sequence below, roughly most-specific to most-general:
+//
+//   arts and sport        unmistakable vocabulary, and both are full of
+//                         dates and awards that later rules would claim
+//   polity and science    technical terms that mean one thing
+//   economy, geography    domain nouns
+//   history               dynasties, movements, the colonial period
+//   current affairs       an explicit recent date, once everything with a
+//                         subject of its own has been taken
+//   static GK             the leftovers that are books, awards and days
 const GK_RULES: Rule[] = [
+  // ── Arts first ────────────────────────────────────────────────────────
+  // Full of awards, dates and proper nouns that later rules would claim.
   {
-    topic: "Indian Polity & Constitution",
+    topic: "Art & Culture",
     confidence: "HIGH",
-    name: "gk/polity",
-    test: /\bArticle \d|\bconstitution\b|fundamental (rights?|duties)|directive principles|\b(lok|rajya) sabha\b|\bparliament\b|\bamendment\b|\bjudiciary\b|high court|supreme court/i,
+    name: "gk/arts-music",
+    // Instruments by name: "instrument" alone also means a legal or a
+    // scientific one.
+    test: /\b(sitars?|sarods?|sarangis?|shehnais?|tablas?|veenas?|ghatams?|mridangams?|santoors?|bansuris?|flautists?|flutists?)\b|musical instruments?|\b(hindustani|carnatic)\b|classical music|\b(playback singers?|music[- ]composers?|musicians?|vocalists?|gharanas?|ragas?)\b|\bsangeet\b/i,
+  },
+  {
+    topic: "Art & Culture",
+    confidence: "HIGH",
+    name: "gk/arts-dance",
+    test: /\b(bharatanatyam|kathakali|kathak|odissi|kuchipudi|manipuri|mohiniyattam|sattriya|yakshagan\w*)\b|\b(classical|folk|tribal) danc\w*|\bdancers?\b|\bdance forms?\b|dance and music|music and danc\w*/i,
+  },
+  {
+    topic: "Art & Culture",
+    confidence: "HIGH",
+    name: "gk/arts-festival",
+    // Named festivals plus the generic word. "Day" is deliberately absent —
+    // World Water Day and its kind are static GK, not culture.
+    test: /\bfestivals?\b|\b(holi|bihu|vishu|onam|pongal|baisakhi|vaisakhi|diwali|deepavali|navratri|chhath|tschechu)\b|khalsa panth|raksha bandhan|ties of protection/i,
+  },
+  {
+    topic: "Art & Culture",
+    confidence: "MEDIUM",
+    name: "gk/arts-other",
+    test: /\b(sammans?|akademi|grammy|iifa)\b|\b(paintings?|sculptures?|handicrafts?|theatre)\b|\bauthored the play\b|\bliterary works?\b|shantiniketan|invited to perform|\bperform(ed)? at\b|\b(mosques?|temples?|forts?|monuments?|stupas?)\b|\btribes?\b.{0,70}\b(respect|ritual|custom|ceremon|departed)/i,
   },
   {
     topic: "Sports",
     confidence: "HIGH",
     name: "gk/sports",
-    // "games/sports" and "which of the following sports" are both common
-    // stems; the bare word is a strong enough signal inside GK to take.
-    test: /\bsports?\b|\b(olympic|commonwealth games|asian games|national games|world cup|trophy|tournament|championship)\b|\barjuna award\b|khel ratna|\b(cricket|hockey|football|badminton|kabaddi|wrestling|weightlifting|boxing|chess|tennis|golf)\b/i,
+    test: /\bsports?\b|\b(olympics?|commonwealth games|asian games|national games|world cup|troph(y|ies)|tournaments?|championships?)\b|\barjuna award\b|khel ratna|\b(gold|silver|bronze) medals?\b|\b(cricket|hockey|football|badminton|kabaddi|wrestling|weightlifting|boxing|chess|tennis|golf|archery)\b|associated with which of the following games/i,
+  },
+
+  // ── Two narrow rules that have to outrank their own subject matter ────
+  //
+  // A Nobel Prize question about chemical bonding is testing who won the
+  // prize, not chemistry; an appointment with a date on it is current
+  // affairs however economic the post. Both would otherwise be swallowed by
+  // the domain rules below, which is why they sit here.
+  {
+    topic: "Static GK (Books, Awards, Days)",
+    confidence: "MEDIUM",
+    name: "gk/static-honour",
+    // Named days go here too. "Which of the following is World Wetlands Day"
+    // is a question about a date, whatever the day happens to be about —
+    // otherwise the geography rule claims it for the word "wetlands".
+    test: /\bnobel prize\b|\bbharat ratna\b|\bpadma (shri|bhushan|vibhushan)\b|\bworld .{0,25}day\b|\binternational .{0,25}day\b|\bdays? (is|are) (celebrated|observed)\b/i,
+  },
+  {
+    topic: "Current Affairs",
+    confidence: "MEDIUM",
+    name: "gk/current-appointment",
+    test: /\b(appointed|re.elected|sworn in|took (over|charge) as)\b.{0,80}\b20\d\d\b|\bin \w+ 20(1[89]|2\d)\b.{0,90}\b(appointed|elected|sworn)\b|newly appointed|has been appointed/i,
+  },
+
+  {
+    topic: "Indian Polity & Constitution",
+    confidence: "HIGH",
+    name: "gk/polity",
+    test: /\barticles? \d|\bconstitution(al)?\b|fundamental (rights?|duties)|directive principles|\b(lok|rajya) sabha\b|\bparliament\b|\bamendments?\b|\bjudiciary\b|\b(high|supreme) courts?\b|\bpresident('s)? (of india|office)\b|\bpresidents of india\b|panchayati raj|\bUPSC\b|comptroller and auditor general|audit and accounts|rights? to freedom|\bgovernors?\b|election commission|\bacts?\b.{0,40}\b(passed|enacted|gave the government|detention|repress)/i,
   },
   {
     topic: "General Science — Biology",
     confidence: "HIGH",
     name: "gk/bio",
-    test: /\b(cell|gamete|chromosome|enzyme|photosynthesis|bacteri|virus|vitamin|blood|tissue|organis|species|plant|respiration|digest)\w*/i,
+    test: /\b(cells?|gametes?|chromosomes?|enzymes?|photosynthesis|bacteri\w*|virus(es)?|vitamins?|blood|tissues?|organisms?|species|respiration|digest\w*|hormones?|glands?|endocrine|nucleus|golgi|hydrophytes?|pneumatophores?|monoecious|dioecious|aves|mammals?|reptiles?|brain|neurons?|kidneys?|hearts?|livers?|lungs?)\b|\b(plants?|leaf|leaves|fruits?|flowers?|roots?|stems?)\b|birds? class|transmission of (disease|infection)|indirect transmission|\becosystems?\b|functional unit of nature/i,
   },
   {
     topic: "General Science — Chemistry",
     confidence: "HIGH",
     name: "gk/chem",
-    test: /\b(acid|alkali|basicity|valency|atomic (number|mass)|periodic table|compound|molecul|oxid|chemical formula|isotope)\w*/i,
+    test: /\b(acids?|alkalis?|basicity|valency|atomic (number|mass)|periodic table|compounds?|molecul\w*|oxides?|isotopes?|allotropes?|aldehydes?|ketones?|catalysts?|redox|nitrates?|chlorides?|sulphates?|hydrocarbons?|fullerence|fullerenes?)\b|chemical (formula|bond|reaction|dynamics)|\b(decomposition|combustion|displacement) reactions?\b|order reactions?|\bburning of\b|\bgas(es)? (is|are|plays|evolved)\b|which gas\b/i,
   },
   {
     topic: "General Science — Physics",
     confidence: "HIGH",
     name: "gk/physics",
-    test: /\b(velocity|acceleration|newton|refraction|reflection|magnet|electric current|resistance|optic|thermodynamic|momentum|gravitation)\w*/i,
+    test: /\b(velocity|acceleration|newton|refraction|reflection|magnets?|magnetic|electric current|resistance|optics|thermodynamic\w*|momentum|gravitation\w*|electron beams?|cathode ray|phosphor|evaporat\w*|latent heat)\b|unit of (work|force|power|energy|resistance|current)|\bmotion\b|steady state of the universe/i,
+  },
+  {
+    topic: "Computer & Technology",
+    confidence: "HIGH",
+    name: "gk/tech",
+    test: /\b(computers?|software|hardware|internet|websites?|browsers?|keyboards?|processors?|algorithms?|databases?|cyberspace)\b|precursor of the internet/i,
   },
   {
     topic: "Indian Economy",
-    confidence: "HIGH",
+    confidence: "MEDIUM",
     name: "gk/economy",
-    test: /\bunion budget\b|\bG\.?D\.?P\.?\b|\bfiscal\b|\binflation\b|\bRBI\b|reserve bank|\btax(ation)?\b|five.year plan|\bNITI Aayog\b|public sector|\bexports?\b|\bindustry ranks\b/i,
+    test: /\bunion budget\b|\bG\.?D\.?P\.?\b|\bfiscal\b|\binflation\b|\bRBI\b|reserve bank|\btax(ation|es)?\b|five.year plans?|\bNITI Aayog\b|public sector|\bexports?\b|national income|industrial polic\w*|\bindustry\/unit\b|circular flow|capital receipts?|fixed capital|foreign investment|\bdisinvest\w*|\bper capita\b|\bbanking\b|economic (survey|growth|reform)/i,
   },
+
+  // ── History before geography ──────────────────────────────────────────
+  //
+  // The two share a vocabulary — rivers, ports, lakes, regions — and a
+  // question about the Vedic Aryans' seven rivers or an inscription beside
+  // a lake is history that happens to name a landform. Geography keeps
+  // everything with no historical marker on it, which is most of it.
   {
     topic: "Indian History",
     confidence: "MEDIUM",
     name: "gk/history",
-    test: /\b(dynasty|empire|battle of|movement|satyagraha|revolt|mughal|maurya|chola|gupta|sultanate|british|freedom struggle|viceroy|independence)\b|\bin (17|18|19)\d\d\b/i,
-  },
-  {
-    topic: "Art & Culture",
-    confidence: "MEDIUM",
-    name: "gk/culture",
-    test: /\b(dance|festival|classical music|painting|temple|folk|heritage|monument|handicraft|raga)\b/i,
+    test: /\b(dynast\w+|empires?|emperors?|battle of|satyagraha|revolts?|mughals?|mauryas?|cholas?|sultanate|vedic|harappan|indus valley|mahajanapadas?|shungas?|chalukyas?|pallavas?|rashtrakutas?|pratiharas?|palas\b|vijayanagara|khil[jn]i|khaljis?|ashoka|akbar|shivaji|marathas?|chandragupta|lichhavis?)\b|\b(gupta|chola|maurya|pala)\b.{0,20}\b(dynasty|empire|period|ruler|king|era)\b|\b(freedom (struggle|fighters?)|viceroys?|east india company|colonial|british (rule|india)|independence movement|national(ist)? movements?|congress session|national congress|swaraj|home rule|non.co.operation|civil disobedience|quit india|legions?)\b|\b(gandhi|nehru|ambedkar|tilak|subhas chandra bose|ram mohan roy)\b|\b(ramakrishna|vivekananda|dayanand|arya samaj|brahmo|theosophical|prarthana samaj)\b|\b(samaj|sabha|missions?|movements?|societ(y|ies))\b.{0,45}\b(founded|started|set up|led|formed|establish\w*)\b|\b(founded|started|set up|formed|establish\w*)\b.{0,45}\b(samaj|sabha|part(y|ies)|missions?|societ(y|ies)|association)\b|doctrine of lapse|drain of wealth|ryotwari|zamindari|\binscriptions?\b|\b(iron|bronze|stone) age\b|ancient india|\bBCE?\b|\bin (1[2-9]\d\d)\b/i,
   },
   {
     topic: "Geography (India & World)",
     confidence: "MEDIUM",
     name: "gk/geo",
-    test: /\b(river|mountain|plateau|desert|forest|rainfall|monsoon|latitude|longitude|port|state of|district|soil|climate|lake|glacier)\b/i,
-  },
-  {
-    topic: "Computer & Technology",
-    confidence: "MEDIUM",
-    name: "gk/tech",
-    test: /\b(computer|software|hardware|internet|keyboard|processor|algorithm|database|satellite|ISRO|spacecraft)\b/i,
-  },
-  {
-    topic: "Static GK (Books, Awards, Days)",
-    confidence: "MEDIUM",
-    name: "gk/static",
-    test: /author of the book|\bwritten by\b|\bawarded?\b|\bprize\b|observed (on|every)|\bday is celebrated\b|\bcapital of\b|\bcurrency of\b/i,
+    test: /\b(rivers?|tributar\w+|plateaus?|mountains?|hills?|peaks?|deserts?|monsoons?|latitudes?|longitudes?|straits?|gulfs?|oceans?|lakes?|glaciers?|soils?|rainfall|climate|biosphere reserves?|national parks?|wildlife sanctuar\w+|erosion|crust|mantle|basins?|deltas?|coasts?|islands?|jet streams?|cyclones?|wetlands?|winds?|zoos?|pollution)\b|\b(coal|lignite|bauxite|minerals?|iron ore)\b|western ghats|eastern ghats|ring of fire|population density|cultivated area|\bproducers? of\b|green revolution|\bports?\b|\b(mountain pass|pass in)\b|\bpopulation\b|\bcensus\b|\bmigrat\w+\b|wearing away|weathering|project tiger|\b(textile|cement|sugar|jute|steel) (industry|mill)|\bindustry\b.{0,40}\b(established|impetus|india)/i,
   },
   {
     topic: "Current Affairs",
     confidence: "MEDIUM",
     name: "gk/current",
-    test: /\bin (20(1[89]|2\d))\b|recently|has been appointed|newly appointed|\bin june 202\d\b/i,
+    test: /\bin (january|february|march|april|may|june|july|august|september|october|november|december),? 20(1[89]|2\d)\b|\bas of \w+ 20\d\d\b|\b20(1[89]|2\d)\b.{0,50}\b(appointed|launched|approved|inaugurat\w+|announced|elected|introduced|passed|declared|won|ranks?)\b|\bchief ministers?\b|\bschemes?\b|\byojana\b|\bcampaigns?\b|\b(digital india|swachh bharat|ayushman|ujala|jan dhan|make in india)\b|time magazine|\bpanel set up\b|has been announced/i,
+  },
+  {
+    topic: "Static GK (Books, Awards, Days)",
+    confidence: "MEDIUM",
+    name: "gk/static",
+    test: /author(ed)? (of )?the book|\bwritten by\b|who has written|\bawards?\b|\bprizes?\b|observed (on|every)|\bdays? (is|are) celebrated\b|celebrated as\b|\bworld .{0,20}day\b|international .{0,20}day\b|\bcapital of\b|\bcurrency of\b|headquarters|\bfirst (ever )?(indian|female|woman|male)\b|\bnational emblem\b|\bair ?(line|way)s?\b/i,
   },
 ];
 
