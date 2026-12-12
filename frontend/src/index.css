@@ -5722,3 +5722,234 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
   color: var(--lp-accent);
   white-space: nowrap;
 }
+
+/* ── Dashboard ───────────────────────────────────────────────────────────
+   A daily action centre: one dominant hero, two quieter opportunities, a
+   flat progress strip. Scoped under .dh- so the old .db-* rules still serve
+   the components that moved to other pages.
+
+   Two departures from the global theme, both for contrast rather than taste:
+   --dh-muted is lighter than --lp-muted, which measures 4.43:1 on this
+   background and misses the 4.5 target; and the one primary button uses a
+   flat, darker blue because white on --lp-accent is 3.16:1 at 15px, which is
+   normal text by WCAG and therefore fails. Both are noted in the handover. */
+
+.dh-shell {
+  --dh-muted: #a5b1c4;          /* 9.1:1 on the page background */
+  --dh-cta: #3f6ae0;            /* 4.8:1 with white at 15px */
+  --dh-cta-hover: #3558c4;
+  --dh-gap: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dh-gap);
+  padding: 32px 24px 64px;
+  max-width: 1040px;            /* narrower than the 1200 shell: fewer, larger things */
+}
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+.dh {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.dh-title { font-size: 30px; line-height: 1.2; margin: 0; color: var(--lp-heading); font-weight: 700; }
+.dh-sub { margin: 6px 0 0; font-size: 15px; color: var(--dh-muted); }
+.dh-side { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dh-exam {
+  font-size: 12px; font-weight: 700; letter-spacing: .04em;
+  padding: 5px 11px; border-radius: 8px;
+  border: 1px solid var(--lp-border); color: var(--dh-muted);
+}
+.dh-streak { font-size: 13px; color: var(--dh-muted); }
+
+.dh-section-title { font-size: 18px; font-weight: 700; margin: 0; color: var(--lp-heading); }
+.dh-dot { color: var(--dh-muted); margin: 0 7px; }
+
+/* ── The one dominant thing ───────────────────────────────────────────── */
+.dh-hero {
+  background: var(--lp-surface);
+  border: 1px solid var(--lp-border);
+  border-radius: 16px;
+  padding: 24px;
+}
+/* A live contest earns a tinted edge. Nothing else on the page does. */
+.dh-hero.is-live { border-color: color-mix(in srgb, #ef4444 45%, transparent); }
+
+.dh-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dh-hero-tag {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--lp-accent);
+}
+.dh-hero.is-live .dh-hero-tag { color: #f87171; }
+.dh-hero-count { font-size: 13px; color: var(--dh-muted); }
+
+.dh-hero-title { font-size: 26px; line-height: 1.22; margin: 10px 0 8px; color: var(--lp-heading); font-weight: 700; }
+.dh-hero-meta { margin: 0; font-size: 14px; color: var(--dh-muted); }
+.dh-hero-reason { margin: 10px 0 0; font-size: 14px; color: var(--lp-text); }
+.dh-hero-note { margin: 8px 0 0; font-size: 13px; color: var(--lp-up); }
+
+.dh-hero-bar {
+  height: 4px; border-radius: 2px; background: var(--lp-border);
+  margin: 16px 0 0; overflow: hidden;
+}
+.dh-hero-bar span { display: block; height: 100%; background: var(--lp-accent); border-radius: 2px; }
+
+.dh-hero-foot {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-top: 20px;
+}
+.dh-hero-cta { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+/* The single filled button on the page. Flat, not a gradient, and dark
+   enough that its white label clears 4.5:1. */
+.dh-hero-cta .lp-btn-primary {
+  background: var(--dh-cta);
+  box-shadow: none;
+  min-height: 44px;
+}
+.dh-hero-cta .lp-btn-primary:hover { background: var(--dh-cta-hover); transform: none; box-shadow: none; }
+.dh-hero-secondary a { font-size: 14px; color: var(--dh-muted); }
+.dh-hero-secondary a:hover { color: var(--lp-heading); }
+.dh-hero-aside { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--dh-muted); text-align: right; }
+
+/* ── Two quieter opportunities ────────────────────────────────────────── */
+.dh-opps-wrap { display: flex; flex-direction: column; gap: 12px; }
+.dh-opps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.dh-opp {
+  background: var(--lp-surface);
+  border: 1px solid var(--lp-border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dh-opp-title {
+  font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--dh-muted); margin: 0;
+}
+.dh-opp-lead { font-size: 16px; font-weight: 600; color: var(--lp-heading); margin: 2px 0 0; line-height: 1.35; }
+.dh-opp-meta { font-size: 13px; color: var(--dh-muted); margin: 0; line-height: 1.5; }
+.dh-opp-note { font-size: 13px; color: var(--lp-text); margin: 0; }
+/* Opportunities use text links, never filled buttons: exactly one filled
+   button exists on this page and it is the hero's. */
+.dh-opp-link {
+  margin-top: auto; padding-top: 10px;
+  font-size: 14px; font-weight: 600; color: var(--lp-accent);
+  background: none; border: 0; font-family: inherit; text-align: left; cursor: pointer;
+  align-self: flex-start; min-height: 24px;
+}
+.dh-opp-link:hover { text-decoration: underline; }
+
+/* ── Progress: separators, not a card each ────────────────────────────── */
+.dh-progress { display: flex; flex-direction: column; gap: 14px; }
+.dh-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dh-more { font-size: 14px; color: var(--lp-accent); }
+.dh-metrics {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--lp-border); border-radius: 14px;
+  background: var(--lp-surface);
+}
+.dh-metric { padding: 18px 20px; }
+.dh-metric + .dh-metric { border-left: 1px solid var(--lp-border); }
+.dh-metric b { display: block; font-size: 28px; line-height: 1.1; font-weight: 700; color: var(--lp-heading); }
+.dh-metric span { display: block; font-size: 13px; color: var(--lp-text); margin-top: 6px; }
+.dh-metric small { display: block; font-size: 12px; color: var(--dh-muted); margin-top: 2px; }
+
+/* ── The challenge, as one row ────────────────────────────────────────── */
+.dh-challenge-wrap {
+  border: 1px solid var(--lp-border); border-radius: 14px;
+  background: var(--lp-surface); overflow: hidden;
+}
+.dh-challenge { display: flex; align-items: center; gap: 10px; padding: 14px 20px; flex-wrap: wrap; }
+.dh-challenge-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--lp-border-2); flex-shrink: 0;
+}
+.dh-challenge-dot.is-correct { background: var(--lp-up); }
+.dh-challenge-dot.is-wrong { background: #f87171; }
+.dh-challenge-label { font-size: 14px; font-weight: 600; color: var(--lp-heading); }
+.dh-challenge-state { font-size: 13px; color: var(--dh-muted); }
+.dh-challenge-link {
+  margin-left: auto; font-size: 14px; font-weight: 600; color: var(--lp-accent);
+  background: none; border: 0; font-family: inherit; cursor: pointer;
+  min-height: 44px; display: inline-flex; align-items: center; gap: 6px;
+}
+.dh-challenge-link:hover { text-decoration: underline; }
+.dh-challenge-body { border-top: 1px solid var(--lp-border); padding: 4px 8px 8px; }
+/* The question keeps its own styling; it simply loses the outer card so it
+   does not read as a second panel inside this one. */
+.dh-challenge-body .db-card { border: 0; background: none; padding: 12px; }
+
+/* ── Footer: legal and support only ───────────────────────────────────── */
+.dh-footer { border-top: 1px solid var(--lp-border); margin-top: 8px; }
+.dh-footer-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; padding: 22px 24px;
+}
+.dh-footer-brand { font-size: 13px; color: var(--dh-muted); }
+.dh-footer-links { display: flex; gap: 18px; }
+.dh-footer-links a { font-size: 13px; color: var(--dh-muted); }
+.dh-footer-links a:hover { color: var(--lp-heading); }
+
+/* ── Focus, motion, and the small screen ──────────────────────────────── */
+.dh-shell a:focus-visible,
+.dh-shell button:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-shell *, .dh-shell *::before, .dh-shell *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+
+@media (max-width: 760px) {
+  /* A single column, not a squeezed grid. */
+  .dh-shell { padding: 20px 16px 48px; --dh-gap: 20px; }
+  .dh-title { font-size: 24px; }
+  .dh-hero { padding: 20px 18px; }
+  .dh-hero-title { font-size: 22px; }
+  .dh-hero-foot { flex-direction: column; align-items: stretch; }
+  .dh-hero-cta { flex-direction: column; align-items: stretch; gap: 12px; }
+  .dh-hero-cta .lp-btn-primary { width: 100%; }
+  .dh-hero-secondary { text-align: center; }
+  .dh-hero-aside { text-align: center; }
+  .dh-opps { grid-template-columns: 1fr; }
+  /* Three metrics stacked read better than three slivers side by side. */
+  .dh-metrics { grid-template-columns: 1fr; }
+  .dh-metric + .dh-metric { border-left: 0; border-top: 1px solid var(--lp-border); }
+  .dh-footer-inner { flex-direction: column; align-items: flex-start; gap: 10px; }
+}
+
+/* 360px: the narrowest target in the brief. Nothing may clip or overflow. */
+@media (max-width: 380px) {
+  .dh-title { font-size: 22px; }
+  .dh-hero-title { font-size: 20px; }
+  .dh-challenge { gap: 8px; }
+  .dh-challenge-link { margin-left: 0; width: 100%; }
+}
+
+/* Touch targets.
+   The secondary links are text by design — exactly one filled button exists
+   on this page. But text links measured 17–32px high, under even the 24px
+   AA minimum, so on a coarse pointer they get a real hit area without
+   becoming buttons. Desktop keeps the tighter rhythm. */
+@media (pointer: coarse), (max-width: 760px) {
+  .dh-hero-secondary a,
+  .dh-opp-link,
+  .dh-more,
+  .dh-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    /* inline-flex drops the whitespace text node between the label and the
+       arrow glyph, so the gap has to be declared rather than typed. */
+    gap: .35em;
+    min-height: 44px;
+  }
+  .dh-opp-link { padding-top: 0; margin-top: auto; }
+}

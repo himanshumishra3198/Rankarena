@@ -51,7 +51,13 @@ export default function MockTestCard({ m, cta, showExam }: {
         {m.attemptCount > 0 && (
           <>
             <span className="mk-sep" aria-hidden="true">·</span>
-            <span>{m.attemptCount.toLocaleString('en-IN')} {m.attemptCount === 1 ? 'attempt' : 'attempts'}</span>
+            {/* Everybody's attempts, not the reader's. Labelled explicitly
+                because an unqualified "1 attempt" sat directly above "Not
+                attempted yet" on the same card and read as a contradiction:
+                one figure is global, the other is personal. */}
+            <span>
+              {m.attemptCount.toLocaleString('en-IN')} {m.attemptCount === 1 ? 'person has' : 'people have'} taken this
+            </span>
           </>
         )}
       </div>
@@ -59,7 +65,7 @@ export default function MockTestCard({ m, cta, showExam }: {
       {pct !== null ? (
         <div className="mk-score">
           <div className="mk-score-row">
-            <span className="mk-score-label">Last score</span>
+            <span className="mk-score-label">Your last score</span>
             <span className={`mk-score-val tone-${tone}`}>
               {m.lastScore}<span className="mk-score-total">/{m.lastTotal}</span>
               <b>{Math.round(pct)}%</b>
@@ -74,7 +80,7 @@ export default function MockTestCard({ m, cta, showExam }: {
         </div>
       ) : (
         <div className="mk-score mk-score-empty">
-          <span className="mk-score-label">Not attempted yet</span>
+          <span className="mk-score-label">You haven&rsquo;t attempted this</span>
           <div className="mk-bar"><span className="mk-bar-empty" /></div>
         </div>
       )}

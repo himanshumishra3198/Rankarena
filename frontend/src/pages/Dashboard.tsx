@@ -1,77 +1,85 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 import { usePageMeta } from '../lib/seo'
+import { getPreferredLanguage } from '../lib/language'
 import LandingNav from '../components/landing/LandingNav'
-import LandingFooter from '../components/landing/LandingFooter'
-import Greeting from '../components/dashboard/Greeting'
-import QuickActions from '../components/dashboard/QuickActions'
-import NextAction from '../components/dashboard/NextAction'
-import StatsOverview from '../components/dashboard/StatsOverview'
-import RatingOverview from '../components/dashboard/RatingOverview'
-import SubjectPerformance from '../components/dashboard/SubjectPerformance'
-import ContestPerformance from '../components/dashboard/ContestPerformance'
-import LeaderboardPreview from '../components/dashboard/LeaderboardPreview'
-import ActivityStreak from '../components/dashboard/ActivityStreak'
-import Achievements from '../components/dashboard/Achievements'
-import WhatsNew from '../components/dashboard/WhatsNew'
-import NewUserWelcome from '../components/dashboard/NewUserWelcome'
-import DailyChallenge from '../components/dashboard/DailyChallenge'
-import DailyDrill from '../components/dashboard/DailyDrill'
-import { isNewUser, type ProfileData } from '../components/dashboard/types'
-// Reused wholesale from the mock tests page rather than reimplemented.
-import ContinuePracticing from '../components/mocks/ContinuePracticing'
-import RecommendedTests from '../components/mocks/RecommendedTests'
+import DashboardHeader from '../components/dashboard/DashboardHeader'
+import PrimaryAction from '../components/dashboard/PrimaryAction'
+import PracticeOpportunity from '../components/dashboard/PracticeOpportunity'
+import ContestOpportunity from '../components/dashboard/ContestOpportunity'
+import ProgressSummary from '../components/dashboard/ProgressSummary'
+import DailyChallengeStatus from '../components/dashboard/DailyChallengeStatus'
+import type { ProfileData } from '../components/dashboard/types'
 import { readDrafts, type MockDraft } from '../lib/mockDrafts'
-import type { RankedUser } from '../components/landing/types'
 import { contestPhase, type Contest, type MockTestListItem } from '../lib/types'
+import type { DrillSummary } from '../lib/drills'
+import { nextContest, selectPractice, selectPrimaryAction } from '../lib/dashboard'
 
 /**
  * The signed-in home page.
  *
- * Four independent requests, gathered with allSettled so that one failing
- * endpoint costs its own card and nothing else — a dead leaderboard must not
- * take the rating chart down with it. Each section is handed only what it
- * needs and renders a message of its own when that is missing.
+ * A daily action centre, not an account report. Four groups and nothing
+ * else: who you are and what today is, the one thing to do next, two quieter
+ * opportunities, and a flat progress strip.
  *
- * Everything shown is the reader's own record from /profile, /contests,
- * /mocks and /ratings/leaderboard. Nothing is simulated: the streak, the
- * global rank and the achievement predicates are all computed from stored
- * data, and a brand-new account gets the welcome rather than a grid of
- * zeroes pretending to be a dashboard.
+ * Everything that used to live below — the rating chart, the subject
+ * breakdown, the contest journey, the activity heatmap, the leaderboard
+ * preview, the achievement grid and the roadmap card — has moved to the
+ * pages built for it. None of it was deleted and all of it is one labelled
+ * link away. What changed is that the dashboard no longer answers nine
+ * questions with equal emphasis when the reader arrived with one.
+ *
+ * Five requests, gathered with allSettled so that one failing endpoint costs
+ * its own section and nothing else. Every figure shown is the reader's own
+ * record; nothing is simulated, and where there is no record the page says so
+ * rather than drawing zeroes.
  */
 export default function Dashboard() {
-  usePageMeta('Home — RankArena', 'Your rating, rank, contests and practice in one place.')
+  usePageMeta('Home — RankArena', 'Your next step, without the noise.')
   const navigate = useNavigate()
 
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [contests, setContests] = useState<Contest[]>([])
   const [mocks, setMocks] = useState<MockTestListItem[]>([])
-  const [leaders, setLeaders] = useState<RankedUser[]>([])
+  const [drill, setDrill] = useState<DrillSummary | null>(null)
   const [failed, setFailed] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
-  const [drafts, setDrafts] = useState<MockDraft[]>(readDrafts)
-  const [busyId, setBusyId] = useState<string | null>(null)
-  // One clock so every countdown and phase check on the page agrees.
-  const [, setNow] = useState(Date.now())
+  const [drafts] = useState<MockDraft[]>(readDrafts)
+  const [entering, setEntering] = useState(false)
+
+  // One clock, so the countdown and every phase check on the page agree.
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
 
+  /**
+   * Fetches, and does not touch the loading flag.
+   *
+   * `loading` starts true, so the first call has nothing to raise; a retry
+   * raises it from the click handler. Setting it here would mean a
+   * synchronous setState inside the mount effect, which costs a cascading
+   * render for no gain.
+   */
   const load = useCallback(() => {
-    setLoading(true)
     return Promise.allSettled([
-      api.get('/profile'), api.get('/contests'), api.get('/mocks'), api.get('/ratings/leaderboard?limit=5'),
-    ]).then(([p, c, m, l]) => {
+      api.get('/profile'),
+      api.get('/contests'),
+      api.get('/mocks'),
+      // Fetched once here and handed down, rather than by the hero itself:
+      // the primary-action decision needs it before anything renders.
+      api.get('/drills/today', { params: { language: getPreferredLanguage() } }),
+    ]).then(([p, c, m, d]) => {
       const bad: Record<string, boolean> = {}
       if (p.status === 'fulfilled') setProfile(p.value.data); else bad.profile = true
       if (c.status === 'fulfilled') {
-        const d = c.value.data as { active?: Contest[]; past?: Contest[] }
-        setContests([...(d?.active ?? []), ...(d?.past ?? [])])
+        const v = c.value.data as { active?: Contest[]; past?: Contest[] }
+        setContests([...(v?.active ?? []), ...(v?.past ?? [])])
       } else bad.contests = true
       if (m.status === 'fulfilled') setMocks(m.value.data ?? []); else bad.mocks = true
-      if (l.status === 'fulfilled') setLeaders(l.value.data?.entries ?? []); else bad.leaders = true
+      if (d.status === 'fulfilled') setDrill(d.value.data?.drill ?? null); else bad.drill = true
       setFailed(bad)
       setLoading(false)
     })
@@ -79,49 +87,39 @@ export default function Dashboard() {
 
   useEffect(() => { load() }, [load])
 
-  // Live beats scheduled; a finished contest is never the next action.
-  const nextContest = useMemo(() => {
-    const live = contests.find(c => contestPhase(c) === 'live')
-    const soon = contests
-      .filter(c => contestPhase(c) === 'upcoming')
-      .sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime))[0]
-    return live ?? soon ?? null
-  }, [contests])
-
-  const resumable = useMemo(() => {
+  /**
+   * The half-finished paper, if there is one.
+   *
+   * Nothing on this page is manually memoized. Every derived value here is a
+   * scan of a short list, and the React compiler reports that it cannot
+   * preserve hand-written memos whose keys come from values recomputed each
+   * tick — so the honest arrangement is to let it do the work.
+   */
+  const resumableMock = (() => {
     for (const d of drafts) {
       const mock = mocks.find(m => m.id === d.mockTestId)
       if (mock) return { mock, answered: d.answered }
     }
     return null
-  }, [drafts, mocks])
+  })()
 
-  // Fallback suggestion for the hero: an unattempted paper in the weakest
-  // subject, else simply one they have not sat.
-  const suggestion = useMemo(() => {
-    if (!mocks.length) return null
-    const stats = profile?.subjectStats ?? {}
-    const ranked = Object.entries(stats)
-      .map(([subject, v]) => ({ subject, answered: v.correct + v.wrong, acc: v.correct / Math.max(v.correct + v.wrong, 1) }))
-      .filter(s => s.answered >= 5)
-      .sort((a, b) => a.acc - b.acc)
-    const weak = ranked[0]?.subject
-    const fresh = mocks.filter(m => !m.attempted)
-    return fresh.find(m => m.subject === weak) ?? fresh[0] ?? null
-  }, [mocks, profile])
+  // Not memoized: `now` ticks every second, so a memo keyed on it would
+  // recompute every second anyway. The selector is a handful of comparisons.
+  const action = selectPrimaryAction({ contests, resumableMock, drill }, now)
 
-  const subjectAccuracy = useMemo(
-    () => Object.entries(profile?.subjectStats ?? {}).map(([subject, v]) => ({ subject, correct: v.correct, wrong: v.wrong })),
-    [profile],
-  )
+  // The contest card never repeats whatever the hero is already showing.
+  const next = nextContest(contests, now)
+  const sideContest = next && next.id !== action.entityId ? next : null
 
-  const lastActive = useMemo(() => {
-    const days = Object.keys(profile?.heatmap ?? {}).sort()
-    return days.length ? days[days.length - 1] : null
-  }, [profile])
+  // Also unmemoized, and for the same reason: its key derives from `action`,
+  // which is recomputed every tick. It is a filter and a sort over a list of
+  // mock tests.
+  const practice = selectPractice(mocks, profile?.subjectStats ?? {}, [action.entityId])
 
-  async function register(c: Contest) {
-    setBusyId(c.id)
+  async function enterContest() {
+    const c = action.contest
+    if (!c) return
+    setEntering(true)
     try {
       if (!c.hasJoined) await api.post(`/contests/${c.id}/join`)
       if (contestPhase(c) === 'live') navigate(`/contests/${c.id}`)
@@ -129,7 +127,7 @@ export default function Dashboard() {
     } catch {
       navigate('/contests')
     } finally {
-      setBusyId(null)
+      setEntering(false)
     }
   }
 
@@ -137,123 +135,106 @@ export default function Dashboard() {
     return (
       <div className="lp db-page">
         <LandingNav active="Home" />
-        <main className="lp-shell">
+        <main className="lp-shell dh-shell">
           <div className="db-skel db-skel-greet" />
-          <div className="db-skel db-skel-quick" />
-          <div className="db-grid-hero">
-            <div className="db-skel db-skel-hero" />
-            <div className="db-skel db-skel-stats" />
+          <div className="db-skel" style={{ height: 210, borderRadius: 16 }} />
+          <div className="dh-opps">
+            <div className="db-skel" style={{ height: 150, borderRadius: 14 }} />
+            <div className="db-skel" style={{ height: 150, borderRadius: 14 }} />
           </div>
-          <div className="db-grid-2">
-            <div className="db-skel db-skel-card" /><div className="db-skel db-skel-card" />
-          </div>
+          <div className="db-skel" style={{ height: 110, borderRadius: 14 }} />
         </main>
       </div>
     )
   }
 
-  // Without /profile there is no dashboard to draw — everything personal
-  // comes from it. The rest of the app is still reachable from the nav.
+  // Without /profile there is no personal dashboard to draw. The rest of the
+  // app stays reachable from the navigation above.
   if (!profile) {
     return (
       <div className="lp db-page">
         <LandingNav active="Home" />
-        <main className="lp-shell">
-          <div className="mk-empty" style={{ marginTop: 40 }}>
+        <main className="lp-shell dh-shell">
+          <div className="mk-empty" style={{ marginTop: 40 }} role="status">
             <div className="mk-empty-icon" aria-hidden="true">⚠️</div>
-            <p className="mk-empty-title">Couldn't load your dashboard.</p>
-            <p className="mk-empty-body">Your account is fine — this is just the page failing to fetch.</p>
-            <button className="lp-btn lp-btn-primary lp-btn-sm" onClick={() => load()}>Retry</button>
+            <p className="mk-empty-title">Couldn&rsquo;t load your dashboard.</p>
+            <p className="mk-empty-body">Your account is fine — this is the page failing to fetch.</p>
+            <button
+              className="lp-btn lp-btn-primary lp-btn-sm"
+              onClick={() => { setLoading(true); void load() }}
+            >
+              Retry
+            </button>
           </div>
         </main>
-        <LandingFooter />
+        <MinimalFooter />
       </div>
     )
   }
-
-  const fresh = isNewUser(profile)
 
   return (
     <div className="lp db-page">
       <LandingNav active="Home" />
 
-      <main className="lp-shell">
-        <Greeting
+      <main className="lp-shell dh-shell">
+        <DashboardHeader
           name={profile.user.name}
+          exam={drill?.exam}
           streak={profile.stats.currentStreak}
-          totalContests={profile.stats.totalContests}
-          totalMocks={profile.stats.totalMocks}
-          lastActive={lastActive}
+          now={now}
         />
-        <QuickActions />
 
-        {fresh ? (
-          <NewUserWelcome name={profile.user.name} />
-        ) : (
-          <div className="db-grid-hero">
-            <NextAction
-              contest={nextContest}
-              resumable={resumable}
-              suggestion={suggestion}
-              onRegister={register}
-              registering={busyId !== null}
-            />
-            <StatsOverview p={profile} />
+        <PrimaryAction action={action} onEnterContest={enterContest} entering={entering} />
+
+        <section className="dh-opps-wrap">
+          <h2 className="dh-section-title">Next opportunities</h2>
+          <div className="dh-opps">
+            {failed.mocks
+              ? <OppError label="Practice" onRetry={() => { setLoading(true); void load() }} />
+              : <PracticeOpportunity pick={practice} />}
+            {failed.contests
+              ? <OppError label="Contest arena" onRetry={() => { setLoading(true); void load() }} />
+              : <ContestOpportunity contest={sideContest} />}
           </div>
-        )}
+        </section>
 
-        {/* The drill comes first: it is the one thing on this page that is
-            different every morning, and it is a session rather than a single
-            question. The daily challenge stays below it — one shared question
-            for everybody, with nothing recorded. */}
-        <DailyDrill />
-
-        <DailyChallenge />
-
-        <ContinuePracticing drafts={drafts} mocks={mocks} onDiscard={() => setDrafts(readDrafts())} />
-
-        {!failed.mocks && mocks.length > 0 && (
-          <RecommendedTests mocks={mocks} subjectStats={subjectAccuracy} signedIn />
-        )}
-
-        {!fresh && (
-          <>
-            {/* The rating chart sizes its geometry from the viewport, not its
-                container, so in a half-width card on a wide screen it draws
-                desktop proportions into 400px and the tier bands swallow the
-                line. It gets the full row. */}
-            <RatingOverview p={profile} />
-
-            <div className="db-grid-2">
-              <SubjectPerformance p={profile} />
-              <ContestPerformance p={profile} />
-            </div>
-
-            <div className="db-grid-2">
-              <ActivityStreak p={profile} />
-              {failed.leaders
-                ? <section className="db-card">
-                    <header className="db-card-head"><h2 className="db-card-title">Current Leaders</h2></header>
-                    <p className="db-empty-line">Unable to load the leaderboard.</p>
-                    <button className="lp-btn lp-btn-ghost lp-btn-sm" onClick={() => load()}>Retry</button>
-                  </section>
-                : <LeaderboardPreview
-                    leaders={leaders}
-                    me={{ id: profile.user.id, name: profile.user.name, rating: profile.user.rating, rank: profile.stats.globalRank }}
-                  />}
-            </div>
-
-            <div className="db-grid-2">
-              <Achievements p={profile} />
-              <WhatsNew />
-            </div>
-          </>
-        )}
-
-        {fresh && <WhatsNew />}
+        <ProgressSummary p={profile} />
+        <DailyChallengeStatus />
       </main>
 
-      <LandingFooter />
+      <MinimalFooter />
     </div>
+  )
+}
+
+/** One opportunity slot whose data did not arrive. The other still works. */
+function OppError({ label, onRetry }: { label: string; onRetry: () => void }) {
+  return (
+    <section className="dh-opp" role="status">
+      <h3 className="dh-opp-title">{label}</h3>
+      <p className="dh-opp-meta">Couldn&rsquo;t load this just now.</p>
+      <button className="dh-opp-link" onClick={onRetry}>Retry</button>
+    </section>
+  )
+}
+
+/**
+ * Legal, support and nothing else.
+ *
+ * The old footer repeated the whole navigation a second time, on a page
+ * whose entire problem was repetition.
+ */
+function MinimalFooter() {
+  return (
+    <footer className="dh-footer">
+      <div className="lp-shell dh-footer-inner">
+        <span className="dh-footer-brand">RankArena · Train. Prepare. Compete.</span>
+        <nav className="dh-footer-links" aria-label="Legal and support">
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/community">Community</Link>
+        </nav>
+      </div>
+    </footer>
   )
 }

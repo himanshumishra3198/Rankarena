@@ -1,4 +1,3 @@
-import type { ProfileData } from './types'
 
 /**
  * Milestones, every one of them decided by data already on the page.
@@ -8,12 +7,28 @@ import type { ProfileData } from './types'
  * honest and means they unlock the moment the underlying number does —
  * but it also means they cannot carry a date, which is why none is shown.
  */
-export default function Achievements({ p }: { p: ProfileData }) {
+/**
+ * Takes only the figures the predicates actually read, rather than the whole
+ * profile payload — which is what lets the profile page render it from its
+ * own slightly different response shape.
+ */
+export interface AchievementSource {
+  stats: {
+    totalContests: number
+    totalMocks?: number
+    maxStreak: number
+    maxRating: number
+    bestRank: number | null
+  }
+  verdictTotals: { correct: number; wrong: number }
+}
+
+export default function Achievements({ p }: { p: AchievementSource }) {
   const answered = p.verdictTotals.correct + p.verdictTotals.wrong
   const accuracy = answered > 0 ? p.verdictTotals.correct / answered : 0
 
   const items = [
-    { icon: '🎯', name: 'First Steps', desc: 'Finished your first mock test', got: p.stats.totalMocks >= 1 },
+    { icon: '🎯', name: 'First Steps', desc: 'Finished your first mock test', got: (p.stats.totalMocks ?? 0) >= 1 },
     { icon: '🏆', name: 'First Contest', desc: 'Completed a rated contest', got: p.stats.totalContests >= 1 },
     { icon: '🔥', name: '7 Day Streak', desc: 'Practised seven days running', got: p.stats.maxStreak >= 7 },
     { icon: '📈', name: 'Breakthrough', desc: 'Crossed a 1600 rating', got: p.stats.maxRating >= 1600 },

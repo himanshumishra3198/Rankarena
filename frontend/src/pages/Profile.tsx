@@ -6,6 +6,7 @@ import { TIERS, getTier } from '../lib/tiers'
 import { RatingChart } from '../components/RatingChart'
 import type { RatingPoint } from '../components/RatingChart'
 import { ActivityHeatmap } from '../components/ActivityHeatmap'
+import Achievements from '../components/dashboard/Achievements'
 import { ALL_SECTIONS, type Exam } from '../lib/types'
 import { Link } from 'react-router-dom'
 import { examLabel } from '../components/ExamBadge'
@@ -362,6 +363,20 @@ export default function Profile() {
             <button className="btn btn-ghost btn-sm" onClick={() => navigate('/')}>← Contests</button>
           </div>
           <RatingChart history={ratingHistory} />
+        </div>
+
+        {/* ── Achievements ──────────────────────────────────────────
+            Moved here from the dashboard. They are milestones to look back
+            on, which is what this page is for; on Home they were a six-tile
+            grid competing with the one action the reader came to take. */}
+        <div className="card" style={{ marginTop: 16 }}>
+          <Achievements p={{ stats: {
+            totalContests: stats.totalContests,
+            totalMocks: stats.totalMocks,
+            maxStreak: stats.maxStreak,
+            maxRating: stats.maxRating,
+            bestRank: stats.bestRank,
+          }, verdictTotals }} />
         </div>
 
         {/* ── Activity ──────────────────────────────────────────── */}

@@ -21,9 +21,3 @@ export interface ProfileData {
   topicStats: { topic: string; subject: string; correct: number; wrong: number; skipped: number }[]
   verdictTotals: { correct: number; wrong: number; skipped: number; total: number }
 }
-
-/** A user who has done nothing yet gets the welcome, not a wall of zeroes. */
-export function isNewUser(p: ProfileData | null) {
-  if (!p) return false
-  return p.stats.totalContests === 0 && p.stats.totalMocks === 0
-}
