@@ -178,6 +178,9 @@ export default function Drills() {
               {label}
             </button>
           ))}
+          {/* A page rather than a tab: the tree is the whole syllabus, not
+              one of this page's panels, and it has its own exam picker. */}
+          <Link className="dr-tree-link" to="/skill-tree">Skill tree &rarr;</Link>
         </nav>
 
         {loading ? (

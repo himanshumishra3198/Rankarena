@@ -23,6 +23,7 @@ import bookmarkRoutes from "./routes/bookmarks";
 import practiceRoutes from "./routes/practice";
 import drillRoutes from "./routes/drills";
 import recoveryRoutes from "./routes/recovery";
+import skillTreeRoutes from "./routes/skillTree";
 import statsRoutes from "./routes/stats";
 import communityRoutes from "./routes/community";
 import notificationRoutes from "./routes/notifications";
@@ -148,6 +149,10 @@ app.use("/drills", drillLimiter, drillRoutes);
 // kind of traffic — one authenticated candidate answering questions — and
 // the same reveal rules apply to its responses.
 app.use("/recovery", drillLimiter, recoveryRoutes);
+
+// The skill tree. Read-only and built from data the other features write,
+// so it has no limiter of its own beyond the global one.
+app.use("/skill-tree", skillTreeRoutes);
 app.use("/stats", statsRoutes);
 app.use("/community", communityWriteLimiter, communityRoutes);
 app.use("/notifications", notificationRoutes);

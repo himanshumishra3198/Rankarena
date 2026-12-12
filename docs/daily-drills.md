@@ -566,6 +566,12 @@ for a month still produces a full drill every day.
 
 ## 12a. What else reads this engine
 
+**The skill tree** (`docs/skill-tree.md`) reads these mastery rows and the
+pool index to draw the syllabus as a map. It adds two things a score cannot
+carry — how much evidence stands behind it, and how much of the concept has
+actually been met — and refuses to report a high score on thin evidence as
+mastery.
+
 **Intelligent Upsolving** (`docs/intelligent-upsolving.md`) reuses
 `concepts.ts`, `mastery.ts`, `snapshot.ts` and the drill room's markup
 wholesale, and writes to the same `UserConceptMastery` rows. One rule is its

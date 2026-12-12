@@ -21,6 +21,7 @@ import DrillResult from './pages/DrillResult'
 import RecoveryRoom from './pages/RecoveryRoom'
 import RecoveryResult from './pages/RecoveryResult'
 import DrillConcept from './pages/DrillConcept'
+import SkillTree from './pages/SkillTree'
 import PracticeProblem from './pages/PracticeProblem'
 import Bookmarks from './pages/Bookmarks'
 import Profile from './pages/Profile'
@@ -82,6 +83,7 @@ export default function App() {
             rather than a single segment. */}
         <Route path="/drills" element={<PrivateRoute><Drills /></PrivateRoute>} />
         <Route path="/drills/mastery/*" element={<PrivateRoute><DrillConcept /></PrivateRoute>} />
+        <Route path="/skill-tree" element={<PrivateRoute><SkillTree /></PrivateRoute>} />
         {/* "today" is resolved by the room itself, which then replaces the
             URL with the drill's own id — a shared link should point at that
             drill, not at whatever today happens to be. */}

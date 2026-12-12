@@ -1,6 +1,7 @@
 import prisma from "../prisma";
 import { judge, type Markable } from "../answers";
 import { ONLY_SAFE_TO_REVEAL } from "../questionSafety";
+import { seenQuestionIds } from "../questionHistory";
 import { conceptOf, type ConceptRef } from "../drills/concepts";
 import { drillConfig, DRILL_QUESTION_TYPES } from "../drills/config";
 import { readSnapshots, type DrillQuestionSnapshot } from "../drills/snapshot";
@@ -199,49 +200,6 @@ async function readSource(input: GenerateInput): Promise<{
     timeSpent: (a.timeSpent ?? {}) as Record<string, number>,
     questions: shape(a.mockTest.mockTestQuestions as never),
   };
-}
-
-/**
- * Every question this candidate has already met, anywhere.
- *
- * "Unseen" has to mean unseen across the whole platform, not just unseen on
- * this paper. A candidate who failed a percentage question in a contest and
- * is handed a percentage question they already answered in a drill last week
- * is being tested on recall, not transfer.
- *
- * And "met" means *shown*, not *answered*. The obvious implementation reads
- * the keys of each attempt's `answers` map, and it is wrong: a question the
- * candidate skipped never appears there, yet they sat in front of it for the
- * length of the paper. Offering it back as their unseen variant would be the
- * worst case of all — the transfer question for a skip would be the very
- * question that was skipped. So the whole paper counts, answered or not.
- */
-async function seenQuestionIds(userId: string): Promise<Set<string>> {
-  const [participations, mocks, drills, recoveries] = await Promise.all([
-    // Every question on every contest paper they sat.
-    prisma.contestQuestion.findMany({
-      where: { contest: { participations: { some: { userId } } } },
-      select: { questionId: true },
-    }),
-    prisma.mockTestQuestion.findMany({
-      where: { mockTest: { attempts: { some: { userId } } } },
-      select: { questionId: true },
-    }),
-    prisma.dailyDrillQuestion.findMany({
-      where: { drill: { userId } },
-      select: { questionId: true },
-    }),
-    prisma.recoveryItem.findMany({
-      where: { session: { userId } },
-      select: { questionId: true },
-    }),
-  ]);
-
-  const seen = new Set<string>();
-  for (const r of [...participations, ...mocks, ...drills, ...recoveries]) {
-    if (r.questionId) seen.add(r.questionId);
-  }
-  return seen;
 }
 
 export interface GeneratedSession {

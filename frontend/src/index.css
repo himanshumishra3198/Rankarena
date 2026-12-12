@@ -5562,3 +5562,163 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
 .rv-cta-note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--muted); }
 .rv-cta-note b { color: var(--text); }
 .rv-cta-meta { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+/* ── Skill tree ──────────────────────────────────────────────────────────
+   A map of the syllabus. Every tile carries two bars rather than one,
+   because mastery and coverage are different facts and the whole point of
+   this page is that a high score on a concept you have barely met is worth
+   less than it looks. */
+
+.st-head {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.st-head h1 { font-size: 26px; margin: 4px 0 6px; }
+.st-exam { flex-shrink: 0; }
+
+.st-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.st-stat {
+  border: 1px solid var(--lp-border);
+  background: var(--lp-surface);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.st-stat b { display: block; font-size: 22px; line-height: 1.1; color: var(--lp-heading); }
+.st-stat span { display: block; font-size: 12.5px; font-weight: 600; margin-top: 4px; }
+.st-stat small { display: block; font-size: 11.5px; color: var(--lp-muted); margin-top: 3px; line-height: 1.45; }
+.st-stat.is-due { border-left: 3px solid var(--lp-accent); }
+/* The thin-evidence count is a caution, not an achievement. */
+.st-stat.is-warn { border-left: 3px solid #d97706; }
+
+.st-filters { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 16px; }
+.st-filter {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--lp-border);
+  background: transparent;
+  color: var(--lp-muted);
+  cursor: pointer;
+}
+.st-filter.is-on { background: var(--lp-accent); border-color: var(--lp-accent); color: #fff; }
+
+.st-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 20px; align-items: start; }
+.st-section { margin-bottom: 22px; }
+.st-section h2 {
+  font-size: 14px;
+  margin: 0 0 10px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 10px; }
+
+.st-node {
+  position: relative;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--lp-border);
+  background: var(--lp-surface);
+  border-radius: 12px;
+  padding: 11px 13px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.st-node:hover { border-color: var(--lp-accent); transform: translateY(-1px); }
+.st-node.is-selected { border-color: var(--lp-accent); box-shadow: 0 0 0 1px var(--lp-accent); }
+/* A left edge tinted by state, so the map reads at a glance without
+   needing a legend. */
+.st-node.is-not-assessed { border-left: 3px solid var(--lp-border-2, #3a3a4a); }
+.st-node.is-learning { border-left: 3px solid #dc2626; }
+.st-node.is-developing { border-left: 3px solid #d97706; }
+.st-node.is-proficient { border-left: 3px solid #0ea5e9; }
+.st-node.is-mastered { border-left: 3px solid #16a34a; }
+
+.st-node-label { font-size: 13px; font-weight: 600; color: var(--lp-heading); line-height: 1.35; }
+.st-node-meta { font-size: 12px; color: var(--lp-muted); display: flex; align-items: center; gap: 5px; }
+.st-thin {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #d97706; color: #fff; font-size: 10px; font-weight: 800;
+}
+
+.st-bars { display: flex; flex-direction: column; gap: 3px; }
+.st-bar { display: block; height: 4px; border-radius: 2px; background: var(--lp-border); overflow: hidden; }
+.st-bar i { display: block; height: 100%; background: var(--lp-accent); border-radius: 2px; }
+/* Coverage is drawn thinner and paler than mastery: it is context for the
+   score above it, not a second score. */
+.st-bar.is-coverage { height: 3px; opacity: .55; }
+.st-bar.is-coverage i { background: var(--lp-muted); }
+
+.st-due-dot {
+  position: absolute; top: 9px; right: 9px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--lp-accent);
+}
+
+.st-detail { position: sticky; top: 76px; }
+.st-detail-card, .st-detail-empty {
+  border: 1px solid var(--lp-border);
+  background: var(--lp-surface);
+  border-radius: 14px;
+  padding: 17px 18px;
+}
+.st-detail-card h2, .st-detail-empty h2 { font-size: 17px; margin: 4px 0 10px; }
+.st-detail-empty p { font-size: 13px; line-height: 1.6; margin: 0 0 10px; }
+
+.st-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.st-chip {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  padding: 3px 9px; border-radius: 999px; background: var(--lp-surface-2); color: var(--lp-muted);
+}
+.st-chip.is-learning { background: rgba(220, 38, 38, .15); color: #f87171; }
+.st-chip.is-developing { background: rgba(217, 119, 6, .15); color: #fbbf24; }
+.st-chip.is-proficient { background: rgba(14, 165, 233, .15); color: #38bdf8; }
+.st-chip.is-mastered { background: rgba(22, 163, 74, .15); color: #4ade80; }
+.st-chip.is-due { background: color-mix(in srgb, var(--lp-accent) 18%, transparent); color: var(--lp-accent); }
+.st-chip.is-warn { background: rgba(217, 119, 6, .18); color: #fbbf24; }
+
+.st-next { font-size: 13px; line-height: 1.55; margin: 0 0 14px; }
+
+.st-facts { margin: 0 0 12px; font-size: 13px; }
+.st-facts > div {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 7px 0; border-bottom: 1px solid var(--lp-border);
+}
+.st-facts dt { color: var(--lp-muted); flex-shrink: 0; }
+.st-facts dd { margin: 0; text-align: right; color: var(--lp-heading); }
+.st-facts dd small { display: block; font-size: 11.5px; color: var(--lp-muted); font-weight: 400; margin-top: 2px; }
+
+.st-conf-note { font-size: 12.5px; line-height: 1.55; color: var(--lp-muted); margin: 0 0 14px; }
+.st-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.st-evidence { font-size: 12.5px; color: var(--lp-muted); margin-left: auto; }
+
+@media (max-width: 900px) {
+  .st-body { grid-template-columns: 1fr; }
+  .st-detail { position: static; }
+}
+
+/* The way into the skill tree from the drills page. Sits in the tab row but
+   is deliberately not a tab: it goes somewhere else. */
+.dr-tree-link {
+  margin-left: auto;
+  align-self: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lp-accent);
+  white-space: nowrap;
+}
