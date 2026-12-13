@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 import { usePageMeta } from '../lib/seo'
 import { getPreferredLanguage } from '../lib/language'
@@ -10,6 +10,7 @@ import PracticeOpportunity from '../components/dashboard/PracticeOpportunity'
 import ContestOpportunity from '../components/dashboard/ContestOpportunity'
 import ProgressSummary from '../components/dashboard/ProgressSummary'
 import DailyChallengeStatus from '../components/dashboard/DailyChallengeStatus'
+import MinimalFooter from '../components/MinimalFooter'
 import type { ProfileData } from '../components/dashboard/types'
 import { readDrafts, type MockDraft } from '../lib/mockDrafts'
 import { contestPhase, type Contest, type MockTestListItem } from '../lib/types'
@@ -243,23 +244,3 @@ function OppError({ label, onRetry }: { label: string; onRetry: () => void }) {
   )
 }
 
-/**
- * Legal, support and nothing else.
- *
- * The old footer repeated the whole navigation a second time, on a page
- * whose entire problem was repetition.
- */
-function MinimalFooter() {
-  return (
-    <footer className="dh-footer">
-      <div className="lp-shell dh-footer-inner">
-        <span className="dh-footer-brand">RankArenas · Train. Prepare. Compete.</span>
-        <nav className="dh-footer-links" aria-label="Legal and support">
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
-          <Link to="/community">Community</Link>
-        </nav>
-      </div>
-    </footer>
-  )
-}

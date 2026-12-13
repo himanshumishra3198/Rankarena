@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { splitDuration, useCountdown } from '../landing/hooks'
 import { contestPhase } from '../../lib/types'
 import { SUBJECT_LABEL } from '../../lib/practice'
+import { drillCta } from '../../lib/drills'
 import type { PrimaryAction as Action } from '../../lib/dashboard'
 
 /**
@@ -75,7 +76,7 @@ export default function PrimaryAction({
 
   if ((action.kind === 'START_DRILL' || action.kind === 'RESUME_DRILL') && action.drill) {
     const d = action.drill
-    const resuming = action.kind === 'RESUME_DRILL'
+    const cta = drillCta(d)
     return (
       <Hero
         tag="YOUR TRAINING TODAY"
@@ -96,9 +97,11 @@ export default function PrimaryAction({
         reason={drillReason(d)}
         progress={{ done: d.answeredCount, total: d.totalQuestions }}
         tone="training"
+        /* Label and destination come from the shared contract, so this hero
+           and the Daily Drill page cannot drift apart again. */
         cta={
-          <Link className="lp-btn lp-btn-primary lp-btn-lg" to={`/drills/${d.id}`}>
-            {resuming ? 'Continue drill' : "Start today's drill"} <span aria-hidden="true">→</span>
+          <Link className="lp-btn lp-btn-primary lp-btn-lg" to={cta?.to ?? `/drills/${d.id}`}>
+            {cta?.label ?? "Start today's drill"} <span aria-hidden="true">→</span>
           </Link>
         }
         secondary={<Link to="/drills">Progress &amp; history</Link>}
@@ -116,8 +119,8 @@ export default function PrimaryAction({
         title="Drill complete"
         meta={[`${d.totalQuestions} questions answered`, 'Back tomorrow morning']}
         cta={
-          <Link className="lp-btn lp-btn-primary lp-btn-lg" to={`/drills/${d.id}/result`}>
-            Review your drill <span aria-hidden="true">→</span>
+          <Link className="lp-btn lp-btn-primary lp-btn-lg" to={drillCta(d)?.to ?? `/drills/${d.id}/result`}>
+            {drillCta(d)?.label ?? 'Review your drill'} <span aria-hidden="true">→</span>
           </Link>
         }
         secondary={<Link to="/skill-tree">See your skill tree</Link>}

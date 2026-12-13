@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../lib/api'
 import { getPreferredLanguage } from '../../lib/language'
-import { SUBJECT_COLOR, SUBJECT_SHORT } from '../../lib/practice'
+import { SUBJECT_COLOR, SUBJECT_LABEL, SUBJECT_SHORT } from '../../lib/practice'
 import { examLabel } from '../ExamBadge'
+import type { Exam, Section } from '../../lib/types'
 import {
   drillCta,
   REASON_COLOR,
@@ -25,26 +26,50 @@ import {
  * it can be timed, resumed and reviewed.
  */
 
-export default function DailyDrill() {
+export default function DailyDrill({
+  onOwnPage = false, exam, onAvailability,
+}: {
+  onOwnPage?: boolean
+  /**
+   * Which examination's session to show. Omitted on the homepage, where the
+   * stored preference is the right answer; passed on the Daily Drill page,
+   * where a selector sits directly above this card. Without it the card
+   * kept showing the SSC session after the reader switched to CAT — the
+   * tabs below changed and the card did not, which is the page disagreeing
+   * with itself about which exam is being looked at.
+   */
+  exam?: Exam | null
+  /**
+   * Reports whether this exam has a session at all. The page above uses it
+   * to decide whether "go to today's drill" is a real offer — on an exam
+   * with no eligible questions it would be a link to nothing.
+   */
+  onAvailability?: (available: boolean) => void
+} = {}) {
   const [data, setData] = useState<DrillTodayResponse | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
 
   useEffect(() => {
     let cancelled = false
     api
-      .get('/drills/today', { params: { language: getPreferredLanguage() } })
+      .get('/drills/today', {
+        params: { language: getPreferredLanguage(), ...(exam ? { exam } : {}) },
+      })
       .then(r => {
         if (cancelled) return
         setData(r.data)
         setState('ready')
+        onAvailability?.(Boolean(r.data?.available))
       })
       .catch(() => {
-        if (!cancelled) setState('failed')
+        if (cancelled) return
+        setState('failed')
+        onAvailability?.(false)
       })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [exam, onAvailability])
 
   if (state === 'loading') {
     return (
@@ -98,7 +123,7 @@ export default function DailyDrill() {
     <section className={`db-card dr-card ${done ? 'is-done' : ''}`}>
       <header className="dr-head">
         <div>
-          <span className="dr-kicker">Daily Drill</span>
+          <span className="dr-kicker">Your training today</span>
           <h2 className="dr-title">
             {done
               ? "Today's drill is done."
@@ -123,11 +148,31 @@ export default function DailyDrill() {
         <span className="dr-chip">{examLabel(drill.exam)}</span>
       </div>
 
-      {drill.focus.length > 0 && (
+      {drill.diagnostic && drill.spread?.length ? (
+        /* A diagnostic spreads one question per concept across the whole
+           syllabus, so listing four concept names describes a fraction of
+           it and misleads about the rest — the audit saw four English
+           topics on a drill that was mostly Quant. Sections and counts are
+           what it actually is. */
         <div className="dr-focus">
-          <div className="dr-focus-label">
-            {drill.diagnostic ? "Finding your level across" : "Today's focus"}
-          </div>
+          <div className="dr-focus-label">Finding your level across</div>
+          <ul className="dr-spread">
+            {drill.spread.map(sp => (
+              <li key={sp.subject} className="dr-spread-item">
+                <span className="dr-focus-dot" style={{ background: SUBJECT_COLOR[sp.subject as Section] }} aria-hidden="true" />
+                <span className="dr-spread-name">{SUBJECT_LABEL[sp.subject] ?? sp.subject}</span>
+                <span className="dr-spread-n">{sp.questions}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="dr-why">
+            A first look at every section, to find your level. Tomorrow&rsquo;s drill is
+            shaped by how today goes.
+          </p>
+        </div>
+      ) : drill.focus.length > 0 && (
+        <div className="dr-focus">
+          <div className="dr-focus-label">Today&rsquo;s focus</div>
           <ul className="dr-focus-list">
             {drill.focus.map(f => (
               <li key={f.conceptId} className="dr-focus-item">
@@ -166,9 +211,14 @@ export default function DailyDrill() {
             {cta.label} <span aria-hidden="true">→</span>
           </Link>
         )}
-        <Link to="/drills" className="lp-link-arrow db-card-link">
-          Progress &amp; history <span aria-hidden="true">→</span>
-        </Link>
+        <span className="dr-unrated">Practice only — not rated</span>
+        {/* Suppressed on /drills itself, where the tab strip immediately
+            below is the same navigation offered twice. */}
+        {!onOwnPage && (
+          <Link to="/drills" className="lp-link-arrow db-card-link">
+            Progress &amp; history <span aria-hidden="true">→</span>
+          </Link>
+        )}
       </footer>
     </section>
   )

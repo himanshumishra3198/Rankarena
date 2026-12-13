@@ -303,6 +303,11 @@ export interface DrillStatsResponse {
   streak: number
   longestStreak: number
   totalDrillsCompleted: number
+  /**
+   * Sessions by state. `totalDrillsCompleted` alone reads as "you have done
+   * nothing" to somebody with two sessions open and neither finished.
+   */
+  sessions: { completed: number; inProgress: number; expired: number; notStarted: number }
   totalQuestionsAttempted: number
   totalCorrect: number
   totalSkipped: number
@@ -462,16 +467,49 @@ export function istToday(now: Date = new Date()): string {
 }
 
 /** The verb on the card's button, and the route it leads to. */
-export function drillCta(summary: DrillSummary | null): { label: string; to: string } | null {
+/** The four things a session can be, once and for the whole app. */
+export type DrillSessionState = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'EXPIRED'
+
+export interface DrillCta {
+  state: DrillSessionState
+  label: string
+  to: string
+}
+
+/**
+ * One session state and one call to action, for every route that shows a drill.
+ *
+ * There were two derivations of this and they disagreed. The homepage read
+ * `status`; this page read `answeredCount > 0`. A session opened and not yet
+ * answered is `IN_PROGRESS` with zero answers — so the homepage offered
+ * "Continue drill" while the drill page, two clicks away, offered "Start
+ * today's drill" for the same session. The labels differed in wording and
+ * casing as well, so even where they agreed they did not look like it.
+ *
+ * `status` wins, because it is the only one of the two that is a fact about
+ * the session rather than an inference from its contents: a started drill
+ * can legitimately hold no answers, and starting it again is not what the
+ * candidate wants. The count is used for one thing only — deciding whether
+ * an expired session has anything worth reading.
+ */
+export function drillCta(summary: DrillSummary | null): DrillCta | null {
   if (!summary) return null
-  if (summary.status === 'COMPLETED') return { label: 'Review Drill', to: `/drills/${summary.id}/result` }
-  if (summary.status === 'EXPIRED') {
-    // An expired drill with work in it is worth reading; an untouched one is
-    // not, and today's is what the candidate wants instead.
-    return summary.answeredCount > 0
-      ? { label: 'Review Drill', to: `/drills/${summary.id}/result` }
-      : { label: "Start Today's Drill", to: '/drills/today' }
+
+  switch (summary.status) {
+    case 'COMPLETED':
+      return { state: 'COMPLETED', label: 'Review your drill', to: `/drills/${summary.id}/result` }
+
+    case 'EXPIRED':
+      // An expired drill with work in it is worth reading; an untouched one
+      // is not, and today's session is what the candidate wants instead.
+      return summary.answeredCount > 0
+        ? { state: 'EXPIRED', label: 'Review your last drill', to: `/drills/${summary.id}/result` }
+        : { state: 'EXPIRED', label: "Start today's drill", to: '/drills/today' }
+
+    case 'IN_PROGRESS':
+      return { state: 'IN_PROGRESS', label: 'Continue drill', to: `/drills/${summary.id}` }
+
+    default:
+      return { state: 'NOT_STARTED', label: "Start today's drill", to: `/drills/${summary.id}` }
   }
-  if (summary.answeredCount > 0) return { label: 'Resume Drill', to: `/drills/${summary.id}` }
-  return { label: "Start Today's Drill", to: `/drills/${summary.id}` }
 }

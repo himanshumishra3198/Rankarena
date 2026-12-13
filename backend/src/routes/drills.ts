@@ -547,6 +547,22 @@ router.get("/stats", async (req: AuthRequest, res: Response) => {
 
   const held = (stats?.achievements ?? {}) as UnlockedAchievements;
 
+  // Counted from the drills themselves rather than from the running totals,
+  // because a started-and-abandoned session never reaches the tally that
+  // `attempt.ts` keeps when a drill is carried to the end.
+  const byStatus = await prisma.dailyDrill.groupBy({
+    by: ["status"],
+    where: { userId, exam },
+    _count: { _all: true },
+  });
+  const countOf = (st: string) => byStatus.find((r) => r.status === st)?._count._all ?? 0;
+  const sessionCounts = {
+    completed: countOf("COMPLETED"),
+    inProgress: countOf("IN_PROGRESS"),
+    expired: countOf("EXPIRED"),
+    notStarted: countOf("NOT_STARTED"),
+  };
+
   res.json({
     exam,
     streak: streakAsOf(
@@ -559,6 +575,17 @@ router.get("/stats", async (req: AuthRequest, res: Response) => {
     ),
     longestStreak: stats?.longestStreak ?? 0,
     totalDrillsCompleted: stats?.totalDrillsCompleted ?? 0,
+    /**
+     * Sessions by state, so the overview can stop telling somebody with two
+     * open sessions that they have no drills.
+     *
+     * `totalDrillsCompleted` counts only sessions carried to the end and is
+     * the honest answer to "how many have you finished" — but alone it reads
+     * as "you have done nothing", which the homepage then contradicts by
+     * counting every session that produced an answer. All three are reported
+     * so each page can say which it means.
+     */
+    sessions: sessionCounts,
     totalQuestionsAttempted: stats?.totalQuestionsAttempted ?? 0,
     totalCorrect: stats?.totalCorrect ?? 0,
     totalSkipped: stats?.totalSkipped ?? 0,

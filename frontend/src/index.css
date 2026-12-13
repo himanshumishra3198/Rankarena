@@ -4640,7 +4640,11 @@ select.input { cursor: pointer; }
    the room, the summary and the progress page read as one thing.
    ═══════════════════════════════════════════════════════════════════════ */
 .lp {
-  --dr-accent: #fbbf24;
+  /* Violet, the hue the signed-in homepage uses to mark daily training, so
+     the drill reads as the same thing on both pages. It was amber, which
+     matched nothing else and read as a warning. The streak flame keeps its
+     own colour below — that one is about heat, not about training. */
+  --dr-accent: #a78bfa;
   --dr-right: #34d399;
   --dr-wrong: #f87171;
   --dr-skip: #94a3b8;
@@ -4656,14 +4660,12 @@ select.input { cursor: pointer; }
 .lp.db-page { min-height: 100vh; min-height: 100dvh; }
 
 /* ── The dashboard card ─────────────────────────────────────────────── */
-.dr-card {
-  border-color: rgba(251, 191, 36, .28);
-  background: linear-gradient(145deg, rgba(251, 191, 36, .09), var(--lp-surface) 62%);
-}
-.dr-card.is-done {
-  border-color: rgba(52, 211, 153, .3);
-  background: linear-gradient(145deg, rgba(52, 211, 153, .08), var(--lp-surface) 62%);
-}
+/* Flat, like the homepage hero. The amber wash and the green one were the
+   only gradients left on either page; a surface earns attention here by
+   being the one boxed thing, not by being tinted. The border keeps a trace
+   of the state so "done" is still legible at a glance. */
+.dr-card { border-color: var(--lp-border); background: var(--lp-surface); }
+.dr-card.is-done { border-color: rgba(52, 211, 153, .3); }
 .dr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
 .dr-kicker {
   display: block; font-size: 11px; font-weight: 800; letter-spacing: .16em;
@@ -4676,10 +4678,11 @@ select.input { cursor: pointer; }
 .dr-exam { font-size: 12px; font-weight: 700; color: var(--lp-muted); }
 
 /* Streak. The number is the point, so it carries the weight. */
+/* A fact, not a trophy. The tinted amber pill was the only decorated badge
+   left on the page; the flame already says what it is. */
 .dr-streak {
   display: inline-flex; align-items: baseline; gap: 5px; flex-shrink: 0;
-  padding: 7px 13px; border-radius: 30px;
-  background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .3);
+  padding: 0; border: 0; background: none;
 }
 .dr-streak-flame { font-size: 14px; }
 .dr-streak-n {
@@ -4694,7 +4697,7 @@ select.input { cursor: pointer; }
   padding: 4px 11px; border-radius: 20px;
   background: var(--lp-surface-2); border: 1px solid var(--lp-border);
 }
-.dr-chip-accent { color: var(--dr-accent); border-color: rgba(251, 191, 36, .3); }
+.dr-chip-accent { color: var(--dr-accent); border-color: color-mix(in srgb, var(--dr-accent) 32%, transparent); }
 
 /* Today's focus. A short list, because a list of nine topics is not a focus. */
 .dr-focus { margin-bottom: 16px; }
@@ -4716,7 +4719,8 @@ select.input { cursor: pointer; }
 }
 .dr-progress-fill {
   height: 100%; border-radius: 20px; transition: width .3s ease;
-  background: linear-gradient(90deg, var(--dr-accent), #f59e0b);
+  /* Violet, the hue the homepage uses for training, and flat. */
+  background: var(--lp-accent-2);
 }
 .dr-progress-text {
   font-size: 12.5px; font-weight: 750; color: var(--lp-text);
@@ -4729,7 +4733,16 @@ select.input { cursor: pointer; }
   background: rgba(148, 163, 184, .07); border-left: 2px solid var(--lp-border-2);
 }
 .dr-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.dr-go { text-decoration: none; }
+/* Scoped, not global: `.lp-btn-primary` is the whole app's button and the
+   gradient belongs to it elsewhere. This matches the single flat CTA the
+   homepage hero uses, and nothing outside this card is affected. */
+.dr-foot .dr-go {
+  text-decoration: none;
+  background: var(--dh-cta, #3f6ae0);
+  box-shadow: none;
+  min-height: 44px;
+}
+.dr-foot .dr-go:hover { background: var(--dh-cta-hover, #3558c4); transform: none; box-shadow: none; }
 
 /* ── The summary ────────────────────────────────────────────────────── */
 .dr-result { padding-top: 26px; display: flex; flex-direction: column; gap: 20px; }
@@ -4784,29 +4797,14 @@ select.input { cursor: pointer; }
 .dr-review-chev { flex-shrink: 0; font-size: 11px; color: var(--lp-muted); }
 .dr-review-body { padding: 4px 16px 18px; border-top: 1px solid var(--lp-border); }
 
-/* ── Progress & history ─────────────────────────────────────────────── */
-.dr-page { padding-top: 30px; display: flex; flex-direction: column; gap: 20px; }
-.dr-page .mk-head { margin-bottom: 0; }
+/* ── Progress & history ───────────────────────────────────────────────
+   `.dr-page` itself is laid out further down with the rest of the Daily
+   Drill overview; declaring it twice let one rule's padding fight the
+   other's shorthand depending on source order. */
 /* Block, so the section badge below it starts a new line rather than
    sitting alongside the back link. */
 .dr-back { display: block; width: fit-content; margin-bottom: 14px; }
-.dr-exam-pick { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.dr-exam-note { font-size: 12px; color: var(--lp-muted); }
 .dr-tabs { margin-bottom: 0; }
-
-.dr-tiles {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px;
-}
-.dr-tile {
-  display: flex; flex-direction: column; gap: 3px; padding: 18px 18px;
-  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 14px;
-}
-.dr-tile-value {
-  font-size: 26px; font-weight: 850; letter-spacing: -.03em; line-height: 1.05;
-  color: var(--lp-heading); font-variant-numeric: tabular-nums;
-}
-.dr-tile-label { font-size: 12.5px; font-weight: 650; color: var(--lp-text); }
-.dr-tile-hint { font-size: 11px; color: var(--lp-muted); }
 
 /* A mastery meter. Used at three sizes and otherwise identical. */
 .dr-meter {
@@ -6027,4 +6025,109 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
     min-height: 44px;
   }
   .dh-opp-link { padding-top: 0; margin-top: auto; }
+}
+
+
+/* ── Daily Drill overview ─────────────────────────────────────────────────
+   Same language as the signed-in homepage: one boxed card for the thing to
+   act on, flat rows for the things to know, and space instead of borders
+   between groups. */
+.dr-page {
+  display: flex; flex-direction: column; gap: 22px;
+  padding: 32px 24px 64px; max-width: 1040px;
+  --dr2-muted: #a5b1c4;          /* 9.1:1 on the page background */
+  --dh-cta: #3f6ae0;             /* 4.8:1 with white at 15px */
+  --dh-cta-hover: #3558c4;
+}
+
+.dr2-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+}
+.dr2-title { font-size: 30px; line-height: 1.2; margin: 0; font-weight: 700; color: var(--lp-heading); }
+.dr2-sub { margin: 6px 0 0; font-size: 15px; color: var(--dr2-muted); }
+
+/* Two words, a hairline box, no pill or shadow. */
+.dr2-exam { display: inline-flex; gap: 2px; border: 1px solid var(--lp-border); border-radius: 9px; padding: 2px; }
+.dr2-exam-btn {
+  font: inherit; font-size: 13px; line-height: 1; padding: 8px 14px; min-height: 36px;
+  background: none; border: 0; border-radius: 7px; color: var(--dr2-muted);
+  cursor: pointer; white-space: nowrap;
+}
+.dr2-exam-btn:hover:not(:disabled) { color: var(--lp-heading); }
+.dr2-exam-btn.is-on { background: var(--lp-surface); color: var(--lp-heading); font-weight: 600; }
+.dr2-exam-btn:disabled { opacity: .6; cursor: default; }
+.dr2-exam-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+
+.dr2-record-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-top: 10px;
+}
+.dr2-record-title { font-size: 18px; font-weight: 700; margin: 0; color: var(--lp-heading); }
+
+/* The borderless summary, reusing the homepage's metric rhythm. */
+.dr2-metrics { padding-top: 4px; }
+/* `.dh-metric span` is a block — it is the metric's label. These units sit
+   inside the number itself, so they have to opt back out or "1" and "day"
+   land on separate lines. */
+.dh-metric b .dr2-unit {
+  display: inline; font-size: 15px; font-weight: 600;
+  color: var(--dr2-muted); margin: 0;
+}
+
+.dr2-trend {
+  border-top: 1px solid var(--lp-border); padding-top: 20px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.dr2-trend-title { font-size: 15px; font-weight: 600; margin: 0; color: var(--lp-heading); }
+
+/* The empty overview: what exists, what unlocks, and the way back. */
+.dr2-empty {
+  border: 1px solid var(--lp-border); border-radius: 14px;
+  background: var(--lp-surface); padding: 22px 24px;
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
+}
+.dr2-empty-title { font-size: 17px; font-weight: 700; margin: 0; color: var(--lp-heading); }
+.dr2-empty-body { margin: 0; font-size: 14px; color: var(--dr2-muted); line-height: 1.6; max-width: 62ch; }
+.dr2-empty-link {
+  margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--lp-accent);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 24px;
+}
+.dr2-empty-link:hover { text-decoration: underline; }
+.dr2-empty-link:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+
+/* Where this page stops and the Skill Tree begins, said once. */
+.dr2-boundary {
+  margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--lp-border);
+  font-size: 13px; color: var(--dr2-muted); line-height: 1.6;
+}
+
+/* A diagnostic, described by section rather than by four concept names. */
+.dr-spread { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.dr-spread-item { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--lp-text); }
+.dr-spread-name { color: var(--lp-text); }
+.dr-spread-n {
+  font-variant-numeric: tabular-nums; font-size: 12px; color: var(--dr2-muted);
+  border: 1px solid var(--lp-border); border-radius: 5px; padding: 0 6px; min-width: 22px; text-align: center;
+}
+.dr-why { margin: 10px 0 0; font-size: 13px; color: var(--dr2-muted); line-height: 1.55; max-width: 62ch; }
+.dr-unrated { font-size: 12.5px; color: var(--dr2-muted); }
+
+/* The one text link outside the tab strip gets the same focus ring and the
+   same coarse-pointer hit area as the homepage's links. */
+.dr-tree-link:focus-visible,
+.dr2-empty-link:focus-visible {
+  outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .dr-tree-link, .dr2-empty-link { display: inline-flex; align-items: center; gap: .35em; min-height: 44px; }
+}
+
+@media (max-width: 760px) {
+  .dr-page { padding: 20px 16px 48px; gap: 18px; }
+  .dr2-title { font-size: 24px; }
+  .dr2-head { flex-direction: column; align-items: stretch; }
+  .dr2-exam { align-self: flex-start; }
+  .dr2-exam-btn { min-height: 44px; }
+  .dr2-metrics { flex-direction: column; gap: 16px; }
 }

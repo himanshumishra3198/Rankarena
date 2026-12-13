@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import api from '../lib/api'
 import { usePageMeta } from '../lib/seo'
 import LandingNav from '../components/landing/LandingNav'
-import LandingFooter from '../components/landing/LandingFooter'
+import MinimalFooter from '../components/MinimalFooter'
 import { ActivityHeatmap } from '../components/ActivityHeatmap'
 import DailyDrill from '../components/dashboard/DailyDrill'
 import { examLabel } from '../components/ExamBadge'
@@ -48,6 +48,8 @@ export default function Drills() {
   const [failed, setFailed] = useState<Record<string, boolean>>({})
   const [loading, setLoading] = useState(true)
   const [savingExam, setSavingExam] = useState(false)
+  /* Whether the selected exam has a session at all, reported by the card. */
+  const [drillAvailable, setDrillAvailable] = useState(true)
 
   // The stored preference decides which exam's record is shown, so it is read
   // before anything else and the picker reflects it.
@@ -118,6 +120,10 @@ export default function Drills() {
 
   const today = istToday()
 
+  /* Sessions begun and not carried to the end. The empty overview states
+     this rather than reporting a bare zero that the homepage contradicts. */
+  const started = (stats?.sessions?.inProgress ?? 0) + (stats?.sessions?.expired ?? 0)
+
   const weakest = useMemo(
     () =>
       (mastery?.concepts ?? [])
@@ -135,33 +141,41 @@ export default function Drills() {
       <LandingNav active="Daily Drill" />
 
       <main className="lp-shell dr-page">
-        <header className="mk-head">
-          <span className="mk-badge">Daily Drills</span>
-          <h1 className="mk-title">Your training record</h1>
-          <p className="mk-sub">
-            A drill a day, built from what you got wrong, what you are due to revise and what you have not met
-            yet. Nothing here touches your contest rating — it is a different kind of number.
-          </p>
+        {/* Heading and exam switcher share one line: the old header spent
+            four lines of prose explaining a feature the card below
+            demonstrates. */}
+        <header className="dr2-head">
+          <div>
+            <h1 className="dr2-title">Daily Drill</h1>
+            <p className="dr2-sub">Personalized practice. Build mastery, one drill at a time.</p>
+          </div>
+          <div className="dr2-exam" role="group" aria-label="Examination">
+            {EXAM_KEYS.map(e => (
+              <button
+                key={e}
+                type="button"
+                className={`dr2-exam-btn ${exam === e ? 'is-on' : ''}`}
+                aria-pressed={exam === e}
+                disabled={savingExam}
+                onClick={() => chooseExam(e)}
+              >
+                {examLabel(e)}
+              </button>
+            ))}
+          </div>
         </header>
 
-        {/* Which exam's record. */}
-        <div className="dr-exam-pick" role="group" aria-label="Examination">
-          {EXAM_KEYS.map(e => (
-            <button
-              key={e}
-              type="button"
-              className={`mk-chip ${exam === e ? 'is-on' : ''}`}
-              aria-pressed={exam === e}
-              disabled={savingExam}
-              onClick={() => chooseExam(e)}
-            >
-              {examLabel(e)}
-            </button>
-          ))}
-          <span className="dr-exam-note">Progress is kept separately for each examination.</span>
-        </div>
+        {/* Keyed by exam so switching remounts the card: that resets it to
+            its own loading state without a synchronous setState inside an
+            effect, which the React compiler rejects as a cascading render. */}
+        <DailyDrill key={exam ?? 'default'} onOwnPage exam={exam} onAvailability={setDrillAvailable} />
 
-        <DailyDrill />
+        <div className="dr2-record-head">
+          <h2 className="dr2-record-title">Training record</h2>
+          {/* Skill Tree is the whole syllabus; this page is today's session
+              and the sessions behind it. One link, no duplicated content. */}
+          <Link className="dr-tree-link" to="/skill-tree">Skill tree <span aria-hidden="true">&rarr;</span></Link>
+        </div>
 
         <nav className="mk-tabs dr-tabs" aria-label="Sections">
           {([
@@ -178,9 +192,6 @@ export default function Drills() {
               {label}
             </button>
           ))}
-          {/* A page rather than a tab: the tree is the whole syllabus, not
-              one of this page's panels, and it has its own exam picker. */}
-          <Link className="dr-tree-link" to="/skill-tree">Skill tree &rarr;</Link>
         </nav>
 
         {loading ? (
@@ -198,98 +209,80 @@ export default function Drills() {
                 </button>
               </Panel>
             ) : stats.totalDrillsCompleted === 0 ? (
-              <Panel title="Overview">
-                <p className="db-empty-line">
-                  No finished drills yet. Complete today's and this page starts filling in — accuracy over time,
-                  which concepts are moving, and the streak.
+              /* Not "no drills yet" when two are sitting open. The homepage
+                 counts sessions that produced answers and this page counted
+                 only finished ones, so the two pages contradicted each
+                 other about the same record. Both numbers are stated. */
+              <section className="dr2-empty">
+                <h3 className="dr2-empty-title">Your first completed drill unlocks insights</h3>
+                <p className="dr2-empty-body">
+                  {started > 0
+                    ? `You have ${started} session${started === 1 ? '' : 's'} open and none finished yet. `
+                    : ''}
+                  Accuracy trends, training consistency and the concepts to revisit all appear here once a
+                  drill is carried to the end.
                 </p>
-              </Panel>
+                {/* Back to the session above rather than a dead end, and
+                    only when there is a session: on an exam with no eligible
+                    questions this would be a link to nothing. */}
+                {drillAvailable ? (
+                  <Link className="dr2-empty-link" to="/drills/today">
+                    Go to today&rsquo;s drill <span aria-hidden="true">→</span>
+                  </Link>
+                ) : (
+                  <Link className="dr2-empty-link" to="/mocks">
+                    Practise a mock test instead <span aria-hidden="true">→</span>
+                  </Link>
+                )}
+              </section>
             ) : (
               <>
-                <div className="dr-tiles">
-                  <Tile value={String(stats.streak)} label="Current streak" hint={`Longest ${stats.longestStreak}`} />
-                  <Tile value={String(stats.totalDrillsCompleted)} label="Drills completed" />
-                  <Tile value={String(stats.totalQuestionsAttempted)} label="Questions solved" />
-                  <Tile
-                    value={
-                      stats.totalQuestionsAttempted
+                {/* Borderless, like the homepage strip: a box means
+                    "choose this" and these are things to know. */}
+                <div className="dh-metrics dr2-metrics">
+                  <div className="dh-metric">
+                    <b>{stats.totalDrillsCompleted}</b>
+                    <span>Drills completed</span>
+                    <small>
+                      {started > 0 ? `${started} more started` : `Longest streak ${stats.longestStreak}`}
+                    </small>
+                  </div>
+                  <div className="dh-metric">
+                    <b>
+                      {stats.totalQuestionsAttempted
                         ? `${Math.round((stats.totalCorrect / stats.totalQuestionsAttempted) * 100)}%`
-                        : '—'
-                    }
-                    label="Overall accuracy"
-                    hint={`Best drill ${stats.bestAccuracy}%`}
-                  />
-                  <Tile value={String(stats.conceptsMastered)} label="Concepts mastered" hint={`of ${stats.conceptsTouched} met`} />
-                  <Tile value={String(stats.conceptsDue)} label="Due for revision" />
+                        : '—'}
+                    </b>
+                    <span>Accuracy</span>
+                    <small>of {stats.totalQuestionsAttempted} answered</small>
+                  </div>
+                  <div className="dh-metric">
+                    <b>{stats.streak}<span className="dr2-unit"> day{stats.streak === 1 ? '' : 's'}</span></b>
+                    <span>Current streak</span>
+                    <small>Longest {stats.longestStreak}</small>
+                  </div>
+                  <div className="dh-metric">
+                    <b>{stats.conceptsMastered}<span className="dr2-unit">/{stats.conceptsTouched}</span></b>
+                    <span>Concepts mastered</span>
+                    <small>{stats.conceptsDue} due for revision</small>
+                  </div>
                 </div>
 
-                <Panel title="Training activity">
-                  <ActivityHeatmap heatmap={stats.activity} />
-                  <p className="dr-legend-note">One square per day, shaded by how many drill questions you answered.</p>
-                </Panel>
-
-                <div className="db-grid-2">
-                  <Panel title="Accuracy over time">
-                    {stats.accuracyOverTime.length < 2 ? (
-                      <p className="db-empty-line">Two drills are needed before there is a trend to draw.</p>
-                    ) : (
-                      <Sparkline
-                        points={stats.accuracyOverTime.map(p => ({ label: p.date, value: p.accuracy }))}
-                        suffix="%"
-                      />
-                    )}
-                  </Panel>
-
-                  <Panel title="Difficulty you are being asked">
-                    {stats.difficultyOverTime.length === 0 ? (
-                      <p className="db-empty-line">Nothing to show yet.</p>
-                    ) : (
-                      <DifficultyBars rows={stats.difficultyOverTime.slice(-14)} />
-                    )}
-                  </Panel>
-                </div>
-
-                <Panel title="Mastery by section">
-                  {stats.subjectMastery.length === 0 ? (
-                    <p className="db-empty-line">Nothing recorded yet.</p>
+                {/* One chart. The difficulty bars, the activity heatmap and
+                    the milestone grid moved to History, where a record over
+                    time belongs; section mastery moved to Concepts, next to
+                    the link to the tree that owns the full map. */}
+                <section className="dr2-trend">
+                  <h3 className="dr2-trend-title">Accuracy over time</h3>
+                  {stats.accuracyOverTime.length < 2 ? (
+                    <p className="db-empty-line">Two finished drills are needed before there is a trend to draw.</p>
                   ) : (
-                    <ul className="dr-subjects">
-                      {stats.subjectMastery.map(s => (
-                        <li key={s.subject} className="dr-subject">
-                          <span className="dr-subject-name" style={{ color: SUBJECT_COLOR[s.subject] }}>
-                            {SUBJECT_LABEL[s.subject] ?? s.subject}
-                          </span>
-                          <span className="dr-subject-meta">
-                            {s.concepts} concept{s.concepts === 1 ? '' : 's'} · {s.attempts} attempt
-                            {s.attempts === 1 ? '' : 's'}
-                            {s.accuracy !== null && ` · ${s.accuracy}% accurate`}
-                          </span>
-                          <span className="dr-meter">
-                            <span
-                              className="dr-meter-fill"
-                              style={{ width: `${s.averageMastery}%`, background: masteryColor(s.averageMastery) }}
-                            />
-                          </span>
-                          <span className="dr-subject-score">{s.averageMastery}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <Sparkline
+                      points={stats.accuracyOverTime.map(p => ({ label: p.date, value: p.accuracy }))}
+                      suffix="%"
+                    />
                   )}
-                </Panel>
-
-                <Panel title="Milestones">
-                  <ul className="dr-badges">
-                    {stats.achievements.map(a => (
-                      <li key={a.code} className={`dr-badge ${a.unlockedAt ? 'is-on' : ''}`} title={a.description}>
-                        <span className="dr-badge-icon" aria-hidden="true">{a.icon}</span>
-                        <span className="dr-badge-label">{a.label}</span>
-                        <span className="dr-badge-sub">
-                          {a.unlockedAt ? drillDateLabel(a.unlockedAt.slice(0, 10)) : a.description}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </Panel>
+                </section>
               </>
             )}
           </>
@@ -309,6 +302,36 @@ export default function Drills() {
                 {due.length > 0 && (
                   <Panel title="Due for revision">
                     <ConceptList concepts={due} />
+                  </Panel>
+                )}
+
+                {stats && stats.subjectMastery.length > 0 && (
+                  <Panel title="Mastery by section">
+                    <ul className="dr-subjects">
+                      {stats.subjectMastery.map(sm => (
+                        <li key={sm.subject} className="dr-subject">
+                          <span className="dr-subject-name" style={{ color: SUBJECT_COLOR[sm.subject] }}>
+                            {SUBJECT_LABEL[sm.subject] ?? sm.subject}
+                          </span>
+                          <span className="dr-subject-meta">
+                            {sm.concepts} concept{sm.concepts === 1 ? '' : 's'} · {sm.attempts} attempt
+                            {sm.attempts === 1 ? '' : 's'}
+                            {sm.accuracy !== null && ` · ${sm.accuracy}% accurate`}
+                          </span>
+                          <span className="dr-meter">
+                            <span className="dr-meter-fill" style={{ width: `${sm.averageMastery}%`, background: masteryColor(sm.averageMastery) }} />
+                          </span>
+                          <span className="dr-subject-score">{sm.averageMastery}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {/* The boundary, stated where somebody might otherwise
+                        expect this page to own it. */}
+                    <p className="dr2-boundary">
+                      This is what your drills have measured. The{' '}
+                      <Link to="/skill-tree">Skill Tree</Link> holds the whole syllabus — every
+                      concept, drilled or not, and how they relate.
+                    </p>
                   </Panel>
                 )}
 
@@ -344,7 +367,19 @@ export default function Drills() {
             )}
           </>
         ) : (
-          <Panel title="Previous drills">
+          <>
+            <Panel title="Training activity">
+              <ActivityHeatmap heatmap={stats?.activity ?? {}} />
+              <p className="dr-legend-note">One square per day, shaded by how many drill questions you answered.</p>
+            </Panel>
+
+            {stats && stats.difficultyOverTime.length > 0 && (
+              <Panel title="Difficulty you are being asked">
+                <DifficultyBars rows={stats.difficultyOverTime.slice(-14)} />
+              </Panel>
+            )}
+
+            <Panel title="Previous drills">
             {failed.history ? (
               <p className="db-empty-line">Couldn't load your drill history.</p>
             ) : history.length === 0 ? (
@@ -404,11 +439,32 @@ export default function Drills() {
                 </table>
               </div>
             )}
-          </Panel>
+            </Panel>
+
+            {stats && stats.achievements.length > 0 && (
+              /* Milestones are drill-native and carry real unlock dates, so
+                 they stay — demoted from the Overview, which the brief
+                 reserves for a summary and one trend, to the record of what
+                 has happened over time. */
+              <Panel title="Milestones">
+                <ul className="dr-badges">
+                  {stats.achievements.map(a => (
+                    <li key={a.code} className={`dr-badge ${a.unlockedAt ? 'is-on' : ''}`} title={a.description}>
+                      <span className="dr-badge-icon" aria-hidden="true">{a.icon}</span>
+                      <span className="dr-badge-label">{a.label}</span>
+                      <span className="dr-badge-sub">
+                        {a.unlockedAt ? drillDateLabel(a.unlockedAt.slice(0, 10)) : a.description}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+          </>
         )}
       </main>
 
-      <LandingFooter />
+      <MinimalFooter />
     </div>
   )
 }
@@ -424,15 +480,6 @@ function Panel({ title, children }: { title: string; children: React.ReactNode }
   )
 }
 
-function Tile({ value, label, hint }: { value: string; label: string; hint?: string }) {
-  return (
-    <div className="dr-tile">
-      <span className="dr-tile-value">{value}</span>
-      <span className="dr-tile-label">{label}</span>
-      {hint && <span className="dr-tile-hint">{hint}</span>}
-    </div>
-  )
-}
 
 function ConceptList({ concepts, detailed }: { concepts: ConceptMastery[]; detailed?: boolean }) {
   return (
