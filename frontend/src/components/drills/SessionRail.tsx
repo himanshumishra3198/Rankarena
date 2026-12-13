@@ -11,11 +11,16 @@ import {
 /**
  * The session rail: what is happening to the candidate as they work.
  *
- * Three panels, in the order they matter while solving — how the session is
- * going, where the current concept stands, and why this question is in front
- * of them. Everything here comes from the server: the mastery score is the
- * stored one, the focus sentence was written against the stored record, and
- * a panel with nothing true to say renders nothing rather than filler.
+ * Two panels, in the order they matter while solving — how the session is
+ * going, and where the current concept stands with the one reason this
+ * question is in front of them. Everything here comes from the server: the
+ * mastery score is the stored one and the reason was written against the
+ * stored record.
+ *
+ * A concept nobody has been asked about shows "Not assessed" and no number.
+ * It used to show 0/100, an empty bar and "Beginner" alongside those words —
+ * three ways of describing a measured low ability, for a concept that has
+ * not been measured at all.
  *
  * On a narrow screen the whole rail collapses behind one summary row, which
  * is the mobile design: the question keeps the screen, and the statistics are
@@ -41,18 +46,23 @@ export default function SessionRail({
   totals,
   concept,
   focus,
-  nextUp,
+  elapsed,
   /** The movement the last answer caused, while that answer is on screen. */
   lastDelta,
 }: {
   totals: SessionTotals
   concept: ConceptStanding | null
   focus: QuestionFocus | null
-  nextUp: string | null
+  /** Session time so far, pre-formatted. The header's clock is the question's. */
+  elapsed: string | null
   lastDelta: number | null
 }) {
   const [open, setOpen] = useState(false)
   const accuracy = accuracyOf(totals)
+  /* The server returns 'NEW' exactly when `totalAttempts === 0`. Both are
+     checked, so neither a stale state nor a stale count can reintroduce a
+     score for a concept nobody has been asked about. */
+  const assessed = Boolean(concept && concept.totalAttempts > 0 && concept.state !== 'NEW')
 
   return (
     <aside className="dq-rail" aria-label="Session statistics">
@@ -72,65 +82,83 @@ export default function SessionRail({
 
       <div className={`dq-rail-body ${open ? 'is-open' : ''}`}>
         <section className="dq-panel">
-          <h2 className="dq-panel-title">Today's performance</h2>
-          <div className="dq-grid">
-            <Figure
-              label="Accuracy"
-              value={accuracy === null ? '—' : `${accuracy}%`}
-              tone={accuracy === null ? 'none' : accuracy >= 60 ? 'good' : 'bad'}
-            />
-            <Figure label="Completed" value={`${totals.completed}/${totals.total}`} />
-            <Figure label="Correct" value={String(totals.correct)} tone="good" />
-            <Figure label="Incorrect" value={String(totals.incorrect)} tone="bad" />
-          </div>
-          <div className="dq-panel-foot">
-            <span className={totals.streak > 0 ? 'dq-run' : 'dq-run is-none'}>
-              {totals.streak} correct in a row
-            </span>
-            <span className="dq-muted">{totals.skipped} skipped</span>
-          </div>
+          <h2 className="dq-panel-title">Session progress</h2>
+          <p className="dq-count">
+            {totals.completed}<span className="dq-count-of">/{totals.total}</span>
+          </p>
+          {/* Before the first answer there is nothing to count. Six zeros and
+              a dash told the learner less than one sentence does, and read as
+              a scoreboard on a page that is not a test. */}
+          {totals.completed === 0 ? (
+            <p className="dq-pre">Accuracy appears after your first answer.</p>
+          ) : (
+            <>
+              <p className="dq-tally">
+                <span className="is-good">{totals.correct} correct</span>
+                <span className="dq-dot" aria-hidden="true">·</span>
+                <span className="is-bad">{totals.incorrect} incorrect</span>
+                {totals.skipped > 0 && (
+                  <>
+                    <span className="dq-dot" aria-hidden="true">·</span>
+                    <span>{totals.skipped} skipped</span>
+                  </>
+                )}
+              </p>
+              {accuracy !== null && (
+                <p className="dq-acc">
+                  {accuracy}% accuracy
+                  <span className="dq-muted"> across {totals.correct + totals.incorrect} answered</span>
+                </p>
+              )}
+            </>
+          )}
+          {elapsed !== null && (
+            /* Session time lives here; the header's clock is the question's.
+               One figure labelled "elapsed" served as both and changed
+               meaning as the session went on. */
+            <p className="dq-session-time">
+              <span className="dq-muted">Session time</span> <span className="lp-num">{elapsed}</span>
+            </p>
+          )}
         </section>
 
         {concept && (
           <section className="dq-panel">
             <h2 className="dq-panel-title">Concept mastery</h2>
-            <div className="dq-concept-row">
-              <span className="dq-concept-name">{concept.label}</span>
-              <span className="dq-concept-score">{concept.masteryScore}/100</span>
-            </div>
-            <MasteryBar score={concept.masteryScore} />
-            <div className="dq-panel-foot">
-              <span className="dq-muted">{concept.level.name}</span>
-              {lastDelta !== null && lastDelta !== 0 ? (
-                <span className={lastDelta > 0 ? 'dq-delta is-up' : 'dq-delta is-down'}>
-                  {signed(lastDelta)} this answer
-                </span>
-              ) : (
-                <span style={{ color: CONCEPT_STATE_COLOR[concept.state] }}>{concept.stateLabel}</span>
-              )}
-            </div>
-            {concept.totalAttempts > 0 && (
-              <p className="dq-concept-meta">
-                {concept.correctAttempts} of {concept.totalAttempts} right on this concept ·{' '}
-                {SUBJECT_SHORT[concept.subject] ?? concept.subject}
-              </p>
-            )}
-          </section>
-        )}
+            <p className="dq-concept-name">{concept.label}</p>
 
-        {/* Rendered only when the server had something true to say. A panel
-            headed "Training focus" with invented copy under it is exactly
-            what this feature is not allowed to do. */}
-        {(focus?.detail || nextUp) && (
-          <section className="dq-panel">
-            <h2 className="dq-panel-title">Training focus</h2>
-            {focus?.detail && <p className="dq-focus-text">{focus.detail}</p>}
-            {nextUp && (
-              <div className="dq-panel-foot">
-                <span className="dq-muted">Next up</span>
-                <span className="dq-next">{nextUp}</span>
-              </div>
+            {assessed ? (
+              <>
+                <div className="dq-concept-row">
+                  <span className="dq-concept-score">{concept.masteryScore}<span className="dq-of">/100</span></span>
+                  {lastDelta !== null && lastDelta !== 0 && (
+                    <span className={lastDelta > 0 ? 'dq-delta is-up' : 'dq-delta is-down'}>
+                      {signed(lastDelta)} this answer
+                    </span>
+                  )}
+                </div>
+                <MasteryBar score={concept.masteryScore} />
+                <p className="dq-panel-foot">
+                  <span className="dq-muted">{concept.level.name}</span>
+                  <span style={{ color: CONCEPT_STATE_COLOR[concept.state] }}>{concept.stateLabel}</span>
+                </p>
+                <p className="dq-concept-meta">
+                  {concept.correctAttempts} of {concept.totalAttempts} right on this concept ·{' '}
+                  {SUBJECT_SHORT[concept.subject] ?? concept.subject}
+                </p>
+              </>
+            ) : (
+              /* No evidence yet. A score of 0, a bar at zero and the label
+                 "Beginner" all describe a measured low ability, which is a
+                 different thing from never having been asked — and the panel
+                 was showing all three beside the words "Not assessed". */
+              <p className="dq-unassessed">Not assessed</p>
             )}
+
+            {/* The one selection reason, here rather than in a panel of its
+                own: "Finding your level" sat on the question card while
+                "Training focus" repeated it in longer words below. */}
+            {focus?.detail && <p className="dq-why">{focus.detail}</p>}
           </section>
         )}
       </div>
@@ -138,22 +166,6 @@ export default function SessionRail({
   )
 }
 
-function Figure({
-  label,
-  value,
-  tone = 'none',
-}: {
-  label: string
-  value: string
-  tone?: 'good' | 'bad' | 'none'
-}) {
-  return (
-    <div className="dq-figure">
-      <span className="dq-figure-label">{label}</span>
-      <span className={`dq-figure-value is-${tone}`}>{value}</span>
-    </div>
-  )
-}
 
 /**
  * The mastery meter, animated on change.

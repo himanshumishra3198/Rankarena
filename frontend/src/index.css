@@ -4953,21 +4953,25 @@ select.input { cursor: pointer; }
 .dq-muted { color: var(--lp-muted); font-size: 12.5px; }
 .dq-dot { color: var(--lp-muted); margin: 0 7px; }
 
-/* ── Header ─────────────────────────────────────────────────────────── */
+/* ── Header ───────────────────────────────────────────────────────────
+   One line. A breadcrumb, a 36px title and a tagline were 110px of chrome
+   on a page the reader is already inside, and they pushed the question
+   itself below the fold on a laptop. */
 .dq-head {
-  display: flex; align-items: flex-start; justify-content: space-between;
-  gap: 20px; flex-wrap: wrap; margin-bottom: 22px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 18px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--lp-border);
 }
-.dq-crumb {
-  display: block; font-size: 11.5px; font-weight: 800; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--lp-accent); margin-bottom: 7px;
+.dq-head-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dq-back {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px;
+  font-size: 15px; font-weight: 700; color: var(--lp-heading); text-decoration: none;
 }
-.dq-title {
-  font-size: clamp(27px, 3.6vw, 36px); line-height: 1.08; font-weight: 820;
-  letter-spacing: -.03em; color: var(--lp-heading); margin: 0;
-}
-.dq-sub { font-size: 14px; color: var(--lp-muted); margin: 7px 0 0; }
+.dq-back:hover { color: var(--lp-accent); }
+.dq-back:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+.dq-exam { font-size: 12.5px; color: var(--lp-muted); }
 .dq-head-side { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dq-time-label { font-size: 12px; color: var(--lp-muted); }
 
 .dq-streak {
   font-size: 13.5px; font-weight: 800; color: var(--dq-amber);
@@ -4979,18 +4983,20 @@ select.input { cursor: pointer; }
 }
 
 /* The language switch, as one bordered pill with a divider between halves. */
-.dq-lang {
-  display: inline-flex; align-items: stretch; overflow: hidden;
-  border: 1px solid var(--lp-border-2); border-radius: 11px;
-}
+/* Quiet, and on the same line as the timer, as the reference has it. It
+   used to be a bordered pill group in the header, which gave a control the
+   reader touches once the weight of the primary action. */
+.dq-lang { display: inline-flex; align-items: center; gap: 2px; }
 .dq-lang-btn {
-  padding: 7px 15px; font: inherit; font-size: 13.5px; font-weight: 600;
-  color: var(--lp-muted); background: transparent; border: none; cursor: pointer;
-  transition: color .15s, background .15s;
+  padding: 5px 9px; font: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--lp-muted); background: transparent;
+  border: 1px solid transparent; border-radius: 7px; cursor: pointer;
+  transition: color .15s, border-color .15s; min-height: 28px;
 }
-.dq-lang-btn + .dq-lang-btn { border-left: 1px solid var(--lp-border); }
 .dq-lang-btn:hover { color: var(--lp-heading); }
-.dq-lang-btn.is-on { color: var(--lp-heading); background: var(--lp-surface-2); }
+.dq-lang-btn.is-on { color: var(--lp-heading); border-color: var(--lp-border); }
+.dq-lang-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+@media (pointer: coarse), (max-width: 760px) { .dq-lang-btn { min-height: 44px; } }
 
 .dq-tools { display: inline-flex; gap: 6px; }
 .dq-tool {
@@ -5017,20 +5023,32 @@ select.input { cursor: pointer; }
    happened — which is what a training session's progress actually is. */
 .dq-seg { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .dq-seg-item { flex: 1 1 0; min-width: 0; }
+/* Eight pixels of bar, a real hit area around it.
+   A fifteen-segment strip cannot give each segment 44px of height and stay
+   a strip, so the visible bar is drawn by `background-clip: content-box`
+   inside a taller transparent box: the target is tappable, the strip still
+   looks like a strip. */
 .dq-seg-hit {
   display: block; width: 100%; height: 8px; padding: 0;
   border: 1px solid transparent; border-radius: 20px; cursor: default;
   background: rgba(148, 163, 184, .16);
   transition: background .25s ease, transform .15s ease, border-color .15s;
 }
+/* The touch hit area is set in the narrow-screen block further down, where
+   the other `.dq-seg` sizing lives — declaring it twice let the later rule
+   silently undo this one. */
 button.dq-seg-hit { cursor: pointer; }
 button.dq-seg-hit:hover { transform: scaleY(1.5); }
-.dq-seg-item.is-correct .dq-seg-hit { background: var(--dq-right); }
-.dq-seg-item.is-incorrect .dq-seg-hit { background: var(--dq-wrong); }
-.dq-seg-item.is-skipped .dq-seg-hit { background: var(--dq-skip); }
+/* `background-color`, not the `background` shorthand: the shorthand resets
+   `background-clip`, and these selectors outrank the narrow-screen rule that
+   sets it — which drew the answered segments as fat blobs on mobile while
+   the unanswered ones stayed thin. */
+.dq-seg-item.is-correct .dq-seg-hit { background-color: var(--dq-right); }
+.dq-seg-item.is-incorrect .dq-seg-hit { background-color: var(--dq-wrong); }
+.dq-seg-item.is-skipped .dq-seg-hit { background-color: var(--dq-skip); }
 /* An unanswered question the candidate is on: brand blue, so "here" reads
    even before there is a verdict to colour it with. */
-.dq-seg-item.is-upcoming.is-current .dq-seg-hit { background: var(--lp-accent); }
+.dq-seg-item.is-upcoming.is-current .dq-seg-hit { background-color: var(--lp-accent); }
 /* The ring is "you are here", and it layers over whatever the verdict
    painted — an answered question the candidate has stepped back to keeps its
    green or red and still shows where they are. It is also the second signal
@@ -5279,6 +5297,16 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
   font: inherit; font-size: 11.5px; padding: 2px 7px; border-radius: 6px;
   background: var(--lp-surface-2); border: 1px solid var(--lp-border);
 }
+/* The exit link, with a hit area that matches everything else. */
+.dq-leave .lp-link-arrow {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px;
+}
+.dq-leave .lp-link-arrow:focus-visible {
+  outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .dq-leave .lp-link-arrow { min-height: 44px; }
+}
 .dq-leave {
   display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--dq-line);
@@ -5289,7 +5317,35 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
 .dq-room.is-focused .dq-page { padding-top: 34px; max-width: 820px; }
 .dq-room.is-focused .dq-layout { grid-template-columns: minmax(0, 1fr); }
 .dq-room.is-focused .dq-rail { display: none; }
-.dq-room.is-focused .dq-sub { display: none; }
+/* The tagline it used to hide is gone from the header entirely now. */
+
+/* ── Session rail, reworked ───────────────────────────────────────────
+   Two panels instead of three, and no grid of zeros before the first
+   answer. */
+.dq-count {
+  margin: 0; font-size: 28px; font-weight: 700; line-height: 1.1;
+  color: var(--lp-heading); font-variant-numeric: tabular-nums;
+}
+.dq-count-of { font-size: 17px; font-weight: 600; color: var(--lp-muted); }
+.dq-pre { margin: 8px 0 0; font-size: 12.5px; color: var(--lp-muted); line-height: 1.5; }
+.dq-tally { margin: 8px 0 0; font-size: 13px; color: var(--lp-text); }
+.dq-tally .is-good { color: var(--lp-up); }
+.dq-tally .is-bad { color: #f87171; }
+.dq-acc { margin: 4px 0 0; font-size: 13px; color: var(--lp-text); }
+.dq-session-time {
+  margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--lp-border);
+  font-size: 12.5px; color: var(--lp-text);
+}
+
+/* Not assessed is a sentence, not a zero. */
+.dq-unassessed { margin: 6px 0 0; font-size: 17px; font-weight: 700; color: var(--lp-text); }
+.dq-concept-name { margin: 0; font-size: 13px; color: var(--lp-muted); }
+.dq-of { font-size: 15px; font-weight: 600; color: var(--lp-muted); }
+/* The one selection reason, where the duplicate panel used to be. */
+.dq-why {
+  margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--lp-border);
+  font-size: 12.5px; color: var(--lp-muted); line-height: 1.55;
+}
 
 /* ── The completion page ────────────────────────────────────────────── */
 .dq-tiles {
@@ -5378,7 +5434,11 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
   .dq-kbd-hint { display: none; }
   .dq-grid { gap: 12px 10px; }
   .dq-seg { gap: 4px; }
-  .dq-seg-hit { height: 6px; }
+  /* 6px of bar inside a 30px tappable box. `background-clip: content-box`
+     keeps the strip looking like a strip while the target is reachable with
+     a thumb — fifteen segments cannot each be 44px tall and still be a
+     strip, which is what "where practical" means here. */
+  .dq-seg-hit { height: 30px; padding: 12px 0; background-clip: content-box; border-radius: 4px; }
 }
 
 /* Milestones unlocked by the session just finished. Rendered only when
@@ -5814,6 +5874,17 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
   gap: 16px; flex-wrap: wrap; margin-top: 20px;
 }
 .dh-hero-cta { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+/* The solving page's one filled button, flat like the homepage hero's.
+   Scoped: `.lp-btn-primary` is the whole app's button and keeps its
+   gradient everywhere else. */
+.dq-primary {
+  background: var(--dh-cta, #3f6ae0);
+  box-shadow: none;
+  min-height: 44px;
+}
+.dq-primary:hover:not(:disabled) { background: var(--dh-cta-hover, #3558c4); transform: none; box-shadow: none; }
+.dq-primary:disabled { background: var(--lp-surface-2, #1a2132); color: var(--lp-muted); box-shadow: none; }
+
 /* The single filled button on the page. Flat, not a gradient, and dark
    enough that its white label clears 4.5:1. */
 .dh-hero-cta .lp-btn-primary {

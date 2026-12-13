@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../lib/api'
 import { usePageMeta } from '../lib/seo'
-import LandingNav from '../components/landing/LandingNav'
 import { QuestionContext } from '../components/QuestionContent'
 import { RichText } from '../components/RichText'
 import ReportModal from '../components/ReportModal'
@@ -23,7 +22,6 @@ import {
 } from '../lib/sound'
 import {
   duration,
-  REASON_LABEL,
   signed,
   type DrillRoomQuestion,
   type DrillRoomResponse,
@@ -198,6 +196,10 @@ export default function DrillRoom() {
 
   /** Session time: what has been recorded, plus the question in hand. */
   const sessionSeconds = (drill?.answeredSeconds ?? 0) + (answered ? 0 : elapsed)
+  /* This question alone. Once answered it shows what the attempt actually
+     took — the figure the engine recorded — rather than freezing at whatever
+     the running clock happened to say. */
+  const questionSeconds = answered ? (current?.attempt?.timeTakenSeconds ?? elapsed) : elapsed
 
   function changeLanguage(nextLanguage: Language) {
     setPreferredLanguage(nextLanguage)
@@ -418,10 +420,16 @@ export default function DrillRoom() {
 
   if (phase === 'loading') {
     return (
-      <div className="lp db-page">
-        <LandingNav active="Daily Drill" />
+      <div className="lp db-page dq-room">
         <main className="lp-shell dq-page">
-          <div className="db-skel" style={{ height: 112, marginBottom: 18 }} />
+          {/* The same compact header the loaded page has, so nothing jumps
+              when the questions arrive. */}
+          <header className="dq-head">
+            <div className="dq-head-main">
+              <Link to="/drills" className="dq-back"><span aria-hidden="true">‹</span> Daily Training</Link>
+            </div>
+          </header>
+          <div className="db-skel" style={{ height: 64, marginBottom: 18 }} />
           <div className="dq-layout">
             <div className="db-skel" style={{ height: 460 }} />
             <div className="db-skel" style={{ height: 460 }} />
@@ -433,9 +441,13 @@ export default function DrillRoom() {
 
   if (phase === 'gone' || phase === 'failed' || !drill || !current) {
     return (
-      <div className="lp db-page">
-        <LandingNav active="Daily Drill" />
-        <main className="lp-shell">
+      <div className="lp db-page dq-room">
+        <main className="lp-shell dq-page">
+          <header className="dq-head">
+            <div className="dq-head-main">
+              <Link to="/drills" className="dq-back"><span aria-hidden="true">‹</span> Daily Training</Link>
+            </div>
+          </header>
           <div className="mk-empty" style={{ marginTop: 40 }}>
             <div className="mk-empty-icon" aria-hidden="true">🎯</div>
             <p className="mk-empty-title">{error ?? "Couldn't open the drill."}</p>
@@ -461,38 +473,34 @@ export default function DrillRoom() {
 
   return (
     <div className={`lp db-page dq-room ${focusMode ? 'is-focused' : ''}`}>
-      {!focusMode && <LandingNav active="Daily Drill" />}
+      {/* No global navigation. The reference replaces it with the compact
+          training header below, and the point of this page is that the
+          learner can read, answer, understand and advance without
+          navigating away — the back link and "Save and exit" are the two
+          ways out, and both lead to the drill overview. */}
 
       <main className="lp-shell dq-page">
         {/* ── Header ─────────────────────────────────────────────────── */}
+        {/* One compact line. The old header spent a breadcrumb, a 38px
+            title and a tagline on a page the reader is already inside, and
+            pushed the question itself below the fold on a laptop. */}
         <header className="dq-head">
           <div className="dq-head-main">
-            <span className="dq-crumb">
-              Daily Drill <span aria-hidden="true">/</span> {examLabel(drill.exam)}
-            </span>
-            <h1 className="dq-title">Daily Training</h1>
-            <p className="dq-sub">Build skills, one question at a time.</p>
+            <Link to="/drills" className="dq-back">
+              <span aria-hidden="true">‹</span> Daily Training
+            </Link>
+            <span className="dq-exam">{examLabel(drill.exam)}</span>
+            {drill.streak > 0 && (
+              <>
+                <span className="dq-dot" aria-hidden="true">·</span>
+                <span className="dq-streak" title={`Longest streak: ${drill.longestStreak} days`}>
+                  {drill.streak}-day streak
+                </span>
+              </>
+            )}
           </div>
 
           <div className="dq-head-side">
-            {drill.streak > 0 && (
-              <span className="dq-streak" title={`Longest streak: ${drill.longestStreak} days`}>
-                {drill.streak}-day streak
-              </span>
-            )}
-            <div className="dq-lang" role="group" aria-label="Question language">
-              {LANGUAGES.map(l => (
-                <button
-                  key={l.code}
-                  type="button"
-                  className={`dq-lang-btn ${language === l.code ? 'is-on' : ''}`}
-                  aria-pressed={language === l.code}
-                  onClick={() => language !== l.code && changeLanguage(l.code)}
-                >
-                  {l.native}
-                </button>
-              ))}
-            </div>
             <div className="dq-tools">
               <button
                 type="button"
@@ -530,9 +538,28 @@ export default function DrillRoom() {
               Question <b>{cursor + 1}</b> of {totals.total}
             </span>
             <span className="dq-progress-meta">
-              {totals.completed}/{totals.total} completed
+              {/* Named, and the question's own. The old figure was the
+                  session total plus the live question, labelled only
+                  "elapsed" — on question 1 that reads as a question timer
+                  and by question 9 it is something else. The session total
+                  is in the rail now, labelled as such, and the
+                  "n/15 completed" that sat here is the strip below. */}
+              <span className="dq-time-label">{answered ? 'Time taken' : 'Question time'}</span>{' '}
+              <span className="lp-num">{duration(questionSeconds)}</span>
               <span className="dq-dot" aria-hidden="true">·</span>
-              <span className="lp-num">{duration(sessionSeconds)} elapsed</span>
+              <span className="dq-lang" role="group" aria-label="Question language">
+                {LANGUAGES.map(l => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    className={`dq-lang-btn ${language === l.code ? 'is-on' : ''}`}
+                    aria-pressed={language === l.code}
+                    onClick={() => language !== l.code && changeLanguage(l.code)}
+                  >
+                    {l.native}
+                  </button>
+                ))}
+              </span>
             </span>
           </div>
           <DrillProgress
@@ -558,12 +585,6 @@ export default function DrillRoom() {
               <span className="dq-concept">{current.conceptLabel}</span>
               <span className={`mk-diff mk-diff-${current.difficulty.toLowerCase()}`}>
                 {titleCase(current.difficulty)}
-              </span>
-              <span
-                className={`dq-reason is-${current.selectionReason.toLowerCase()}`}
-                title={current.focus.detail ?? undefined}
-              >
-                {current.focus.headline || REASON_LABEL[current.selectionReason]}
               </span>
             </header>
 
@@ -728,7 +749,7 @@ export default function DrillRoom() {
             totals={totals}
             concept={current.concept}
             focus={current.focus}
-            nextUp={drill.nextUp}
+            elapsed={duration(sessionSeconds)}
             lastDelta={verdict ? verdict.mastery.delta : (current.attempt?.masteryDelta ?? null)}
           />
         </div>
