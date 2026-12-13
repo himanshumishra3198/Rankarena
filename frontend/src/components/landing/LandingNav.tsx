@@ -28,14 +28,19 @@ const LINKS = [
   { label: 'Contests', to: '/contests' },
   { label: 'Mock Tests', to: '/mocks' },
   { label: 'Leaderboard', to: '/leaderboard' },
-  // Real addresses, not scroll anchors. These two were '#roadmap' and
-  // '#leaderboard', which resolve only on the landing page; signed in, '/'
-  // renders the dashboard, so `querySelector` found nothing and the
-  // optional chaining below swallowed the click in silence. 'Rankings'
-  // pointed at the landing page's preview of the very table 'Leaderboard'
-  // already opens, so it is gone rather than duplicated.
-  { label: 'Roadmap', to: '/roadmap' },
 ]
+
+/* Roadmap is not in the primary nav.
+ *
+ * It is a product roadmap — what the platform ships next — which is worth
+ * publishing and worth nobody's daily attention. It keeps its route and its
+ * footer link under Platform, where somebody looking for it will look.
+ *
+ * 'Rankings' is gone for a different reason: it pointed at the landing
+ * page's preview of the very table 'Leaderboard' already opens, and that
+ * page carries its own period tabs and a link through to contest rankings.
+ * Two nav items, one destination, is the duplication this redesign exists
+ * to remove. */
 
 export default function LandingNav({ active }: { active?: string } = {}) {
   const navigate = useNavigate()
@@ -76,7 +81,7 @@ export default function LandingNav({ active }: { active?: string } = {}) {
   return (
     <header className={`lp-nav ${scrolled ? 'is-stuck' : ''}`}>
       <div className="lp-nav-inner">
-        <Link to="/" className="lp-brand" aria-label="RankArena home">
+        <Link to="/" className="lp-brand" aria-label="RankArenas home">
           <Logo />
         </Link>
 

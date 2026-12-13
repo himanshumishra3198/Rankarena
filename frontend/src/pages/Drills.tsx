@@ -38,7 +38,7 @@ import {
 type Tab = 'overview' | 'mastery' | 'history'
 
 export default function Drills() {
-  usePageMeta('Daily Drills — RankArena', 'Your drill streak, mastery and history.')
+  usePageMeta('Daily Drills — RankArenas', 'Your drill streak, mastery and history.')
 
   const [exam, setExam] = useState<Exam | null>(null)
   const [tab, setTab] = useState<Tab>('overview')

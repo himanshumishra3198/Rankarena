@@ -34,7 +34,7 @@ const DIFF_ORDER: Record<string, number> = { EASY: 0, MEDIUM: 1, HARD: 2 }
  */
 export default function MockTests() {
   usePageMeta(
-    'Mock Tests — RankArena',
+    'Mock Tests — RankArenas',
     'Subject-wise mock tests for SSC CGL and CAT — timed papers, accuracy tracking and ranking against other aspirants.',
   )
 

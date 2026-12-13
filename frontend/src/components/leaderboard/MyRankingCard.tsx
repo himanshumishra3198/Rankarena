@@ -35,7 +35,7 @@ export default function MyRankingCard({
           <p className="lb-mine-sub">Create an account, sit a rated contest and take your place on the board.</p>
         </div>
         <div className="lp-final-cta">
-          <Link to="/register" className="lp-btn lp-btn-primary lp-btn-lg">Join RankArena <span aria-hidden="true">→</span></Link>
+          <Link to="/register" className="lp-btn lp-btn-primary lp-btn-lg">Join RankArenas <span aria-hidden="true">→</span></Link>
           <Link to="/login" className="lp-btn lp-btn-ghost lp-btn-lg">Log in</Link>
         </div>
       </section>

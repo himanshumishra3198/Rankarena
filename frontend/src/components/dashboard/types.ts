@@ -10,6 +10,13 @@ export interface ProfileData {
     totalMocks: number
     totalDrills: number
     drillSolved: number
+    weekly: {
+      solved: number
+      days: number
+      accuracy: number | null
+      prevSolved: number
+      prevAccuracy: number | null
+    }
     totalSolved: number
     activeDays: number
     bestRank: number | null

@@ -54,7 +54,7 @@ const OPTION_KEYS = ['a', 'b', 'c', 'd']
 export default function DrillRoom() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  usePageMeta('Daily Training — RankArena', 'Your personalised practice session.')
+  usePageMeta('Daily Training — RankArenas', 'Your personalised practice session.')
 
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState<string | null>(null)

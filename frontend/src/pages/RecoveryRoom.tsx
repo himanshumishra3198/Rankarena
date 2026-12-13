@@ -44,7 +44,7 @@ const OPTION_KEYS = ['a', 'b', 'c', 'd']
 export default function RecoveryRoom() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  usePageMeta('Recovery — RankArena', 'Put right what went wrong on your last paper.')
+  usePageMeta('Recovery — RankArenas', 'Put right what went wrong on your last paper.')
 
   const [phase, setPhase] = useState<Phase>('loading')
   const [error, setError] = useState<string | null>(null)

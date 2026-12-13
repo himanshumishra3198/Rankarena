@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { contestPhase, type Contest } from '../../lib/types'
+import type { ContestFallback } from '../../lib/dashboard'
 
 /**
  * The contest slot.
@@ -12,14 +13,62 @@ import { contestPhase, type Contest } from '../../lib/types'
  * A contest urgent enough to act on has already been promoted to the primary
  * action above, so this card never repeats it.
  */
-export default function ContestOpportunity({ contest }: { contest: Contest | null }) {
+export default function ContestOpportunity({
+  contest, fallback,
+}: {
+  contest: Contest | null
+  /** What to offer instead, when nothing is scheduled. */
+  fallback: ContestFallback
+}) {
   if (!contest) {
+    // No scheduled contest. Offer the reader's own finished paper, then the
+    // archive, then nothing — rather than a dead end that reads "nothing
+    // scheduled" and stops. There are no virtual contests to offer, so this
+    // never pretends a past contest can be re-entered under its clock.
+    if (fallback.kind === 'REVIEW') {
+      return (
+        <section className="dh-opp">
+          <h3 className="dh-opp-title">Contest arena</h3>
+          <p className="dh-opp-lead">{fallback.contest.title}</p>
+          <p className="dh-opp-meta">
+            No contest scheduled.
+            {fallback.contest.myRank != null && (
+              <>
+                <span className="dh-dot" aria-hidden="true">·</span>
+                You finished #{fallback.contest.myRank}
+                {fallback.contest.myTotalParticipants != null && ` of ${fallback.contest.myTotalParticipants}`}
+              </>
+            )}
+          </p>
+          <Link className="dh-opp-link" to={`/contests/${fallback.contest.id}/result`}>
+            Review your last contest <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+      )
+    }
+
+    if (fallback.kind === 'ARCHIVE') {
+      return (
+        <section className="dh-opp">
+          <h3 className="dh-opp-title">Contest arena</h3>
+          <p className="dh-opp-lead">Nothing scheduled</p>
+          <p className="dh-opp-meta">
+            {fallback.count} past contest{fallback.count === 1 ? '' : 's'} to look through. Their
+            questions are in the problemset once released.
+          </p>
+          <Link className="dh-opp-link" to="/contests?tab=past">
+            Past contests <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+      )
+    }
+
     return (
       <section className="dh-opp">
         <h3 className="dh-opp-title">Contest arena</h3>
-        <p className="dh-opp-lead">Rated contests</p>
-        <p className="dh-opp-meta">Nothing scheduled right now.</p>
-        <Link className="dh-opp-link" to="/contests">Explore contests <span aria-hidden="true">→</span></Link>
+        <p className="dh-opp-lead">No contests yet</p>
+        <p className="dh-opp-meta">Rated contests are announced here. Until then, the problemset has every released question.</p>
+        <Link className="dh-opp-link" to="/practice">Browse problems <span aria-hidden="true">→</span></Link>
       </section>
     )
   }

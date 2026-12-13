@@ -171,3 +171,121 @@ export function selectPractice(
     answered: inWeak ? weak!.answered : 0,
   }
 }
+
+
+/* ────────────────────────────────────────────────────────────────────────
+   The line under the greeting
+   ──────────────────────────────────────────────────────────────────────── */
+
+export interface GreetingContext {
+  drill: { status: string; answeredCount: number; totalQuestions: number } | null
+  /** Consecutive days with at least one answer, from /profile. */
+  streak: number
+  /** Days since the last day with any activity. Null when there has never been one. */
+  daysSinceActive: number | null
+  /** The contest the hero is about to offer, when there is one. */
+  urgentContest: Contest | null
+  /** Questions answered in the last seven days. */
+  weekSolved: number
+}
+
+/**
+ * One sentence of context, or none.
+ *
+ * The line this replaces was "Your next step, without the noise" on every
+ * page load for every person — a tagline, which is a thing to put on a
+ * landing page and not on a surface somebody opens every morning. Each
+ * branch below is a fact about the reader taken from their own record; where
+ * there is no fact worth stating the function returns null and the page
+ * shows nothing, which is better than a motivational sentence that is true
+ * of everybody.
+ *
+ * Ordered by what the reader most needs to know, which is not the same as
+ * what is most flattering: a contest about to start outranks a streak,
+ * because one is time-critical and the other is not.
+ */
+export function greetingLine(ctx: GreetingContext): string | null {
+  const { drill, streak, daysSinceActive, urgentContest, weekSolved } = ctx
+
+  // 1. Time-critical, and the only branch that is.
+  if (urgentContest) return 'A rated contest is waiting — everything else can hold.'
+
+  // 2. Today's training, in whichever state it is in.
+  const done =
+    !!drill && (drill.status === 'COMPLETED' || drill.answeredCount >= drill.totalQuestions)
+  if (done) {
+    return streak > 1
+      ? `Today's drill is done — that's ${streak} days in a row.`
+      : "Today's drill is done. Back tomorrow morning."
+  }
+  if (drill && drill.answeredCount > 0) {
+    const left = drill.totalQuestions - drill.answeredCount
+    return `You're ${drill.answeredCount} of ${drill.totalQuestions} through today's drill — ${left} to go.`
+  }
+
+  // 3. Back after a gap. Stated without reproach: the number is the fact,
+  //    and "you haven't been here in a while" is a judgement.
+  if (daysSinceActive !== null && daysSinceActive >= 3) {
+    return `It's been ${daysSinceActive} days. Today's drill is ready when you are.`
+  }
+
+  // 4. A streak worth protecting.
+  if (streak >= 2) return `${streak} days in a row. Today's drill keeps it going.`
+
+  // 5. Something done this week, but no streak to speak of.
+  if (weekSolved > 0) return `${weekSolved} question${weekSolved === 1 ? '' : 's'} answered this week.`
+
+  // 6. Nothing on record at all.
+  if (daysSinceActive === null) return 'Start with today\'s drill — it finds your level as you go.'
+
+  return null
+}
+
+/** Days since the most recent day with any activity, from the heatmap. */
+export function daysSinceActive(heatmap: Record<string, number>, now: number): number | null {
+  const days = Object.keys(heatmap).filter(d => (heatmap[d] ?? 0) > 0).sort()
+  const last = days[days.length - 1]
+  if (!last) return null
+  const today = new Date(now).toISOString().split('T')[0]
+  const diff = Math.round(
+    (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${last}T00:00:00Z`)) / 86_400_000,
+  )
+  return Math.max(0, diff)
+}
+
+
+/* ────────────────────────────────────────────────────────────────────────
+   The contest slot, when nothing is scheduled
+   ──────────────────────────────────────────────────────────────────────── */
+
+export type ContestFallback =
+  | { kind: 'REVIEW'; contest: Contest }
+  | { kind: 'ARCHIVE'; count: number }
+  | { kind: 'NONE' }
+
+/**
+ * What to offer when no contest is coming up.
+ *
+ * "Nothing scheduled right now" was accurate and useless — a dead end on a
+ * page whose whole job is to name a next step. There are no virtual
+ * contests in this product, so the honest alternatives are the reader's own
+ * finished papers and the archive, in that order: reviewing a contest you
+ * actually sat is worth more than browsing ones you did not.
+ *
+ * Nothing here invents an event. If there are no past contests at all, the
+ * card says so and points at the problemset instead of inventing a reason
+ * to click.
+ */
+export function selectContestFallback(contests: Contest[], now: number): ContestFallback {
+  const past = contests
+    .filter(c => contestPhase(c, now) === 'past')
+    .sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime))
+
+  // Sat and submitted: there is a result to read, which is the most useful
+  // thing a finished contest can offer.
+  const mine = past.find(c => c.hasSubmitted || c.myRank != null)
+  if (mine) return { kind: 'REVIEW', contest: mine }
+
+  if (past.length > 0) return { kind: 'ARCHIVE', count: past.length }
+  return { kind: 'NONE' }
+}

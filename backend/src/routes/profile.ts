@@ -9,6 +9,65 @@ import type { Exam, QuestionType, Subject } from "../generated/prisma/enums";
 
 const router = Router();
 
+/** Days back from `now`, as calendar day strings. */
+function daysBack(now: Date, from: number, to: number): string[] {
+  const out: string[] = [];
+  for (let i = from; i < to; i++) {
+    out.push(new Date(now.getTime() - i * 86_400_000).toISOString().split("T")[0]);
+  }
+  return out;
+}
+
+export interface WeeklyWindow {
+  solved: number;
+  /** Days with at least one answer. Not days logged in. */
+  days: number;
+  /** Percent correct over answered questions, or null when nothing was answered. */
+  accuracy: number | null;
+  prevSolved: number;
+  prevAccuracy: number | null;
+}
+
+/** The last 7 days and the 7 before, from a per-day verdict tally. */
+export function weeklyWindow(
+  byDay: Record<string, { correct: number; wrong: number; skipped: number }>,
+  now: Date,
+): WeeklyWindow {
+  function sum(days: string[]) {
+    let correct = 0, answered = 0, solved = 0, active = 0;
+    for (const d of days) {
+      const row = byDay[d];
+      if (!row) continue;
+      const seen = row.correct + row.wrong;
+      // Answered only — the same definition as the lifetime `totalSolved`
+      // beside it on the homepage. Counting skips here made the two
+      // disagree loudly: a candidate who had answered 34 questions in their
+      // life was told they had answered 175 of them this week, because 163
+      // questions sat unanswered on papers they had opened.
+      solved += seen;
+      correct += row.correct;
+      answered += seen;
+      // A day counts as training if anything was *answered* on it. Opening
+      // a paper and skipping every question is not a day's work.
+      if (seen > 0) active++;
+    }
+    return {
+      solved,
+      days: active,
+      accuracy: answered > 0 ? Math.round((correct / answered) * 100) : null,
+    };
+  }
+  const recent = sum(daysBack(now, 0, 7));
+  const previous = sum(daysBack(now, 7, 14));
+  return {
+    solved: recent.solved,
+    days: recent.days,
+    accuracy: recent.accuracy,
+    prevSolved: previous.solved,
+    prevAccuracy: previous.accuracy,
+  };
+}
+
 async function buildProfileData(userId: string) {
   // The profile is where a stale rating is noticed, so settle anything
   // overdue before reading it rather than showing 1500 and an empty graph
@@ -43,7 +102,7 @@ async function buildProfileData(userId: string) {
     // their streak was zero on a page whose main action is the drill.
     prisma.dailyDrill.findMany({
       where: { userId, status: { in: ["IN_PROGRESS", "COMPLETED"] } },
-      select: { drillDate: true, questions: { select: { attempt: { select: { id: true } } } } },
+      select: { drillDate: true, questions: { select: { attempt: { select: { result: true } } } } },
     }),
   ]);
 
@@ -94,6 +153,17 @@ async function buildProfileData(userId: string) {
   // entries, and knowing you are 32% on Simple & Compound Interest tells you
   // what to open next. Questions with no topic tag are counted in the subject
   // totals and skipped for topics — an "Untagged" row is not a study plan.
+  /**
+   * Verdicts by calendar day, which is what the homepage's weekly view is
+   * built from. Same verdicts as `subjectStats` — one marker, one definition
+   * of correct — just bucketed by when rather than by what.
+   */
+  const byDay: Record<string, { correct: number; wrong: number; skipped: number }> = {};
+  function onDay(day: string | null, verdict: "correct" | "wrong" | "skipped") {
+    if (!day) return;
+    (byDay[day] ??= { correct: 0, wrong: 0, skipped: 0 })[verdict]++;
+  }
+
   const subjectStats: Record<string, { correct: number; wrong: number; skipped: number }> = {};
   const topicStats: Record<string, { subject: string; correct: number; wrong: number; skipped: number }> = {};
   let totalCorrect = 0, totalWrong = 0, totalSkipped = 0;
@@ -110,9 +180,10 @@ async function buildProfileData(userId: string) {
   // Verdicts come from the shared marker, not a comparison here, so that a
   // multiple-select or type-in answer counts the same way on a profile as it
   // did when the paper was scored.
-  function record(meta: QMeta, given: unknown) {
+  function record(meta: QMeta, given: unknown, day: string | null = null) {
     const { answered, correct } = judge(meta, given);
     const verdict = !answered ? "skipped" : correct ? "correct" : "wrong";
+    onDay(day, verdict);
 
     if (!subjectStats[meta.subject]) subjectStats[meta.subject] = { correct: 0, wrong: 0, skipped: 0 };
     subjectStats[meta.subject][verdict]++;
@@ -172,11 +243,23 @@ async function buildProfileData(userId: string) {
 
   for (const p of participations) {
     const answers = (p.answers as Record<string, string>) ?? {};
-    for (const [qId, meta] of cqByContest.get(p.contestId) ?? []) record(meta, answers[qId]);
+    const day = p.submittedAt?.toISOString().split("T")[0] ?? null;
+    for (const [qId, meta] of cqByContest.get(p.contestId) ?? []) record(meta, answers[qId], day);
   }
   for (const a of mockAttempts) {
     const answers = (a.answers as Record<string, string>) ?? {};
-    for (const [qId, meta] of mqByMock.get(a.mockTestId) ?? []) record(meta, answers[qId]);
+    const day = a.submittedAt?.toISOString().split("T")[0] ?? null;
+    for (const [qId, meta] of mqByMock.get(a.mockTestId) ?? []) record(meta, answers[qId], day);
+  }
+  // Drills carry their own verdicts, already marked when they were answered.
+  for (const d of drills) {
+    for (const q of d.questions) {
+      if (!q.attempt) continue;
+      onDay(
+        d.drillDate,
+        q.attempt.result === "CORRECT" ? "correct" : q.attempt.result === "INCORRECT" ? "wrong" : "skipped",
+      );
+    }
   }
 
   // Streak computation
@@ -289,6 +372,15 @@ async function buildProfileData(userId: string) {
       // `totalSolved` instead of crediting drill questions to mocks.
       totalDrills: drills.filter(d => d.questions.some(q => q.attempt !== null)).length,
       drillSolved,
+      /**
+       * The last seven days, and the seven before them for comparison.
+       *
+       * Same verdicts and the same sources as the lifetime figures beside
+       * them — contests, mocks and drills, marked once by `judge` — so the
+       * homepage's weekly toggle is a narrower window on one definition
+       * rather than a second, differently-counted statistic.
+       */
+      weekly: weeklyWindow(byDay, new Date()),
       totalSolved,
       activeDays: Object.keys(heatmap).length,
       bestRank, maxRating, maxStreak, currentStreak,

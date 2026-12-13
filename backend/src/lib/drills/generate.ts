@@ -8,6 +8,7 @@ import type { MasteryState } from "./mastery";
 import { loadPool } from "./pool";
 import { readSnapshots } from "./snapshot";
 import { ALGORITHM_VERSION, selectDrillQuestions, type DrillPlan } from "./select";
+import { priorEvidenceFor } from "./priorEvidence";
 import { hashSeed, makeRng } from "./random";
 
 /**
@@ -218,9 +219,13 @@ async function generateDrill(opts: Required<Pick<EnsureDrillOptions, "userId" | 
   const { userId, exam, language, day, now } = opts;
 
   const cfg = await drillConfig(exam);
-  const [pool, learner] = await Promise.all([
+  const [pool, learner, prior] = await Promise.all([
     loadPool(exam, cfg.subjects, cfg.conceptGranularity),
     readLearner(userId, exam, cfg, day),
+    // What the candidate's mocks and contests already showed. The ranking
+    // treats it as a prior that drill evidence overrides; see
+    // priorEvidence.ts for why it is not folded into mastery.
+    priorEvidenceFor(userId, exam, cfg.conceptGranularity),
   ]);
 
   // Seeded from the candidate, the exam and the day — so the drill is varied
@@ -237,6 +242,7 @@ async function generateDrill(opts: Required<Pick<EnsureDrillOptions, "userId" | 
     cooldown: learner.cooldown,
     exposure: learner.exposure,
     completedDrills: learner.completedDrills,
+    prior,
   });
 
   // The snapshots: one query for every question chosen, then frozen onto the

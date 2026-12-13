@@ -68,6 +68,11 @@ function plural(n: number, one: string, many = `${one}s`): string {
  *
  * `label` is the concept's name. `mastery` is null for a concept they have
  * never met, which is itself the most informative case.
+ *
+ * `prior` is what their mocks and contests showed. A concept can be picked
+ * as a weakness on that alone, and when it is, the record this function
+ * usually quotes is empty — so it has to quote the papers instead, or the
+ * candidate is told "weakness reinforcement" with no reason attached.
  */
 export function focusFor(
   reason: DrillSelectionReason,
@@ -75,9 +80,17 @@ export function focusFor(
   mastery: MasteryState | null,
   cfg: DrillConfigValues,
   now: Date,
+  prior?: { correct: number; total: number } | null,
 ): QuestionFocus {
   const headline = REASON_HEADLINE[reason];
   const m = mastery && mastery.totalAttempts > 0 ? mastery : null;
+
+  /** The papers, in a sentence, when they have anything to say. */
+  const fromPapers = (): string | null => {
+    if (!prior || prior.total <= 0) return null;
+    const pct = Math.round((prior.correct / prior.total) * 100);
+    return `You have answered ${plural(prior.total, "question")} on ${label} in mock tests and contests, and got ${pct}% right. This drill starts there.`;
+  };
 
   switch (reason) {
     case "DIAGNOSTIC":
@@ -89,11 +102,13 @@ export function focusFor(
         headline,
         detail: m
           ? `Still building a picture of your ${label} — ${plural(m.totalAttempts, "answer")} so far.`
-          : `A first look at ${label}, to find the level to start you at.`,
+          : fromPapers() ?? `A first look at ${label}, to find the level to start you at.`,
       };
 
     case "WEAKNESS": {
-      if (!m) return { headline, detail: null };
+      // Chosen from the papers rather than from drill history: say so,
+      // rather than falling through to a headline with no reason under it.
+      if (!m) return { headline, detail: fromPapers() };
       // The strongest evidence first, and only what the record supports.
       if (m.consecutiveIncorrect > 0 && m.lastAttemptedAt) {
         return {

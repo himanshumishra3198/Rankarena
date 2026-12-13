@@ -32,7 +32,7 @@ export default function WhyRankArena() {
     <section className="lp-section lp-reveal" ref={ref} id="why">
       <div className="lp-shell">
         <header className="lp-section-head">
-          <span className="lp-kicker">Why RankArena</span>
+          <span className="lp-kicker">Why RankArenas</span>
           <h2 className="lp-h2">Preparation Meets Competition</h2>
         </header>
 

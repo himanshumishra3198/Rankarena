@@ -32,7 +32,7 @@ import { EXAM_KEYS, contestPhase, type Contest, type Exam } from '../lib/types'
  */
 export default function ContestList() {
   usePageMeta(
-    'Contests — RankArena',
+    'Contests — RankArenas',
     'Timed, rated SSC CGL and CAT contests with live leaderboards. Register, compete and build your rating.',
   )
   const navigate = useNavigate()

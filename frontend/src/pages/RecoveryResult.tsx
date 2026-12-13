@@ -24,7 +24,7 @@ import {
  */
 export default function RecoveryResult() {
   const { id } = useParams<{ id: string }>()
-  usePageMeta('Recovery summary — RankArena', 'What you put right.')
+  usePageMeta('Recovery summary — RankArenas', 'What you put right.')
 
   const [data, setData] = useState<RecoveryResultResponse | null>(null)
   const [error, setError] = useState<string | null>(null)

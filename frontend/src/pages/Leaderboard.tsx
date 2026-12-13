@@ -45,7 +45,7 @@ function pageWindow(page: number, count: number): (number | null)[] {
  */
 export default function Leaderboard() {
   usePageMeta(
-    'Leaderboard — RankArena',
+    'Leaderboard — RankArenas',
     'Live SSC CGL and CAT rankings — a separate ladder per exam, with ratings, tiers and contest performance.',
   )
   const signedIn = Boolean(localStorage.getItem('token'))

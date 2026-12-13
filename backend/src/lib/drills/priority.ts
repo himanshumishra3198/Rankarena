@@ -3,6 +3,31 @@ import type { DrillCategory, DrillConfigValues } from "./config";
 import type { MasteryState } from "./mastery";
 
 /**
+ * One concept's record across papers the candidate has already sat.
+ *
+ * Declared here rather than beside the query that produces it, because this
+ * module promises to read neither the database nor the clock — and importing
+ * the query module for a type and a constant broke that promise in the worst
+ * way available: every test file that ranks concepts began opening a Prisma
+ * client and a Redis connection, and the suite went from seven minutes to
+ * sixteen without a single test failing.
+ */
+export interface PriorEvidence {
+  correct: number;
+  /** Answered only. A skip says nothing about whether the concept is known. */
+  total: number;
+}
+
+/**
+ * Fewer than this many answers on a concept is not evidence of anything.
+ *
+ * Three is low, deliberately: a candidate who got all three wrong is worth
+ * pointing a drill at, and the term that consumes this is a prior that drill
+ * evidence overrides, not a verdict.
+ */
+export const MIN_PRIOR_ATTEMPTS = 3;
+
+/**
  * Which concepts today's drill should train, and in what order.
  *
  * The brief's formula, made concrete:
@@ -36,6 +61,12 @@ export interface ConceptCandidate {
   label: string;
   /** Null for a concept this candidate has never met. */
   mastery: MasteryState | null;
+  /**
+   * What the candidate's mocks and contests already said about this concept,
+   * if anything. Null where they are silent. Never written back to mastery —
+   * see `priorEvidence.ts` for why this is a prior and not a score.
+   */
+  prior?: PriorEvidence | null;
   /** How many eligible questions exist for it, after cooldown. */
   available: number;
 }
@@ -52,7 +83,19 @@ export interface ScoredConcept extends ConceptCandidate {
     learningProgress: number;
     exploration: number;
     recentExposure: number;
+    /** The mock/contest prior, 0 where there is not enough of it to count. */
+    priorWeakness: number;
   };
+}
+
+/**
+ * How weak the papers say a concept is, 0..1, or 0 when they are too quiet
+ * to say. Separate and exported so a drill can explain itself and a test can
+ * assert on it without reconstructing the arithmetic.
+ */
+export function priorWeaknessOf(prior: PriorEvidence | null | undefined): number {
+  if (!prior || prior.total < MIN_PRIOR_ATTEMPTS) return 0;
+  return clamp01(1 - prior.correct / prior.total);
 }
 
 /**
@@ -69,7 +112,12 @@ export function categorise(
   now: Date,
 ): DrillCategory {
   const m = c.mastery;
-  if (!m || m.totalAttempts === 0) return "EXPLORATION";
+  if (!m || m.totalAttempts === 0) {
+    // Never drilled, but the papers already found it hard. Calling that
+    // EXPLORATION sends it to a slot that only asks whether the candidate
+    // knows the concept — a question their mocks have already answered.
+    return priorWeaknessOf(c.prior) >= 0.5 ? "WEAKNESS" : "EXPLORATION";
+  }
   if (m.consecutiveIncorrect >= 1) return "WEAKNESS";
   if (m.nextRevisionAt && m.nextRevisionAt.getTime() <= now.getTime() && m.masteryScore >= cfg.strongThreshold) {
     return "REVISION";
@@ -120,19 +168,40 @@ export function scoreConcept(
       : 0;
 
   // Never met, or not met in a long time. Both are "go and look at this".
-  const exploration = !m || m.totalAttempts === 0 ? 1 : clamp01((sinceLast - 14) / 30);
+  //
+  // Except that the papers may already have looked. Exploration means "no
+  // evidence exists", and a concept answered six times in a mock has
+  // evidence — so prior evidence damps this term. Without that, a
+  // diagnostic spent slots re-measuring Reading Comprehension at 5-of-6
+  // while the candidate's 1-of-3 on ratio and proportion waited its turn,
+  // which is the opposite of what a diagnostic is for.
+  const explored = priorWeaknessOf(c.prior) > 0 || (c.prior?.total ?? 0) >= MIN_PRIOR_ATTEMPTS;
+  const rawExploration = !m || m.totalAttempts === 0 ? 1 : clamp01((sinceLast - 14) / 30);
+  const exploration = explored ? rawExploration * 0.4 : rawExploration;
 
   const recentExposure = clamp01(exposure);
+
+  // What the papers said. This is the term that lets a candidate who has
+  // sat four mocks and no drills get a drill shaped by those mocks.
+  const priorWeakness = priorWeaknessOf(c.prior);
 
   // Personalisation ramps from 0 to 1 over the candidate's first few drills.
   // Until there is a record to personalise from, exploration carries the
   // weight and the record-derived terms are discounted — which is how a new
   // account gets a balanced diagnostic rather than a confident guess.
+  //
+  // The prior runs the other way to the rest. Every record-derived term is
+  // scaled *up* by personalisation, because drill history earns trust as it
+  // accumulates; the prior is scaled *down*, because it is the stand-in for
+  // a history that does not exist yet. At full personalisation it keeps half
+  // its weight rather than none — a mock sat last week is still evidence,
+  // just no longer the best evidence available.
   const priority =
     personalisation * (w.weakness * weakness) +
     personalisation * (w.revision * revision) +
     personalisation * (w.recentFailure * recentFailure) +
     personalisation * (w.learningProgress * learningProgress) +
+    (1 - 0.5 * personalisation) * (w.weakness * priorWeakness) +
     (1.5 - 0.5 * personalisation) * (w.exploration * exploration) -
     w.recentExposure * recentExposure;
 
@@ -140,7 +209,10 @@ export function scoreConcept(
     ...c,
     priority,
     category: categorise(c, cfg, now),
-    terms: { weakness, revision, recentFailure, learningProgress, exploration, recentExposure },
+    terms: {
+      weakness, revision, recentFailure, learningProgress,
+      exploration, recentExposure, priorWeakness,
+    },
   };
 }
 

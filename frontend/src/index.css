@@ -5857,6 +5857,25 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
 }
 .dh-opp-link:hover { text-decoration: underline; }
 
+/* Focus, visibly.
+   These are text links by design — one filled button exists on this page —
+   and a text link with no focus ring is invisible to anyone driving the
+   page from the keyboard. The app's global styles did not reach the
+   `.dh-*` family, so `outline-style` computed to `none` on every one of
+   them. Stated here rather than inherited, so it cannot silently lapse. */
+.dh-opp-link:focus-visible,
+.dh-more:focus-visible,
+.dh-challenge-link:focus-visible,
+.dh-hero-secondary a:focus-visible,
+.dh-footer-links a:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.dh-more:hover,
+.dh-challenge-link:hover,
+.dh-hero-secondary a:hover { text-decoration: underline; }
+
 /* ── Progress: no card, no rules between — space does the separating ───
    Three figures are a summary, not a control. They get no surface, no
    border and no box: only a hairline above to part them from the two
@@ -5879,7 +5898,24 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
 }
 .dh-metric span { display: block; font-size: 13px; color: var(--lp-text); margin-top: 5px; }
 .dh-metric small { display: block; font-size: 12px; color: var(--dh-muted); margin-top: 2px; }
-/* Pushed to the end of the same row rather than given a heading of its own. */
+/* The span toggle: two words, not a segmented control with a pill and a
+   shadow. It sits in the metric row's flow so the strip stays one line. */
+.dh-span { display: inline-flex; gap: 2px; align-self: center; margin-left: auto; }
+.dh-span-btn {
+  font: inherit; font-size: 12.5px; line-height: 1;
+  padding: 7px 10px; min-height: 32px;
+  background: none; border: 1px solid transparent; border-radius: 7px;
+  color: var(--dh-muted); cursor: pointer; white-space: nowrap;
+}
+.dh-span-btn:hover { color: var(--lp-heading); }
+.dh-span-btn.is-on { color: var(--lp-heading); border-color: var(--lp-border); }
+.dh-span-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+/* The denominator in "4/7": present, but not competing with the number. */
+.dh-metric-of { font-size: 15px; font-weight: 600; color: var(--dh-muted); }
+
+/* Pushed to the end of the same row rather than given a heading of its own.
+   With the toggle present it follows that, so `auto` would fight it. */
+.dh-span + .dh-more { margin-left: 14px; }
 .dh-more {
   font-size: 14px; color: var(--lp-accent); margin-left: auto;
   align-self: center; white-space: nowrap;
@@ -5959,6 +5995,9 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
      only rule the summary gets on any screen. */
   .dh-metrics { flex-direction: column; gap: 16px; }
   .dh-more { margin-left: 0; align-self: flex-start; }
+  .dh-span { margin-left: 0; align-self: flex-start; }
+  .dh-span + .dh-more { margin-left: 0; }
+  .dh-span-btn { min-height: 44px; }
   .dh-footer-inner { flex-direction: column; align-items: flex-start; gap: 10px; }
 }
 

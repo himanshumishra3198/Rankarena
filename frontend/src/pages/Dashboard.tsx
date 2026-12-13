@@ -14,7 +14,10 @@ import type { ProfileData } from '../components/dashboard/types'
 import { readDrafts, type MockDraft } from '../lib/mockDrafts'
 import { contestPhase, type Contest, type MockTestListItem } from '../lib/types'
 import type { DrillSummary } from '../lib/drills'
-import { nextContest, selectPractice, selectPrimaryAction } from '../lib/dashboard'
+import {
+  daysSinceActive, greetingLine, nextContest, selectContestFallback, selectPractice,
+  selectPrimaryAction, urgentContest,
+} from '../lib/dashboard'
 
 /**
  * The signed-in home page.
@@ -36,7 +39,7 @@ import { nextContest, selectPractice, selectPrimaryAction } from '../lib/dashboa
  * rather than drawing zeroes.
  */
 export default function Dashboard() {
-  usePageMeta('Home — RankArena', 'Your next step, without the noise.')
+  usePageMeta('Home — RankArenas', 'Your next step, without the noise.')
   const navigate = useNavigate()
 
   const [profile, setProfile] = useState<ProfileData | null>(null)
@@ -191,7 +194,15 @@ export default function Dashboard() {
           name={profile.user.name}
           exam={drill?.exam}
           streak={profile.stats.currentStreak}
+          hasHistory={profile.stats.totalSolved > 0}
           now={now}
+          line={greetingLine({
+            drill,
+            streak: profile.stats.currentStreak,
+            daysSinceActive: daysSinceActive(profile.heatmap, now),
+            urgentContest: urgentContest(contests, now),
+            weekSolved: profile.stats.weekly?.solved ?? 0,
+          })}
         />
 
         <PrimaryAction action={action} onEnterContest={enterContest} entering={entering} />
@@ -208,7 +219,7 @@ export default function Dashboard() {
               : <PracticeOpportunity pick={practice} />}
             {failed.contests
               ? <OppError label="Contest arena" onRetry={() => { setLoading(true); void load() }} />
-              : <ContestOpportunity contest={sideContest} />}
+              : <ContestOpportunity contest={sideContest} fallback={selectContestFallback(contests, now)} />}
           </div>
         </section>
 
@@ -242,7 +253,7 @@ function MinimalFooter() {
   return (
     <footer className="dh-footer">
       <div className="lp-shell dh-footer-inner">
-        <span className="dh-footer-brand">RankArena · Train. Prepare. Compete.</span>
+        <span className="dh-footer-brand">RankArenas · Train. Prepare. Compete.</span>
         <nav className="dh-footer-links" aria-label="Legal and support">
           <Link to="/privacy">Privacy</Link>
           <Link to="/terms">Terms</Link>

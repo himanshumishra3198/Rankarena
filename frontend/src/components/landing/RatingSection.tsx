@@ -15,7 +15,7 @@ export default function RatingSection() {
           <span className="lp-kicker">The rating</span>
           <h2 className="lp-h2">Your Preparation Has a Rating</h2>
           <p className="lp-lede">
-            A mock test tells you a score. RankArena tells you where that score puts
+            A mock test tells you a score. RankArenas tells you where that score puts
             you. Every rated contest moves a single number that carries across the
             whole platform — so progress is something you can watch, not guess at.
           </p>

@@ -62,7 +62,7 @@ export default function DrillConcept() {
   const params = useParams()
   const conceptId = (params['*'] ?? '').replace(/^\/+|\/+$/g, '')
 
-  usePageMeta('Concept progress — RankArena', 'Your record on one concept.')
+  usePageMeta('Concept progress — RankArenas', 'Your record on one concept.')
 
   const [data, setData] = useState<ConceptDetail | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')

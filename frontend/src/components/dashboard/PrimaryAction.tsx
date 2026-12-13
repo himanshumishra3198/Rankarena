@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { splitDuration, useCountdown } from '../landing/hooks'
 import { contestPhase } from '../../lib/types'
+import { SUBJECT_LABEL } from '../../lib/practice'
 import type { PrimaryAction as Action } from '../../lib/dashboard'
 
 /**
@@ -85,8 +86,14 @@ export default function PrimaryAction({
           d.diagnostic ? 'Diagnostic' : null,
         ]}
         /* The reason the engine chose today's questions, in its own words —
-           never a generic line, and never when there is nothing to say. */
-        reason={d.focus.length ? `Working on ${d.focus.slice(0, 3).map(f => f.label).join(', ')}` : null}
+           never a generic line, and never when there is nothing to say.
+
+           A diagnostic is described by section rather than by concept. It
+           deliberately spreads one question per concept across the whole
+           syllabus, so three concept names cover a fifth of it and mislead
+           about the rest: a drill that was seven-fifteenths Quant read as
+           "Working on Reading Comprehension, Indian Polity, Series". */
+        reason={drillReason(d)}
         progress={{ done: d.answeredCount, total: d.totalQuestions }}
         tone="training"
         cta={
@@ -95,7 +102,7 @@ export default function PrimaryAction({
           </Link>
         }
         secondary={<Link to="/drills">Progress &amp; history</Link>}
-        aside="Practice — does not affect your contest rating"
+        aside="Practice only — not rated"
       />
     )
   }
@@ -128,6 +135,20 @@ export default function PrimaryAction({
       secondary={<Link to="/contests">See contests</Link>}
     />
   )
+}
+
+/** One line describing what today's drill is, in the terms that fit it. */
+function drillReason(d: {
+  diagnostic: boolean
+  focus: { label: string }[]
+  spread?: { subject: string; questions: number }[]
+}): string | null {
+  if (d.diagnostic && d.spread?.length) {
+    const parts = d.spread.map(s => `${SUBJECT_LABEL[s.subject] ?? s.subject} (${s.questions})`)
+    return `Covering ${parts.join(', ')}`
+  }
+  if (d.focus.length) return `Working on ${d.focus.slice(0, 3).map(f => f.label).join(', ')}`
+  return null
 }
 
 function Hero({

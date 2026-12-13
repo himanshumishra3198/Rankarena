@@ -42,7 +42,7 @@ import {
 type Phase = 'loading' | 'failed' | 'ready'
 
 export default function SkillTree() {
-  usePageMeta('Skill tree — RankArena', 'Every concept in the syllabus, and where you stand on it.')
+  usePageMeta('Skill tree — RankArenas', 'Every concept in the syllabus, and where you stand on it.')
 
   const [phase, setPhase] = useState<Phase>('loading')
   const [data, setData] = useState<SkillTreeResponse | null>(null)

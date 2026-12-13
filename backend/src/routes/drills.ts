@@ -95,6 +95,10 @@ async function summarise(
     completedAt: drill.completedAt,
     diagnostic: plan?.diagnostic ?? false,
     focus: plan?.focus ?? [],
+    // What the drill is actually made of, by section. The homepage uses it
+    // in place of concept names for a diagnostic, which spreads too widely
+    // for three names to describe.
+    spread: plan?.spread ?? [],
     short: plan?.short ?? false,
     cooldownRelaxed: plan?.cooldownRelaxed ?? false,
     streak: streakAsOf(
@@ -182,7 +186,7 @@ interface RoomQuestion {
  * Per-question lookups here would be three round trips times fifteen.
  */
 async function withQuestions(
-  drill: { id: string; userId: string; exam: Exam },
+  drill: { id: string; userId: string; exam: Exam; plan: unknown },
   language: Language,
   cfg: DrillConfigValues,
   now: Date,
@@ -225,6 +229,10 @@ async function withQuestions(
       : [],
   ]);
 
+  // Frozen into the plan when the drill was built, so narrating every
+  // question costs nothing here. See DrillPlan.priors.
+  const priors = planOf(drill.plan)?.priors ?? {};
+
   const mastery = new Map(masteryRows.map((m) => [m.conceptId, toMasteryState(m)]));
   const bookmarked = new Set(bookmarks.map((b) => b.questionId));
   const tipOf = new Map(tips.map((t) => [t.conceptId, t.tip]));
@@ -257,7 +265,7 @@ async function withQuestions(
         correctAttempts: m?.correctAttempts ?? 0,
         incorrectAttempts: m?.incorrectAttempts ?? 0,
       },
-      focus: focusFor(r.selectionReason, label, m, cfg, now),
+      focus: focusFor(r.selectionReason, label, m, cfg, now, priors[r.conceptId] ?? null),
       bookmarked: r.questionId !== null && bookmarked.has(r.questionId),
     };
 

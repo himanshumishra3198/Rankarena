@@ -35,7 +35,7 @@ export default function Roadmap() {
         <header className="lp-section-head">
           <span className="lp-kicker">Roadmap</span>
           <h2 className="lp-h2">The Arena Is Just Getting Started.</h2>
-          <p className="lp-section-sub">Here's where we're taking RankArena next.</p>
+          <p className="lp-section-sub">Here's where we're taking RankArenas next.</p>
         </header>
 
         <ol className="lp-track">

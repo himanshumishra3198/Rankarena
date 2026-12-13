@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_PRIMARY_ACTION_RULES,
+  daysSinceActive,
+  greetingLine,
   nextContest,
+  selectContestFallback,
   selectPractice,
   selectPrimaryAction,
   urgentContest,
@@ -182,5 +185,114 @@ describe('the practice recommendation', () => {
 
   it('returns nothing rather than something irrelevant when the bank is empty', () => {
     expect(selectPractice([], stats)).toBeNull()
+  })
+})
+
+
+/**
+ * The line under the greeting.
+ *
+ * It replaced a tagline shown to everybody on every load. The rule it has to
+ * keep is that every sentence is a fact about this reader's own record, and
+ * that where there is no such fact the function says nothing rather than
+ * reaching for encouragement.
+ */
+describe('the greeting line', () => {
+  const base = {
+    drill: null,
+    streak: 0,
+    daysSinceActive: 0,
+    urgentContest: null,
+    weekSolved: 0,
+  }
+
+  it('puts a waiting contest above everything else', () => {
+    const line = greetingLine({
+      ...base,
+      streak: 20,
+      drill: { status: 'COMPLETED', answeredCount: 15, totalQuestions: 15 },
+      urgentContest: contest({ id: 'c1' }),
+    })
+    expect(line).toMatch(/rated contest/i)
+  })
+
+  it('counts a finished drill towards the streak it belongs to', () => {
+    expect(greetingLine({ ...base, streak: 6, drill: { status: 'COMPLETED', answeredCount: 15, totalQuestions: 15 } }))
+      .toMatch(/6 days in a row/)
+  })
+
+  it('treats a fully answered drill as done even when the status lags', () => {
+    expect(greetingLine({ ...base, drill: { status: 'IN_PROGRESS', answeredCount: 15, totalQuestions: 15 } }))
+      .toMatch(/done/i)
+  })
+
+  it('says how much of a part-finished drill is left', () => {
+    expect(greetingLine({ ...base, drill: { status: 'IN_PROGRESS', answeredCount: 6, totalQuestions: 15 } }))
+      .toBe("You're 6 of 15 through today's drill — 9 to go.")
+  })
+
+  it('states a gap as a number, without reproaching anyone for it', () => {
+    const line = greetingLine({ ...base, daysSinceActive: 9 })
+    expect(line).toMatch(/9 days/)
+    expect(line).not.toMatch(/haven't|missed|lost/i)
+  })
+
+  it('does not call two days away a gap', () => {
+    expect(greetingLine({ ...base, daysSinceActive: 2 })).toBeNull()
+  })
+
+  it('welcomes an account with no history at all', () => {
+    expect(greetingLine({ ...base, daysSinceActive: null })).toMatch(/finds your level/)
+  })
+
+  it('falls back to this week only when there is a week to report', () => {
+    expect(greetingLine({ ...base, weekSolved: 24 })).toMatch(/24 questions answered this week/)
+    expect(greetingLine({ ...base, weekSolved: 0 })).toBeNull()
+  })
+})
+
+describe('days since active', () => {
+  const now = Date.parse('2026-12-13T09:00:00Z')
+
+  it('is null when nothing has ever been answered', () => {
+    expect(daysSinceActive({}, now)).toBeNull()
+    expect(daysSinceActive({ '2026-12-10': 0 }, now)).toBeNull()
+  })
+
+  it('counts from the most recent active day', () => {
+    expect(daysSinceActive({ '2026-12-13': 3, '2026-12-01': 9 }, now)).toBe(0)
+    expect(daysSinceActive({ '2026-12-09': 5 }, now)).toBe(4)
+  })
+})
+
+/**
+ * What the contest card offers when nothing is scheduled. There are no
+ * virtual contests in this product, so none of these may imply one.
+ */
+describe('the contest fallback', () => {
+  const past = (over: Partial<Contest> & { id: string }) =>
+    contest({ startTime: new Date(NOW - minutes(60 * 48)).toISOString(), status: 'ENDED', ...over })
+
+  it('offers a sat contest back for review, ahead of the archive', () => {
+    const f = selectContestFallback(
+      [past({ id: 'old' }), past({ id: 'mine', hasSubmitted: true })],
+      NOW,
+    )
+    expect(f.kind).toBe('REVIEW')
+    expect(f.kind === 'REVIEW' && f.contest.id).toBe('mine')
+  })
+
+  it('offers the archive when none were sat', () => {
+    const f = selectContestFallback([past({ id: 'a' }), past({ id: 'b' })], NOW)
+    expect(f).toEqual({ kind: 'ARCHIVE', count: 2 })
+  })
+
+  it('offers nothing to invent when there have never been contests', () => {
+    expect(selectContestFallback([], NOW)).toEqual({ kind: 'NONE' })
+  })
+
+  it('never counts a contest that has not finished', () => {
+    const upcoming = contest({ id: 'soon', startTime: new Date(NOW + minutes(120)).toISOString() })
+    expect(selectContestFallback([upcoming], NOW)).toEqual({ kind: 'NONE' })
   })
 })

@@ -10,6 +10,7 @@ import {
   subjectCap,
   type ConceptCandidate,
   type ScoredConcept,
+  type PriorEvidence,
 } from "./priority";
 import type { Pool, PoolEntry } from "./pool";
 import type { Rng } from "./random";
@@ -74,6 +75,28 @@ export interface DrillPlan {
   cooldownRelaxed: boolean;
   /** Set when the pool could not fill the configured question count. */
   short: boolean;
+  /**
+   * What the candidate's mocks and contests said about each concept this
+   * drill chose, frozen at generation.
+   *
+   * Stored rather than re-read: the room narrates every question's reason on
+   * every load, and recomputing this from the papers each time made the hot
+   * path do three queries and a full re-marking pass. Freezing it also keeps
+   * the explanation honest — the drill says what it knew when it chose, not
+   * what the record happens to say a week later, which is the same reason
+   * the questions themselves are snapshotted.
+   */
+  priors?: Record<string, { correct: number; total: number }>;
+  /**
+   * How the questions actually fell across sections, largest first.
+   *
+   * A diagnostic spreads one question per concept across every section, so
+   * naming three concepts describes it badly: a drill that was seven
+   * fifteenths Quant was being summarised as "Reading Comprehension, Indian
+   * Polity, Series" purely because those three concepts happened to have
+   * two questions each while seven Quant concepts had one apiece.
+   */
+  spread?: { subject: Subject; questions: number }[];
 }
 
 export interface SelectedQuestion {
@@ -98,6 +121,12 @@ export interface SelectionInput {
   /** Concept id to the fraction of recent drills it appeared in. */
   exposure: Map<string, number>;
   completedDrills: number;
+  /**
+   * Concept id to what this candidate's mocks and contests already showed.
+   * Optional: a caller with no papers to read passes nothing and the ranking
+   * behaves exactly as it did before this existed.
+   */
+  prior?: Map<string, PriorEvidence>;
 }
 
 export interface SelectionOutcome {
@@ -123,7 +152,7 @@ const REASON_OF: Record<DrillCategory | "DIAGNOSTIC", DrillSelectionReason> = {
 const FILL_ORDER: DrillCategory[] = ["WEAKNESS", "REVISION", "PROGRESSION", "EXPLORATION"];
 
 export function selectDrillQuestions(input: SelectionInput): SelectionOutcome {
-  const { pool, mastery, cfg, now, rng, language, cooldown, exposure, completedDrills } = input;
+  const { pool, mastery, cfg, now, rng, language, cooldown, exposure, completedDrills, prior } = input;
 
   // ── 1. Candidates ──────────────────────────────────────────────────────
   const candidates: ConceptCandidate[] = [];
@@ -135,6 +164,7 @@ export function selectDrillQuestions(input: SelectionInput): SelectionOutcome {
       topic: concept.topic,
       label: concept.label,
       mastery: mastery.get(conceptId) ?? null,
+      prior: prior?.get(conceptId) ?? null,
       available: entries.filter((e) => !cooldown.has(e.id)).length,
     });
   }
@@ -250,6 +280,8 @@ export function selectDrillQuestions(input: SelectionInput): SelectionOutcome {
       personalisation: Math.round(personalisation * 100) / 100,
       slots: slots.filter((s) => s.requested > 0 || s.filled > 0),
       focus: buildFocus(ordered, scored),
+      priors: priorsFor(ordered, candidates),
+      spread: spreadOf(ordered, scored),
       weights: cfg.weights,
       cooldownRelaxed,
       short: ordered.length < cfg.questionCount,
@@ -334,6 +366,16 @@ function fillDiagnostic(state: FillState, concepts: ScoredConcept[], slots: numb
     const list = bySubject.get(c.subject);
     if (list) list.push(c);
     else bySubject.set(c.subject, [c]);
+  }
+  // Shuffled above so concepts the ranking cannot separate come out in a
+  // different order each day, then sorted by priority within each section.
+  // The interleave below still takes one concept per section per pass, so
+  // the drill is exactly as wide as it was; what changes is which concept
+  // represents each section. Where a candidate's mocks already showed a
+  // weakness, the diagnostic now asks about that rather than about an
+  // arbitrary member of the same section.
+  for (const list of bySubject.values()) {
+    list.sort((a, b) => b.priority - a.priority);
   }
   const order: ScoredConcept[] = [];
   const queues = [...bySubject.values()];
@@ -554,6 +596,37 @@ function commit(state: FillState, pick: { entry: PoolEntry; conceptId: string; r
  * "Today's Focus" is the truth about the drill rather than a restatement of
  * the ranking. Capped at four: a list of nine topics is not a focus.
  */
+/** Questions per section, largest first — what the drill is really made of. */
+function spreadOf(
+  questions: SelectedQuestion[],
+  scored: ScoredConcept[],
+): { subject: Subject; questions: number }[] {
+  const subjectOf = new Map(scored.map((s) => [s.conceptId, s.subject]));
+  const counts = new Map<Subject, number>();
+  for (const q of questions) {
+    const subject = subjectOf.get(q.conceptId);
+    if (!subject) continue;
+    counts.set(subject, (counts.get(subject) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([subject, n]) => ({ subject, questions: n }))
+    .sort((a, b) => b.questions - a.questions || a.subject.localeCompare(b.subject));
+}
+
+/** The papers' verdict on each concept the drill actually chose, and no others. */
+function priorsFor(
+  questions: SelectedQuestion[],
+  candidates: ConceptCandidate[],
+): Record<string, { correct: number; total: number }> {
+  const chosen = new Set(questions.map((q) => q.conceptId));
+  const out: Record<string, { correct: number; total: number }> = {};
+  for (const c of candidates) {
+    if (!chosen.has(c.conceptId) || !c.prior || c.prior.total <= 0) continue;
+    out[c.conceptId] = { correct: c.prior.correct, total: c.prior.total };
+  }
+  return out;
+}
+
 function buildFocus(questions: SelectedQuestion[], scored: ScoredConcept[]): DrillPlanConcept[] {
   const counts = new Map<string, { n: number; reason: DrillSelectionReason }>();
   for (const q of questions) {
@@ -566,8 +639,15 @@ function buildFocus(questions: SelectedQuestion[], scored: ScoredConcept[]): Dri
   }
 
   const byId = new Map(scored.map((s) => [s.conceptId, s]));
+  // Count first, then the engine's own ranking. Falling back to the concept
+  // id sorted alphabetically, which is what this did, meant the fourth name
+  // on the homepage was whichever single-question concept began with the
+  // earliest letter — "Algebra", every time.
   return [...counts.entries()]
-    .sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]))
+    .sort((a, b) =>
+      b[1].n - a[1].n ||
+      (byId.get(b[0])?.priority ?? 0) - (byId.get(a[0])?.priority ?? 0) ||
+      a[0].localeCompare(b[0]))
     .slice(0, 4)
     .map(([conceptId, { n, reason }]) => {
       const s = byId.get(conceptId);

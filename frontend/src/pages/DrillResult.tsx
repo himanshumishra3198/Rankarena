@@ -39,7 +39,7 @@ import {
  */
 export default function DrillResult() {
   const { id } = useParams<{ id: string }>()
-  usePageMeta('Drill summary — RankArena', 'How your daily drill went.')
+  usePageMeta('Drill summary — RankArenas', 'How your daily drill went.')
 
   const [data, setData] = useState<DrillResultResponse | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')

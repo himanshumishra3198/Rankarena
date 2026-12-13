@@ -30,7 +30,7 @@ export default function ArenaPanel({
   const rows = leaders.slice(0, 5)
 
   return (
-    <div className="lp-arena" role="img" aria-label="Live RankArena standings">
+    <div className="lp-arena" role="img" aria-label="Live RankArenas standings">
       <div className="lp-arena-glow" aria-hidden="true" />
 
       <div className="lp-arena-head">

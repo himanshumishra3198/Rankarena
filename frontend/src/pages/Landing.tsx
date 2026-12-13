@@ -31,7 +31,7 @@ import type { LandingContest, PublicStats, RankedUser } from '../components/land
  */
 export default function Landing() {
   usePageMeta(
-    'RankArena — Don’t Just Prepare. Compete.',
+    'RankArenas — Don’t Just Prepare. Compete.',
     'Rated SSC CGL and CAT contests, live leaderboards and a competitive rating system. Practice the way the real exam feels — timed, ranked, and against other aspirants.',
   )
 

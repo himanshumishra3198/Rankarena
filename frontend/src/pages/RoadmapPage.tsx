@@ -18,13 +18,13 @@ import LandingFooter from '../components/landing/LandingFooter'
  */
 export default function RoadmapPage() {
   usePageMeta(
-    'Roadmap — RankArena',
-    'What RankArena has shipped, what is being built now, and what comes next.',
+    'Roadmap — RankArenas',
+    'What RankArenas has shipped, what is being built now, and what comes next.',
   )
 
   return (
     <div className="lp">
-      <LandingNav active="Roadmap" />
+      <LandingNav />
       <main>
         <Roadmap />
       </main>

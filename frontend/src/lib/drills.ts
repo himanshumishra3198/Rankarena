@@ -59,6 +59,8 @@ export interface DrillSummary {
   streak: number
   longestStreak: number
   totalDrillsCompleted: number
+  /** Questions per section, largest first. Empty on drills built before this existed. */
+  spread?: { subject: string; questions: number }[]
 }
 
 export interface DrillTodayResponse {
