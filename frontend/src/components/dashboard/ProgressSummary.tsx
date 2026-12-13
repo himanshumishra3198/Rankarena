@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getTier } from '../../lib/tiers'
+import { selectStanding } from '../../lib/dashboard'
+import { examLabel } from '../ExamBadge'
 import type { ProfileData } from './types'
 
 /**
@@ -22,10 +24,17 @@ import type { ProfileData } from './types'
  * as provisional and given no rank at all, rather than being congratulated
  * for arriving.
  */
-export default function ProgressSummary({ p }: { p: ProfileData }) {
-  const { user, stats } = p
-  const tier = getTier(user.rating)
-  const rated = stats.totalContests > 0
+export default function ProgressSummary({
+  p, exam,
+}: {
+  p: ProfileData
+  /** The exam this reader is training for, so the placing is scoped to it. */
+  exam: string | undefined
+}) {
+  const { stats } = p
+  const standing = selectStanding(p, exam)
+  const tier = getTier(standing.rating)
+  const rated = standing.rated
   const [span, setSpan] = useState<'week' | 'all'>('all')
   const week = stats.weekly
 
@@ -106,20 +115,22 @@ export default function ProgressSummary({ p }: { p: ProfileData }) {
 
       <div className="dh-metrics">
         <div className="dh-metric">
-          <b style={rated ? { color: tier.fg } : undefined}>{user.rating}</b>
+          <b style={rated ? { color: tier.fg } : undefined}>{standing.rating}</b>
           <span>Contest rating</span>
           <small>{rated ? tier.label : 'Provisional'}</small>
         </div>
         <div className="dh-metric">
-          <b>{rated && stats.globalRank !== null ? `#${stats.globalRank}` : '—'}</b>
-          <span>Global rank</span>
+          <b>{rated && standing.rank !== null ? `#${standing.rank}` : '—'}</b>
+          {/* Named by the ladder it was earned on. "Global rank" beneath an
+              SSC CGL badge was a placing against CAT candidates too. */}
+          <span>{standing.exam ? `${examLabel(standing.exam as never)} rank` : 'Global rank'}</span>
           {/* The denominator always: a rank without a field size is not a
               fact a reader can weigh. */}
           <small>
             {!rated
               ? 'After your first contest'
-              : stats.totalRanked
-                ? `of ${stats.totalRanked.toLocaleString('en-IN')}`
+              : standing.total
+                ? `of ${standing.total.toLocaleString('en-IN')}`
                 : 'unranked'}
           </small>
         </div>

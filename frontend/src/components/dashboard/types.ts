@@ -2,7 +2,16 @@ import type { RatingPoint } from '../RatingChart'
 
 /** Exactly what GET /profile returns — the dashboard's single source. */
 export interface ProfileData {
-  user: { id: string; name: string; role: string; rating: number; createdAt: string }
+  user: {
+    id: string; name: string; role: string; rating: number; createdAt: string
+    preferredExam?: string | null
+  }
+  /**
+   * Rating and placing within one exam. The only ranking that compares like
+   * with like — `stats.globalRank` counts every student on the platform
+   * whatever they are sitting.
+   */
+  examRatings: { exam: string; rating: number; rank: number; total: number; contests: number }[]
   ratingHistory: RatingPoint[]
   heatmap: Record<string, number>
   stats: {

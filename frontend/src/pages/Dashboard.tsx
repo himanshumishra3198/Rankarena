@@ -223,7 +223,7 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <ProgressSummary p={profile} />
+        <ProgressSummary p={profile} exam={drill?.exam} />
         <DailyChallengeStatus />
       </main>
 

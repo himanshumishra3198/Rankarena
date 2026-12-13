@@ -5,6 +5,7 @@ import {
   greetingLine,
   nextContest,
   selectContestFallback,
+  selectStanding,
   selectPractice,
   selectPrimaryAction,
   urgentContest,
@@ -294,5 +295,64 @@ describe('the contest fallback', () => {
   it('never counts a contest that has not finished', () => {
     const upcoming = contest({ id: 'soon', startTime: new Date(NOW + minutes(120)).toISOString() })
     expect(selectContestFallback([upcoming], NOW)).toEqual({ kind: 'NONE' })
+  })
+})
+
+
+/**
+ * Which ladder the homepage's rating and rank come from.
+ *
+ * /profile returns both a per-exam placing and a platform-wide one. The
+ * homepage sits under an exam badge, so it must not print the second while
+ * implying the first, and must never mix one's rank with the other's rating.
+ */
+describe('the standing shown on the homepage', () => {
+  const base = {
+    user: { rating: 1400, preferredExam: 'SSC_CGL' },
+    examRatings: [
+      { exam: 'SSC_CGL', rating: 1320, rank: 7, total: 120, contests: 4 },
+      { exam: 'CAT', rating: 1555, rank: 2, total: 40, contests: 1 },
+    ],
+    stats: { globalRank: 45, totalRanked: 900, totalContests: 5 },
+  }
+
+  it('uses the ladder the reader is actually training on', () => {
+    const s = selectStanding(base, 'SSC_CGL')
+    expect(s).toEqual({ rating: 1320, rank: 7, total: 120, exam: 'SSC_CGL', rated: true })
+  })
+
+  it('follows the exam it is given, not the stored preference', () => {
+    expect(selectStanding(base, 'CAT').exam).toBe('CAT')
+    expect(selectStanding(base, 'CAT').rank).toBe(2)
+  })
+
+  it('falls back to the stored preference when no exam is passed', () => {
+    expect(selectStanding(base, undefined).exam).toBe('SSC_CGL')
+  })
+
+  it('never mixes one ladder\'s rank with another\'s rating', () => {
+    const s = selectStanding(base, 'SSC_CGL')
+    // 1320 and #7 are both SSC; the platform figures 1400 and #45 appear nowhere.
+    expect(s.rating).not.toBe(base.user.rating)
+    expect(s.rank).not.toBe(base.stats.globalRank)
+  })
+
+  it('ignores an exam row nobody has competed on', () => {
+    const untested = {
+      ...base,
+      examRatings: [{ exam: 'SSC_CGL', rating: 1500, rank: 1, total: 120, contests: 0 }],
+    }
+    const s = selectStanding(untested, 'SSC_CGL')
+    expect(s.exam).toBeNull()
+    expect(s.rating).toBe(1400)
+  })
+
+  it('reports an unrated account as unrated on either ladder', () => {
+    const fresh = {
+      user: { rating: 1500, preferredExam: 'SSC_CGL' },
+      examRatings: [],
+      stats: { globalRank: 1, totalRanked: 45, totalContests: 0 },
+    }
+    expect(selectStanding(fresh, 'SSC_CGL').rated).toBe(false)
   })
 })

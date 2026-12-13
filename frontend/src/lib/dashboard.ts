@@ -289,3 +289,57 @@ export function selectContestFallback(contests: Contest[], now: number): Contest
   if (past.length > 0) return { kind: 'ARCHIVE', count: past.length }
   return { kind: 'NONE' }
 }
+
+
+/* ────────────────────────────────────────────────────────────────────────
+   Which rating and placing the homepage should show
+   ──────────────────────────────────────────────────────────────────────── */
+
+export interface Standing {
+  rating: number
+  rank: number | null
+  total: number
+  /** The exam this placing was earned in, or null for the platform-wide one. */
+  exam: string | null
+  rated: boolean
+}
+
+/**
+ * The rating and rank to print, scoped to the exam the reader is training for.
+ *
+ * `/profile` returns two placings deliberately: a per-exam one, which its own
+ * comment calls "the only ranking that means anything", and a platform-wide
+ * one so the profile page can open with a single number. The homepage was
+ * showing the platform-wide figure under the bare label "Global rank" —
+ * directly beneath the reader's exam badge, on a page whose every other
+ * element is scoped to that exam. An SSC CGL candidate was being placed
+ * against CAT candidates and not told.
+ *
+ * Where an exam rating exists, both figures come from it and the label names
+ * the exam. Where it does not, the platform-wide pair is used unchanged —
+ * the two are never mixed, because a rank from one ladder beside a rating
+ * from the other is worse than either.
+ */
+export function selectStanding(
+  p: {
+    user: { rating: number; preferredExam?: string | null }
+    examRatings: { exam: string; rating: number; rank: number; total: number; contests: number }[]
+    stats: { globalRank: number | null; totalRanked: number; totalContests: number }
+  },
+  exam: string | undefined,
+): Standing {
+  const want = exam ?? p.user.preferredExam ?? null
+  const mine = want ? p.examRatings.find(r => r.exam === want) : null
+  // Only when it was actually earned: a row with no contests behind it is
+  // the default 1500 wearing an exam's name.
+  if (mine && mine.contests > 0) {
+    return { rating: mine.rating, rank: mine.rank, total: mine.total, exam: mine.exam, rated: true }
+  }
+  return {
+    rating: p.user.rating,
+    rank: p.stats.globalRank,
+    total: p.stats.totalRanked,
+    exam: null,
+    rated: p.stats.totalContests > 0,
+  }
+}
