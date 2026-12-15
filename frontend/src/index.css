@@ -6202,3 +6202,310 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
   .dr2-exam-btn { min-height: 44px; }
   .dr2-metrics { flex-direction: column; gap: 16px; }
 }
+
+/* ── The living skill tree ────────────────────────────────────────────────
+   Wood is drawn in SVG; everything a student can touch is an HTML button
+   positioned over it. Colour says one thing only — how much evidence the
+   engine has and what it shows — and revision is a separate ring, never a
+   mastery level. */
+.tr-page {
+  display: flex; flex-direction: column; gap: 18px;
+  padding: 28px 24px 56px; max-width: 1180px;
+  --tr-muted: #a5b1c4;
+  --tr-bark: #4a5468;
+  --tr-bark-dim: #333c4d;
+  --tr-neutral: #7b8798;
+  --tr-early: #6f8dd6;
+  --tr-growing: #5aa9e6;
+  --tr-strong: #3fae7d;
+  --tr-due: #d9a441;
+}
+
+.tr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.tr-title { font-size: 28px; line-height: 1.2; margin: 0; font-weight: 700; color: var(--lp-heading); }
+.tr-sub { margin: 6px 0 0; font-size: 14.5px; color: var(--tr-muted); }
+.tr-exam { display: inline-flex; gap: 2px; border: 1px solid var(--lp-border); border-radius: 9px; padding: 2px; }
+.tr-exam-btn {
+  font: inherit; font-size: 13px; padding: 8px 14px; min-height: 36px;
+  background: none; border: 0; border-radius: 7px; color: var(--tr-muted); cursor: pointer;
+}
+.tr-exam-btn.is-on { background: var(--lp-surface); color: var(--lp-heading); font-weight: 600; }
+.tr-exam-btn:focus-visible, .tr-view-btn:focus-visible, .tr-tool:focus-visible {
+  outline: 2px solid var(--lp-accent); outline-offset: 2px;
+}
+
+/* Borderless figures, like the homepage strip. */
+.tr-stats { display: flex; flex-wrap: wrap; gap: 16px 44px; align-items: flex-start;
+  border-top: 1px solid var(--lp-border); padding-top: 18px; }
+.tr-stat { min-width: 128px; display: block; background: none; border: 0; padding: 0; text-align: left; font: inherit; }
+.tr-stat b { display: block; font-size: 22px; font-weight: 700; color: var(--lp-heading); font-variant-numeric: tabular-nums; }
+.tr-stat span { display: block; font-size: 12.5px; color: var(--lp-text); margin-top: 4px; }
+.tr-stat small { display: block; font-size: 11.5px; color: var(--tr-muted); margin-top: 2px; }
+.tr-stat-btn { cursor: pointer; border-radius: 8px; }
+.tr-stat-btn.is-on b, .tr-stat-btn.is-on span { color: var(--tr-due); }
+.tr-stat-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 4px; }
+
+.tr-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.tr-search input {
+  font: inherit; font-size: 14px; padding: 9px 13px; min-height: 40px; min-width: 240px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 9px; color: var(--lp-heading);
+}
+.tr-search input:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 1px; }
+.tr-views { display: inline-flex; gap: 2px; border: 1px solid var(--lp-border); border-radius: 9px; padding: 2px; }
+.tr-view-btn {
+  font: inherit; font-size: 13px; padding: 7px 14px; min-height: 36px;
+  background: none; border: 0; border-radius: 7px; color: var(--tr-muted); cursor: pointer;
+}
+.tr-view-btn.is-on { background: var(--lp-surface); color: var(--lp-heading); font-weight: 600; }
+
+.tr-layout { display: grid; grid-template-columns: minmax(520px, 1fr) 316px; gap: 18px; align-items: start; }
+.tr-layout:has(.tr-detail:only-child) { grid-template-columns: minmax(0, 1fr); }
+.tr-layout > :only-child { grid-column: 1 / -1; }
+
+/* ── Canvas ───────────────────────────────────────────────────────────── */
+.tr-wrap { position: relative; }
+.tr-tools { position: absolute; top: 12px; right: 12px; z-index: 3; display: flex; gap: 6px; }
+.tr-tool {
+  font: inherit; font-size: 13px; min-width: 34px; min-height: 34px; padding: 0 8px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 8px;
+  color: var(--tr-muted); cursor: pointer;
+}
+.tr-tool:hover { color: var(--lp-heading); }
+.tr-tool-wide { padding: 0 12px; }
+
+.tr-canvas {
+  position: relative; overflow: hidden; touch-action: none; cursor: grab;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 16px;
+  aspect-ratio: 1000 / 520;
+}
+.tr-canvas:active { cursor: grabbing; }
+.tr-stage { position: absolute; inset: 0; transform-origin: 50% 70%; transition: transform .22s ease; }
+.tr-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.tr-canopy { fill: rgba(120, 160, 210, .045); }
+.tr-root { fill: none; stroke: var(--tr-bark-dim); stroke-width: 5; stroke-linecap: round; opacity: .75; }
+.tr-trunk { fill: none; stroke: var(--tr-bark); stroke-width: 19; stroke-linecap: round; }
+.tr-branch { fill: none; stroke: var(--tr-bark); stroke-width: 11; stroke-linecap: round; }
+.tr-stem { fill: none; stroke: var(--tr-bark-dim); stroke-width: 5; stroke-linecap: round; }
+.tr-twig { fill: none; stroke: var(--tr-bark-dim); stroke-width: 2; stroke-linecap: round; opacity: .5; }
+/* A branch with more of its concepts assessed carries a little more colour.
+   Four steps, no gradient. */
+.tr-branch-g.is-bare .tr-branch { stroke: var(--tr-bark-dim); }
+.tr-branch-g.is-sparse .tr-branch { stroke: #4e5a70; }
+.tr-branch-g.is-growing .tr-branch { stroke: #556a7e; }
+.tr-branch-g.is-full .tr-branch { stroke: #5a7a74; }
+
+/* ── Nodes over the drawing ───────────────────────────────────────────── */
+.tr-node, .tr-leaf, .tr-stem-label { position: absolute; transform: translate(-50%, -50%); }
+
+.tr-subject {
+  transform: translate(-50%, 0);
+  display: flex; flex-direction: column; gap: 2px; align-items: center;
+  padding: 9px 16px; min-height: 44px; cursor: pointer;
+  background: var(--lp-surface); border: 1px solid var(--lp-border-2); border-radius: 11px;
+  font: inherit; color: var(--lp-heading); white-space: nowrap;
+}
+.tr-subject:hover, .tr-subject.is-open { border-color: var(--lp-accent); }
+.tr-subject:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; }
+.tr-node-label { font-size: 14px; font-weight: 700; }
+.tr-node-meta { font-size: 11.5px; color: var(--tr-muted); font-weight: 500; }
+
+.tr-stem-label { display: flex; flex-direction: column; align-items: center; gap: 1px; pointer-events: none; }
+.tr-stem-name { font-size: 12px; font-weight: 600; color: var(--lp-text); white-space: nowrap; }
+.tr-stem-meta { font-size: 10.5px; color: var(--tr-muted); }
+
+/* The leaf: a real leaf shape, tilted off its stem. */
+.tr-leaf {
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 5px;
+  background: none; border: 0; font: inherit; cursor: pointer; max-width: 156px;
+  border-radius: 10px;
+}
+.tr-leaf-shape {
+  flex-shrink: 0; width: 17px; height: 17px;
+  /* A pointed oval — the leaf outline, not a circle with a label. */
+  border-radius: 0 72% 0 72%;
+  transform: rotate(calc(var(--leaf-tilt, 0rad) + .18rad));
+  background: var(--tr-neutral); opacity: .85;
+}
+.tr-leaf.is-early .tr-leaf-shape { background: var(--tr-early); }
+.tr-leaf.is-growing .tr-leaf-shape { background: var(--tr-growing); }
+.tr-leaf.is-strong .tr-leaf-shape { background: var(--tr-strong); }
+/* Revision is its own signal and never a mastery colour. */
+.tr-leaf.is-due .tr-leaf-shape { box-shadow: 0 0 0 2px var(--tr-due); }
+.tr-leaf.is-empty .tr-leaf-shape { opacity: .4; border: 1px dashed var(--tr-bark); }
+.tr-leaf-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.tr-leaf-name {
+  font-size: 11.5px; font-weight: 600; color: var(--lp-heading); line-height: 1.25;
+  text-align: left; max-width: 124px;
+}
+.tr-leaf-state { font-size: 10.5px; color: var(--tr-muted); white-space: nowrap; }
+.tr-leaf:hover { background: rgba(255,255,255,.04); }
+.tr-leaf:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.tr-leaf.is-selected { background: rgba(91,140,255,.14); outline: 1px solid var(--lp-accent); }
+.tr-leaf.is-dim { opacity: .28; }
+
+/* ── Detail ───────────────────────────────────────────────────────────── */
+.tr-detail {
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 16px;
+  padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;
+  position: sticky; top: 16px;
+}
+.tr-detail-top { display: flex; align-items: center; justify-content: space-between; }
+.tr-detail-kicker {
+  margin: 0; font-size: 10.5px; font-weight: 800; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--lp-accent);
+}
+.tr-detail-close {
+  background: none; border: 0; font: inherit; font-size: 20px; line-height: 1;
+  color: var(--tr-muted); cursor: pointer; min-width: 32px; min-height: 32px;
+}
+.tr-detail-close:hover { color: var(--lp-heading); }
+.tr-detail-close:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.tr-detail-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--lp-heading); line-height: 1.2; }
+.tr-detail-path { margin: 0; font-size: 12.5px; color: var(--tr-muted); }
+.tr-detail-mastery { border-top: 1px solid var(--lp-border); padding-top: 12px; }
+.tr-detail-label { font-size: 12px; color: var(--tr-muted); }
+.tr-detail-score { margin: 2px 0 0; font-size: 32px; font-weight: 700; color: var(--lp-heading); line-height: 1.05; }
+.tr-detail-of { font-size: 17px; font-weight: 600; color: var(--tr-muted); }
+.tr-detail-unassessed { margin: 4px 0 0; font-size: 19px; font-weight: 700; color: var(--lp-text); }
+.tr-detail-level { margin: 2px 0 8px; font-size: 13px; color: var(--tr-growing); font-weight: 600; }
+.tr-meter { height: 5px; border-radius: 3px; background: var(--lp-border); overflow: hidden; }
+.tr-meter i { display: block; height: 100%; background: var(--tr-growing); }
+.tr-detail-note { margin: 10px 0 0; font-size: 12px; color: var(--tr-muted); line-height: 1.55; }
+
+.tr-facts { margin: 0; border-top: 1px solid var(--lp-border); padding-top: 12px; display: flex; flex-direction: column; gap: 9px; }
+.tr-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.tr-facts dt { font-size: 12.5px; color: var(--tr-muted); }
+.tr-facts dd { margin: 0; font-size: 13.5px; color: var(--lp-heading); text-align: right; font-weight: 600; }
+.tr-facts dd small { display: block; font-size: 11px; color: var(--tr-muted); font-weight: 400; margin-top: 1px; }
+.tr-next { margin: 0; font-size: 12.5px; color: var(--lp-text); line-height: 1.55;
+  border-top: 1px solid var(--lp-border); padding-top: 12px; }
+.tr-next-label { color: var(--tr-muted); display: block; font-size: 11.5px; }
+.tr-detail-actions { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.tr-practise { width: 100%; justify-content: center; min-height: 44px; background: var(--dh-cta, #3f6ae0); box-shadow: none; }
+.tr-practise:hover { background: var(--dh-cta-hover, #3558c4); transform: none; box-shadow: none; }
+.tr-detail-link { font-size: 13px; color: var(--lp-accent); display: inline-flex; align-items: center; gap: 5px; min-height: 32px; }
+.tr-detail-link:hover { text-decoration: underline; }
+.tr-detail-link:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+.tr-detail-foot, .tr-detail-none { margin: 0; font-size: 11.5px; color: var(--tr-muted); line-height: 1.5; }
+
+/* ── Legend ───────────────────────────────────────────────────────────── */
+.tr-legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0;
+  font-size: 12px; color: var(--tr-muted); }
+.tr-dot { width: 9px; height: 9px; border-radius: 0 72% 0 72%; background: var(--tr-neutral); display: inline-block; }
+.tr-dot.is-early { background: var(--tr-early); }
+.tr-dot.is-growing { background: var(--tr-growing); }
+.tr-dot.is-strong { background: var(--tr-strong); }
+.tr-legend-note { margin-left: auto; }
+
+/* ── List view ────────────────────────────────────────────────────────── */
+.tr-list { display: flex; flex-direction: column; gap: 22px; }
+.tr-list-subject { font-size: 16px; font-weight: 700; color: var(--lp-heading); margin: 0 0 8px;
+  display: flex; align-items: baseline; gap: 10px; }
+.tr-list-meta { font-size: 12px; color: var(--tr-muted); font-weight: 500; }
+.tr-list-cat { margin-bottom: 12px; }
+.tr-list-cat-name { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--tr-muted); margin: 0 0 4px; }
+.tr-list-items { list-style: none; margin: 0; padding: 0; }
+.tr-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px;
+  background: none; border: 0; border-bottom: 1px solid var(--lp-border);
+  font: inherit; color: var(--lp-heading); text-align: left; cursor: pointer; padding: 8px 4px;
+}
+.tr-row:hover { background: rgba(255,255,255,.03); }
+.tr-row:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: -2px; }
+.tr-row.is-selected { background: rgba(91,140,255,.12); }
+.tr-row.is-dim { opacity: .35; }
+.tr-row-name { font-size: 13.5px; flex: 1; }
+.tr-row-state { font-size: 12px; color: var(--tr-muted); font-variant-numeric: tabular-nums; }
+.tr-row-due { font-size: 11px; color: var(--tr-due); }
+
+/* ── Empty exam ───────────────────────────────────────────────────────── */
+.tr-empty { background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 16px;
+  padding: 26px 28px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.tr-empty-title { margin: 0; font-size: 18px; font-weight: 700; color: var(--lp-heading); }
+.tr-empty-body { margin: 0; font-size: 14px; color: var(--tr-muted); line-height: 1.6; max-width: 62ch; }
+.tr-empty-link { font-size: 14px; font-weight: 600; color: var(--lp-accent); margin-top: 4px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+
+/* ── Mobile vertical tree ─────────────────────────────────────────────── */
+.tr-only-narrow { display: none; }
+.vt { list-style: none; margin: 0; padding: 0 0 0 14px; position: relative; display: flex; flex-direction: column; gap: 10px; }
+/* The trunk, as a rail the branches hang from. */
+.vt::before { content: ''; position: absolute; left: 3px; top: 10px; bottom: 10px; width: 3px;
+  border-radius: 2px; background: var(--tr-bark-dim); }
+.vt-branch { position: relative; }
+.vt-branch::before { content: ''; position: absolute; left: -11px; top: 22px; width: 11px; height: 3px;
+  border-radius: 2px; background: var(--tr-bark-dim); }
+.vt-subject {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 11px;
+  font: inherit; color: var(--lp-heading); cursor: pointer; padding: 10px 14px; text-align: left;
+}
+.vt-subject:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.vt-subject-name { font-size: 14.5px; font-weight: 700; flex: 1; }
+.vt-subject-meta { font-size: 11.5px; color: var(--tr-muted); }
+.vt-chev { color: var(--tr-muted); font-size: 12px; }
+.vt-cats { list-style: none; margin: 8px 0 0 16px; padding: 0 0 0 12px; position: relative;
+  display: flex; flex-direction: column; gap: 12px; }
+.vt-cats::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px;
+  border-radius: 2px; background: var(--tr-bark-dim); opacity: .7; }
+.vt-cat-head { margin: 0 0 4px; display: flex; align-items: baseline; gap: 8px; }
+.vt-cat-name { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--lp-text); }
+.vt-cat-meta { font-size: 11px; color: var(--tr-muted); }
+.vt-leaves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.vt-leaf {
+  display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px;
+  background: none; border: 1px solid transparent; border-radius: 10px;
+  font: inherit; color: var(--lp-heading); cursor: pointer; padding: 7px 10px; text-align: left;
+}
+.vt-leaf:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 1px; }
+.vt-leaf.is-selected { border-color: var(--lp-accent); background: rgba(91,140,255,.12); }
+.vt-leaf.is-dim { opacity: .3; }
+.vt-leaf-shape { flex-shrink: 0; width: 15px; height: 15px; border-radius: 0 72% 0 72%;
+  background: var(--tr-neutral); transform: rotate(.3rad); }
+.vt-leaf.is-early .vt-leaf-shape { background: var(--tr-early); }
+.vt-leaf.is-growing .vt-leaf-shape { background: var(--tr-growing); }
+.vt-leaf.is-strong .vt-leaf-shape { background: var(--tr-strong); }
+.vt-leaf.is-due .vt-leaf-shape { box-shadow: 0 0 0 2px var(--tr-due); }
+.vt-leaf-name { font-size: 13.5px; flex: 1; }
+.vt-leaf-state { font-size: 11.5px; color: var(--tr-muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1040px) {
+  .tr-layout { grid-template-columns: minmax(0, 1fr); }
+  .tr-detail { position: static; }
+}
+@media (max-width: 760px) {
+  .tr-page { padding: 20px 16px 44px; }
+  .tr-title { font-size: 23px; }
+  .tr-only-wide { display: none; }
+  .tr-only-narrow { display: block; }
+  .tr-stats { gap: 14px 28px; }
+  .tr-stat { min-width: 104px; }
+  .tr-search input { min-width: 0; width: 100%; }
+  .tr-bar { flex-direction: column; align-items: stretch; }
+  .tr-legend-note { margin-left: 0; width: 100%; }
+  /* The detail becomes a sheet anchored to the bottom of the screen. */
+  .tr-detail {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    border-radius: 16px 16px 0 0; max-height: 82vh; overflow-y: auto;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -12px 40px -16px rgba(0,0,0,.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-stage { transition: none; }
+}
+
+/* Exam-level foliage: one small leaf per concept. Not a control — the
+   subject node is — but entirely real: colour comes from the engine. */
+.tr-dotleaf {
+  position: absolute; transform: translate(-50%, -50%) rotate(calc(var(--leaf-tilt, 0rad) + .18rad));
+  width: 11px; height: 11px; border-radius: 0 72% 0 72%;
+  background: var(--tr-neutral); opacity: .7;
+}
+.tr-dotleaf.is-early { background: var(--tr-early); opacity: .9; }
+.tr-dotleaf.is-growing { background: var(--tr-growing); opacity: .95; }
+.tr-dotleaf.is-strong { background: var(--tr-strong); opacity: 1; }
+.tr-dotleaf.is-due { box-shadow: 0 0 0 2px var(--tr-due); }
+.tr-dotleaf.is-dim { opacity: .18; }

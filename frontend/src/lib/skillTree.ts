@@ -67,13 +67,50 @@ export interface SectionSummary {
   questionsSeen: number
 }
 
+/**
+ * A curriculum grouping — "these belong to the same part of the syllabus".
+ *
+ * Emphatically not a prerequisite: nothing is gated, the order inside a
+ * category carries no meaning, and the tree must never draw these edges as
+ * dependencies. See `backend/src/lib/skilltree/curriculum.ts`.
+ */
+export interface LearningCategory {
+  id: string
+  label: string
+  conceptIds: string[]
+  summary: SectionSummary
+}
+
 export interface SkillTreeResponse {
   exam: string
   examLabel: string
   confidenceRules: { lowBelow: number; highAtOrAbove: number; staleAfterDays: number }
   masteryLevels: { level: number; name: string; min: number; max: number }[]
   overall: SectionSummary & { concepts: number }
-  sections: { subject: string; concepts: SkillNode[]; summary: SectionSummary }[]
+  sections: {
+    subject: string
+    concepts: SkillNode[]
+    categories: LearningCategory[]
+    summary: SectionSummary
+  }[]
+}
+
+/**
+ * How healthy a leaf looks, from the engine's own state.
+ *
+ * Four bands and no numbers: an unassessed concept is neutral because
+ * nothing has been measured — never a withered leaf, which would read as a
+ * zero. Revision is deliberately not part of this: it is a separate signal
+ * drawn as a ring, because "due" says nothing about how well a concept is
+ * known.
+ */
+export type LeafTone = 'neutral' | 'early' | 'growing' | 'strong'
+
+export function leafTone(n: SkillNode): LeafTone {
+  if (n.attempts === 0 || n.state === 'NOT_ASSESSED') return 'neutral'
+  if (n.state === 'MASTERED') return 'strong'
+  if (n.state === 'PROFICIENT' || n.state === 'DEVELOPING') return 'growing'
+  return 'early'
 }
 
 /** Where a node's "practise this" link goes. Reuses the problemset. */

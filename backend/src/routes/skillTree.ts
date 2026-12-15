@@ -12,6 +12,11 @@ import {
   standingOf,
   type Evidence,
 } from "../lib/skilltree/state";
+import {
+  LEARNING_CATEGORIES,
+  categoryOf,
+  conceptIdFor,
+} from "../lib/skilltree/curriculum";
 import type { Difficulty, Exam, Subject } from "../generated/prisma/enums";
 
 /**
@@ -85,12 +90,59 @@ router.get("/", async (req: AuthRequest, res: Response) => {
     nextStep: string | null;
   }
 
+  /** Headline figures for any set of nodes. One function, so a category's
+   *  numbers and its section's are produced the same way. */
+  function summarise(set: Node[]) {
+    const seenSet = set.filter((n) => n.attempts > 0);
+    return {
+      total: set.length,
+      assessed: seenSet.length,
+      mastered: set.filter((n) => n.state === "MASTERED").length,
+      revisionDue: set.filter((n) => n.revisionDue).length,
+      lowConfidence: set.filter((n) => n.lowConfidenceMastery).length,
+      averageMastery: seenSet.length
+        ? Math.round(seenSet.reduce((n, c) => n + c.masteryScore, 0) / seenSet.length)
+        : null,
+      questionsAvailable: set.reduce((n, c) => n + c.questionsAvailable, 0),
+      questionsSeen: set.reduce((n, c) => n + c.questionsSeen, 0),
+    };
+  }
+
   const nodes: Node[] = [];
 
-  // Every concept the pool holds, whether or not the candidate has met it.
-  // A tree that showed only what they had already touched would be a history
-  // rather than a map.
-  for (const [conceptId, concept] of pool.concepts) {
+  /**
+   * Every concept the syllabus names, plus every concept the pool holds.
+   *
+   * The pool alone was the old source, and it hides part of the map: a topic
+   * whose questions have not been released yet simply did not exist on the
+   * tree. In production that is one Reasoning topic of twelve — invisible,
+   * with nothing to tell a candidate it was coming. A map that omits the
+   * parts not yet built is a map you cannot plan from.
+   *
+   * The union keeps both halves honest: taxonomy topics appear with a zero
+   * question count and say so, and anything in the pool the taxonomy does
+   * not name — the "— general" buckets especially — still appears, grouped
+   * explicitly rather than dropped.
+   */
+  const fromTaxonomy = new Map<string, { label: string; subject: Subject; topic: string | null }>();
+  for (const subject of examSections(exam).filter((x) => cfg.subjects.includes(x))) {
+    for (const category of LEARNING_CATEGORIES[subject] ?? []) {
+      for (const topic of category.topics) {
+        fromTaxonomy.set(conceptIdFor(subject, topic), { label: topic, subject, topic });
+      }
+    }
+  }
+  const everyConcept = new Map<string, { label: string; subject: Subject; topic: string | null }>();
+  for (const [id, meta] of fromTaxonomy) everyConcept.set(id, meta);
+  for (const [id, concept] of pool.concepts) {
+    everyConcept.set(id, {
+      label: concept.label || conceptLabel(id, concept.subject),
+      subject: concept.subject,
+      topic: concept.topic,
+    });
+  }
+
+  for (const [conceptId, concept] of everyConcept) {
     const entries = pool.byConcept.get(conceptId) ?? [];
     const row = byConcept.get(conceptId);
 
@@ -113,7 +165,7 @@ router.get("/", async (req: AuthRequest, res: Response) => {
 
     nodes.push({
       conceptId,
-      label: concept.label || conceptLabel(conceptId, concept.subject),
+      label: concept.label,
       subject: concept.subject,
       topic: concept.topic,
       masteryScore: row?.masteryScore ?? 0,
@@ -148,23 +200,50 @@ router.get("/", async (req: AuthRequest, res: Response) => {
           a.label.localeCompare(b.label),
       );
       const assessed = mine.filter((n) => n.attempts > 0);
+
+      /**
+       * The middle tier of the tree: curriculum grouping, nothing more.
+       *
+       * These are not prerequisites and the client must not draw them as
+       * such. Order within a category is the syllabus's, not a sequence to
+       * work through, and nothing is gated behind anything.
+       *
+       * Concepts the curriculum does not name — the "— general" bucket of
+       * untagged questions, and anything left from an older taxonomy — go
+       * into one explicit group at the end rather than disappearing.
+       */
+      const specs = LEARNING_CATEGORIES[subject] ?? [];
+      const placed = new Set<string>();
+      const categories = specs.map((spec) => {
+        const ids = spec.topics.map((t) => conceptIdFor(subject, t));
+        const concepts = ids
+          .map((id) => mine.find((n) => n.conceptId === id))
+          .filter((n): n is Node => n !== undefined);
+        for (const c of concepts) placed.add(c.conceptId);
+        return {
+          id: spec.id,
+          label: spec.label,
+          conceptIds: concepts.map((c) => c.conceptId),
+          summary: summarise(concepts),
+        };
+      });
+      const unsorted = mine.filter((n) => !placed.has(n.conceptId));
+      if (unsorted.length > 0) {
+        categories.push({
+          id: `${subject.toLowerCase()}-unsorted`,
+          label: specs.length > 0 ? "Other" : "All concepts",
+          conceptIds: unsorted.map((c) => c.conceptId),
+          summary: summarise(unsorted),
+        });
+      }
+
       return {
         subject,
         concepts: mine,
-        // Section headline figures, computed from the nodes rather than
-        // separately, so the two can never disagree.
-        summary: {
-          total: mine.length,
-          assessed: assessed.length,
-          mastered: mine.filter((n) => n.state === "MASTERED").length,
-          revisionDue: mine.filter((n) => n.revisionDue).length,
-          lowConfidence: mine.filter((n) => n.lowConfidenceMastery).length,
-          averageMastery: assessed.length
-            ? Math.round(assessed.reduce((n, c) => n + c.masteryScore, 0) / assessed.length)
-            : null,
-          questionsAvailable: mine.reduce((n, c) => n + c.questionsAvailable, 0),
-          questionsSeen: mine.reduce((n, c) => n + c.questionsSeen, 0),
-        },
+        categories,
+        // Computed from the nodes by the same function the categories use,
+        // so a section and the branches inside it cannot disagree.
+        summary: summarise(mine),
       };
     });
 
