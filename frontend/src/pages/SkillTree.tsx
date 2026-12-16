@@ -4,7 +4,8 @@ import api from '../lib/api'
 import { usePageMeta } from '../lib/seo'
 import LandingNav from '../components/landing/LandingNav'
 import MinimalFooter from '../components/MinimalFooter'
-import TreeCanvas from '../components/skilltree/TreeCanvas'
+import ExamTree from '../components/skilltree/ExamTree'
+import SubjectRoadmap from '../components/skilltree/SubjectRoadmap'
 import ConceptDetail from '../components/skilltree/ConceptDetail'
 import { EXAM_KEYS, type Exam } from '../lib/types'
 import { examLabel } from '../components/ExamBadge'
@@ -53,6 +54,7 @@ export default function SkillTree() {
   const [exam, setExam] = useState<string | null>(null)
   const [view, setView] = useState<View>('tree')
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [openCategory, setOpenCategory] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [dueOnly, setDueOnly] = useState(false)
@@ -85,6 +87,7 @@ export default function SkillTree() {
   function chooseExam(next: Exam) {
     if (next === exam) return
     setExpanded(null)
+    setOpenCategory(null)
     setSelectedId(null)
     setQuery('')
     setDueOnly(false)
@@ -103,10 +106,17 @@ export default function SkillTree() {
       subject: s.subject,
       label: SUBJECT_LABEL[s.subject] ?? s.subject,
       categories: s.categories,
-      assessed: s.summary.assessed,
-      total: s.summary.total,
+      summary: s.summary,
     })),
     [data],
+  )
+
+  /* The section being explored, or null for the examination overview.
+     Reset whenever the exam changes, so a subject from the old taxonomy
+     cannot survive the switch. */
+  const expandedSection = useMemo(
+    () => (expanded ? data?.sections.find(s => s.subject === expanded) ?? null : null),
+    [expanded, data],
   )
 
   /* Search highlights in place rather than filtering the tree away: a map
@@ -187,23 +197,14 @@ export default function SkillTree() {
         </section>
       ) : (
         <>
+          {/* Three figures. Average mastery and question exposure moved
+              into the concept panel, where they belong beside the concept
+              they describe — five headline numbers on a navigation page is
+              a dashboard, which is what this stopped being. */}
           <div className="tr-stats">
-            <Stat value={`${o.assessed} / ${o.concepts}`} label="Concepts assessed" />
-            <Stat value={String(o.mastered)} label="Mastered" />
-            <Stat
-              value={o.averageMastery === null ? '—' : String(o.averageMastery)}
-              label="Average mastery"
-              note={o.assessed > 0 ? `across ${o.assessed} assessed, out of 100` : 'nothing assessed yet'}
-            />
-            {/* Named for what it is. It was labelled "Syllabus seen", which it
-                is not: meeting a question is not covering a concept, and the
-                denominator is the bank's size, not the syllabus's. */}
-            <Stat
-              value={`${o.questionsSeen}`}
-              label="Questions met"
-              note={`of ${o.questionsAvailable} released`}
-            />
-            {o.revisionDue > 0 && (
+            <Stat value={`${o.assessed} / ${o.concepts}`} label="Assessed" />
+            <Stat value={`${o.mastered} / ${o.concepts}`} label="Mastered" />
+            {o.revisionDue > 0 ? (
               <button
                 type="button"
                 className={`tr-stat tr-stat-btn ${dueOnly ? 'is-on' : ''}`}
@@ -212,8 +213,10 @@ export default function SkillTree() {
               >
                 <b>{o.revisionDue}</b>
                 <span>Revision due</span>
-                <small>{dueOnly ? 'showing only these' : 'tap to highlight'}</small>
+                <small>{dueOnly ? 'showing only these' : 'show only these'}</small>
               </button>
+            ) : (
+              <Stat value="0" label="Revision due" />
             )}
           </div>
 
@@ -242,36 +245,12 @@ export default function SkillTree() {
             </div>
           </div>
 
-          <div className="tr-layout">
-            {view === 'tree' ? (
-              <>
-                {/* Desktop and tablet: the drawn tree. */}
-                <div className="tr-only-wide">
-                  <TreeCanvas
-                    subjects={subjects}
-                    byId={byId}
-                    expanded={expanded}
-                    selected={selectedId}
-                    onExpand={setExpanded}
-                    onSelect={setSelectedId}
-                    matches={matches}
-                  />
-                </div>
-                {/* Mobile: a vertical tree built for the shape of the screen,
-                    not the desktop canvas shrunk. */}
-                <div className="tr-only-narrow">
-                  <VerticalTree
-                    subjects={subjects}
-                    byId={byId}
-                    expanded={expanded}
-                    selected={selectedId}
-                    matches={matches}
-                    onExpand={setExpanded}
-                    onSelect={setSelectedId}
-                  />
-                </div>
-              </>
-            ) : (
+          <div className={`tr-layout ${selected ? 'has-detail' : ''}`}>
+            {/* Exactly one view is mounted. The canvas and the mobile tree
+                used to sit in the DOM together, one hidden by CSS —
+                invisible to a reader but present in the page's text, and a
+                second copy of every control to keep in step. */}
+            {view === 'list' ? (
               <ListView
                 sections={data.sections}
                 byId={byId}
@@ -279,13 +258,39 @@ export default function SkillTree() {
                 selected={selectedId}
                 onSelect={setSelectedId}
               />
+            ) : expandedSection ? (
+              <SubjectRoadmap
+                label={SUBJECT_LABEL[expandedSection.subject] ?? expandedSection.subject}
+                summary={expandedSection.summary}
+                categories={expandedSection.categories}
+                byId={byId}
+                openCategory={openCategory}
+                selected={selectedId}
+                matches={matches}
+                onToggle={id => setOpenCategory(c => (c === id ? null : id))}
+                onSelect={setSelectedId}
+                onBack={() => { setExpanded(null); setSelectedId(null) }}
+              />
+            ) : (
+              <ExamTree
+                branches={subjects.map(x => ({
+                  subject: x.subject,
+                  label: x.label,
+                  summary: x.summary,
+                }))}
+                examLabel={data.examLabel}
+                onOpen={subject => {
+                  setExpanded(subject)
+                  // One category open by default: the first that holds
+                  // anything, so the roadmap never opens empty.
+                  const sec = data.sections.find(x => x.subject === subject)
+                  setOpenCategory(sec?.categories.find(c => c.conceptIds.length > 0)?.id ?? null)
+                }}
+              />
             )}
 
             {selected && (
-              <ConceptDetail
-                node={selected}
-                onClose={() => setSelectedId(null)}
-              />
+              <ConceptDetail node={selected} onClose={() => setSelectedId(null)} />
             )}
           </div>
 
@@ -294,9 +299,7 @@ export default function SkillTree() {
             <Dot tone="early" /> Learning
             <Dot tone="growing" /> Developing
             <Dot tone="strong" /> Mastered
-            <span className="tr-legend-note">
-              Branches group the syllabus. Nothing is locked — any concept can be practised at any time.
-            </span>
+            {/* The same sentence sits under the tree itself; one is enough. */}
           </p>
         </>
       )}
@@ -328,88 +331,6 @@ function Dot({ tone }: { tone: string }) {
   return <i className={`tr-dot is-${tone}`} aria-hidden="true" />
 }
 
-/**
- * Mobile: a vertical trunk with branches that open one at a time.
- *
- * Deliberately not the desktop canvas scaled down — at 390px that produces
- * leaves too small to read and too small to hit. The botanical structure
- * survives as indentation and connecting rails.
- */
-function VerticalTree({
-  subjects, byId, expanded, selected, matches, onExpand, onSelect,
-}: {
-  subjects: { subject: string; label: string; categories: SkillTreeResponse['sections'][number]['categories']; assessed: number; total: number }[]
-  byId: Map<string, SkillNode>
-  expanded: string | null
-  selected: string | null
-  matches: Set<string> | null
-  onExpand: (s: string | null) => void
-  onSelect: (id: string) => void
-}) {
-  return (
-    <ol className="vt">
-      {subjects.map(s => {
-        const open = expanded === s.subject
-        return (
-          <li key={s.subject} className={`vt-branch ${open ? 'is-open' : ''}`}>
-            <button
-              type="button"
-              className="vt-subject"
-              aria-expanded={open}
-              onClick={() => onExpand(open ? null : s.subject)}
-            >
-              <span className="vt-subject-name">{s.label}</span>
-              <span className="vt-subject-meta">{s.assessed} / {s.total} assessed</span>
-              <span className="vt-chev" aria-hidden="true">{open ? '▾' : '▸'}</span>
-            </button>
-
-            {open && (
-              <ol className="vt-cats">
-                {s.categories.map(cat => (
-                  <li key={cat.id} className="vt-cat">
-                    <p className="vt-cat-head">
-                      <span className="vt-cat-name">{cat.label}</span>
-                      <span className="vt-cat-meta">{cat.conceptIds.length} concepts</span>
-                    </p>
-                    <ol className="vt-leaves">
-                      {cat.conceptIds.map(id => {
-                        const n = byId.get(id)
-                        if (!n) return null
-                        const dim = matches !== null && !matches.has(id)
-                        return (
-                          <li key={id}>
-                            <button
-                              type="button"
-                              className={[
-                                'vt-leaf', `is-${leafTone(n)}`,
-                                n.revisionDue ? 'is-due' : '',
-                                selected === id ? 'is-selected' : '',
-                                dim ? 'is-dim' : '',
-                              ].join(' ')}
-                              aria-pressed={selected === id}
-                              onClick={() => onSelect(id)}
-                            >
-                              <span className="vt-leaf-shape" aria-hidden="true" />
-                              <span className="vt-leaf-name">{n.label}</span>
-                              <span className="vt-leaf-state">
-                                {n.attempts === 0 ? 'Not assessed' : `${n.masteryScore} / 100`}
-                                {n.revisionDue && ' · due'}
-                              </span>
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ol>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 /** The accessible alternative: the same tree as nested lists. */
 function ListView({

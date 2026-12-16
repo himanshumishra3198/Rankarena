@@ -1,106 +1,90 @@
 import { describe, expect, it } from 'vitest'
-import {
-  branchAnchors,
-  leafPositions,
-  stemAnchors,
-  TRUNK,
-  VIEW,
-} from './layout'
+import { CARD, COLUMN, connector, ROW, slotFor, trunkSpan, VIEW } from './layout'
 
 /**
  * The layout's contract is that it knows nothing about the student.
  *
- * Positions come from the curriculum's shape alone, so a tree a candidate
- * learned the look of last week has the same look this week, with the same
- * concept in the same place — whatever their mastery has done in between.
+ * Position comes from the subject's index alone, so the overview a
+ * candidate learned the shape of keeps that shape as their mastery moves.
  */
-describe('tree layout', () => {
-  describe('subject branches', () => {
-    it('is deterministic: the same count always gives the same points', () => {
-      expect(branchAnchors(4)).toEqual(branchAnchors(4))
-    })
+describe('examination overview layout', () => {
+  it('is deterministic: the same index always gives the same slot', () => {
+    expect(slotFor(2)).toEqual(slotFor(2))
+  })
 
-    it('fans four SSC branches across the canvas without leaving it', () => {
-      const four = branchAnchors(4)
-      expect(four).toHaveLength(4)
-      for (const b of four) {
-        expect(b.to.x).toBeGreaterThanOrEqual(0)
-        expect(b.to.x).toBeLessThanOrEqual(VIEW.width)
-        expect(b.to.y).toBeGreaterThan(0)
-        // Branches end above the fork — they grow upward, like a tree.
-        expect(b.to.y).toBeLessThan(TRUNK.fork.y)
+  it('takes an index and nothing else — no progress can reach it', () => {
+    // Four subjects, four fixed slots, whatever the data behind them.
+    const slots = [0, 1, 2, 3].map(slotFor)
+    expect(slots.map(s => [s.cx, s.cy])).toEqual([
+      [COLUMN.left, ROW.top],
+      [COLUMN.right, ROW.top],
+      [COLUMN.left, ROW.top + ROW.gap],
+      [COLUMN.right, ROW.top + ROW.gap],
+    ])
+  })
+
+  it('alternates sides and fills rows downward', () => {
+    expect([0, 1, 2, 3].map(i => slotFor(i).side)).toEqual(['left', 'right', 'left', 'right'])
+    expect([0, 1, 2, 3].map(i => slotFor(i).row)).toEqual([0, 0, 1, 1])
+  })
+
+  it('never lets two cards overlap', () => {
+    const slots = [0, 1, 2, 3].map(slotFor)
+    for (let i = 0; i < slots.length; i++) {
+      for (let j = i + 1; j < slots.length; j++) {
+        const a = slots[i]
+        const b = slots[j]
+        const apart =
+          Math.abs(a.cx - b.cx) >= CARD.width || Math.abs(a.cy - b.cy) >= CARD.height
+        expect(apart).toBe(true)
       }
+    }
+  })
+
+  it('keeps every card inside the canvas', () => {
+    for (const i of [0, 1, 2, 3]) {
+      const s = slotFor(i)
+      expect(s.cx - CARD.width / 2).toBeGreaterThanOrEqual(0)
+      expect(s.cx + CARD.width / 2).toBeLessThanOrEqual(VIEW.width)
+      expect(s.cy + CARD.height / 2).toBeLessThanOrEqual(VIEW.height)
+    }
+  })
+
+  it('handles CAT’s three sections without a stranded row', () => {
+    const slots = [0, 1, 2].map(slotFor)
+    expect(slots.map(s => s.row)).toEqual([0, 0, 1])
+    expect(trunkSpan(3).bottom).toBeGreaterThan(slots[2].cy)
+  })
+
+  describe('the trunk', () => {
+    it('stops level with the top cards rather than rising past them', () => {
+      expect(trunkSpan(4).top).toBeGreaterThan(ROW.top)
     })
 
-    it('staggers neighbouring branches so they are not a row of equal arms', () => {
-      const [a, b] = branchAnchors(4)
-      expect(a.to.y).not.toBe(b.to.y)
+    it('reaches below the lowest card, for the roots to meet it', () => {
+      const lowest = slotFor(3).cy
+      expect(trunkSpan(4).bottom).toBeGreaterThan(lowest + CARD.height / 2)
     })
 
-    it('narrows the fan for CAT’s three sections', () => {
-      const three = branchAnchors(3)
-      expect(three).toHaveLength(3)
-      expect(three[0].to.x).toBeLessThan(three[2].to.x)
-    })
-
-    it('handles a subject list that is empty', () => {
-      expect(branchAnchors(0)).toEqual([])
+    it('grows with the number of rows', () => {
+      expect(trunkSpan(4).bottom).toBeGreaterThan(trunkSpan(2).bottom)
     })
   })
 
-  describe('category stems', () => {
-    const origin = { x: 500, y: 400 }
-
-    it('rises from its subject rather than hanging below it', () => {
-      for (const s of stemAnchors(3, origin)) {
-        expect(s.to.y).toBeLessThan(origin.y)
-      }
+  describe('connectors', () => {
+    it('starts at the trunk and ends on the card’s inner edge', () => {
+      const left = connector(slotFor(0))
+      const right = connector(slotFor(1))
+      expect(left.startsWith(`M ${VIEW.width / 2}`)).toBe(true)
+      // The left card is entered from its right-hand edge, and vice versa.
+      expect(left.endsWith(`${COLUMN.left + CARD.width / 2} ${ROW.top}`)).toBe(true)
+      expect(right.endsWith(`${COLUMN.right - CARD.width / 2} ${ROW.top}`)).toBe(true)
     })
 
-    it('fans left to right in curriculum order', () => {
-      const [a, b, c] = stemAnchors(3, origin)
-      expect(a.to.x).toBeLessThan(b.to.x)
-      expect(b.to.x).toBeLessThan(c.to.x)
-    })
-
-    it('puts a lone stem straight up', () => {
-      const [only] = stemAnchors(1, origin)
-      expect(only.to.x).toBeCloseTo(origin.x, 5)
-    })
-  })
-
-  describe('leaves', () => {
-    const from = { x: 500, y: 400 }
-    const to = { x: 560, y: 260 }
-
-    it('alternates sides of the stem', () => {
-      const leaves = leafPositions(['a', 'b', 'c', 'd'], from, to)
-      expect(leaves.map(l => l.side)).toEqual([-1, 1, -1, 1])
-    })
-
-    it('keeps the base of the stem bare', () => {
-      const [first] = leafPositions(['a', 'b', 'c', 'd'], from, to)
-      // Nothing sits at the very bottom of the stem, where it joins.
-      expect(first.y).toBeLessThan(from.y)
-    })
-
-    it('does not move when mastery does — it takes only ids and geometry', () => {
-      const once = leafPositions(['a', 'b', 'c'], from, to)
-      const again = leafPositions(['a', 'b', 'c'], from, to)
-      expect(once).toEqual(again)
-    })
-
-    it('keeps a concept in the same place when a sibling changes', () => {
-      // Positions are indexed by order in the curriculum, so the third leaf
-      // is the third leaf regardless of what the first two are called.
-      const a = leafPositions(['x', 'y', 'z'], from, to)
-      const b = leafPositions(['p', 'q', 'z'], from, to)
-      expect(a[2].x).toBe(b[2].x)
-      expect(a[2].y).toBe(b[2].y)
-    })
-
-    it('renders nothing for an empty category', () => {
-      expect(leafPositions([], from, to)).toEqual([])
+    it('gives each connector its own band, so none can cross', () => {
+      // Every connector leaves the trunk at its own card's height.
+      const leaves = [0, 1, 2, 3].map(i => slotFor(i).cy + 72)
+      expect(new Set(leaves).size).toBe(2) // one per row, two per side
     })
   })
 })

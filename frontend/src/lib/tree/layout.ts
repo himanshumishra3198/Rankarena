@@ -1,168 +1,85 @@
 /**
- * Where every node sits, decided by the curriculum and nothing else.
+ * Where each subject card sits on the examination overview.
  *
- * The one rule this module exists to keep: **positions come from the shape
- * of the syllabus, never from the student's progress**. A tree whose
- * branches rearrange when a mastery score moves is a tree nobody can learn
- * the shape of — you would lose the thing you had found last week. Mastery
- * decides how a leaf is *drawn*; the curriculum decides where it *is*.
+ * The one rule: **position comes from the subject's index in the
+ * curriculum, never from the student's progress.** A tree whose branches
+ * rearrange when a mastery score moves is a tree nobody can learn the shape
+ * of — you would lose the thing you found last week. Mastery decides how a
+ * card is tinted; this decides where it is.
  *
- * Everything here is pure arithmetic over a fixed viewBox, so the same
- * curriculum always produces the same coordinates and the layout can be
- * asserted in a test rather than eyeballed.
+ * Pure arithmetic over a fixed viewBox, so the same subject list always
+ * produces the same coordinates and the layout can be asserted in a test
+ * rather than eyeballed.
+ *
+ * The previous version of this file also positioned category stems and
+ * individual concept leaves on one canvas. That view is gone: fifty labels
+ * on a single drawing needed zoom to read and collided outright, so the
+ * syllabus moved to a structured roadmap where rows are in normal flow and
+ * cannot overlap at all.
  */
 
 export interface Point { x: number; y: number }
 
-export interface LeafPosition extends Point {
-  conceptId: string
-  /** Leaves alternate sides of their stem; the shape is mirrored for -1. */
-  side: -1 | 1
-  /** Radians. Leaves tilt away from the stem so they read as foliage. */
-  angle: number
-}
+export const VIEW = { width: 1000, height: 520 }
 
-export interface StemLayout {
-  id: string
-  label: string
-  /** Where the stem meets its parent branch. */
-  from: Point
-  /** The stem's tip, where its leaves cluster. */
-  to: Point
-  leaves: LeafPosition[]
-}
+export const CARD = { width: 272, height: 76 }
 
-export interface BranchLayout {
-  id: string
-  label: string
-  from: Point
-  to: Point
-  /** Control points for the cubic that draws this branch. */
-  c1: Point
-  c2: Point
-  stems: StemLayout[]
-}
+/** Two columns either side of the trunk. */
+export const COLUMN = { left: 196, right: 804 }
 
-export const VIEW = { width: 1000, height: 560 }
+export const ROW = { top: 148, gap: 150 }
 
-/** The trunk's base and the fork where branches leave it. */
-export const TRUNK = {
-  base: { x: 500, y: 498 } as Point,
-  fork: { x: 500, y: 344 } as Point,
+export interface Slot {
+  side: 'left' | 'right'
+  row: number
+  /** Card centre. */
+  cx: number
+  cy: number
 }
 
 /**
- * Subject branches fanning from the fork.
+ * The slot for the i-th subject: alternating sides, filling rows downward.
  *
- * Spread across the canvas and staggered in height so the four do not form
- * a row of equal arms — a real tree is not symmetrical, and the stagger is
- * what stops this reading as a flowchart. Deterministic in the subject's
- * index, so adding CAT's three sections simply uses a narrower fan.
+ * SSC's four sections make two rows of two; CAT's three make a row of two
+ * and a single card on the left. Neither can collide, because the columns
+ * are fixed and the rows are a constant apart.
  */
-export function branchAnchors(count: number): { to: Point; c1: Point; c2: Point }[] {
-  if (count <= 0) return []
-  const out: { to: Point; c1: Point; c2: Point }[] = []
-  // Wide enough that the outermost subject label is not clipped by the
-  // canvas edge once it is centred on its node.
-  const margin = 208
-  const span = VIEW.width - margin * 2
-  for (let i = 0; i < count; i++) {
-    // Evenly spaced, then nudged: odd branches sit a little higher.
-    const t = count === 1 ? 0.5 : i / (count - 1)
-    const x = margin + span * t
-    const lift = i % 2 === 0 ? 0 : -42
-    const y = 246 + lift
-    const dir = x < TRUNK.fork.x ? -1 : 1
-    out.push({
-      to: { x, y },
-      // Control points pull the curve out of the fork sideways first, then
-      // up — the taper a branch leaving a trunk actually has.
-      c1: { x: TRUNK.fork.x + dir * 40, y: TRUNK.fork.y - 20 },
-      c2: { x: x - dir * 70, y: y + 86 },
-    })
+export function slotFor(i: number): Slot {
+  const side: 'left' | 'right' = i % 2 === 0 ? 'left' : 'right'
+  const row = Math.floor(i / 2)
+  return {
+    side,
+    row,
+    cx: side === 'left' ? COLUMN.left : COLUMN.right,
+    cy: ROW.top + row * ROW.gap,
   }
-  return out
 }
 
-/**
- * Category stems rising from a subject node.
- *
- * Fanned around vertical rather than stacked, so three stems from one point
- * look like a branch dividing instead of a bracket.
- */
-export function stemAnchors(count: number, origin: Point, scale = 1): { to: Point }[] {
-  if (count <= 0) return []
-  const out: { to: Point }[] = []
-  // A wide fan: three stems at 54° sat their tips close enough that the
-  // labels on them overlapped. Real branches diverge more than that.
-  const spreadDeg = count === 1 ? 0 : 88
-  for (let i = 0; i < count; i++) {
-    const t = count === 1 ? 0.5 : i / (count - 1)
-    const deg = -spreadDeg / 2 + spreadDeg * t
-    const rad = (deg * Math.PI) / 180
-    const length = (142 + (i % 2 === 0 ? 0 : 30)) * scale
-    out.push({
-      to: {
-        x: origin.x + Math.sin(rad) * length,
-        y: origin.y - Math.cos(rad) * length,
-      },
-    })
+/** Where the trunk starts and ends for a given number of subjects. */
+export function trunkSpan(count: number): { top: number; bottom: number } {
+  const rows = Math.max(1, Math.ceil(count / 2))
+  return {
+    // Level with the top cards: a trunk rising past them reads as an aerial.
+    top: ROW.top + 52,
+    bottom: ROW.top + (rows - 1) * ROW.gap + 128,
   }
-  return out
 }
 
 /**
- * Leaves along the last stretch of a stem.
+ * The connector from the trunk to one card's inner edge.
  *
- * Alternating sides and climbing toward the tip, which is how leaves sit on
- * a real stem and also the arrangement that keeps labels from colliding.
+ * Leaves the trunk below the card and curves up to it, so no two connectors
+ * cross: each one occupies its own band of the canvas.
  */
-export function leafPositions(
-  conceptIds: string[],
-  from: Point,
-  to: Point,
-  scale = 1,
-): LeafPosition[] {
-  const n = conceptIds.length
-  if (n === 0) return []
-  const dx = to.x - from.x
-  const dy = to.y - from.y
-  const len = Math.hypot(dx, dy) || 1
-  // Unit normal, for pushing leaves off the stem.
-  const nx = -dy / len
-  const ny = dx / len
-  const reach = 62 * scale
-
-  return conceptIds.map((conceptId, i) => {
-    // Spread along the upper two-thirds: the base of a stem is bare.
-    // Stops short of the tip, which belongs to the category's own label.
-    const t = n === 1 ? 0.66 : 0.3 + (0.54 * i) / Math.max(n - 1, 1)
-    const side: -1 | 1 = i % 2 === 0 ? -1 : 1
-    const off = reach * (0.72 + 0.28 * ((i % 3) / 2))
-    return {
-      conceptId,
-      side,
-      x: from.x + dx * t + nx * off * side,
-      y: from.y + dy * t + ny * off * side,
-      angle: Math.atan2(dy, dx) + side * 0.42,
-    }
-  })
+export function connector(slot: Slot): string {
+  const trunkX = VIEW.width / 2
+  const edge = slot.side === 'left' ? slot.cx + CARD.width / 2 : slot.cx - CARD.width / 2
+  const pull = slot.side === 'left' ? -70 : 70
+  const leave = slot.cy + 72
+  return `M ${trunkX} ${leave} C ${trunkX + pull} ${leave}, ${edge - pull * 0.77} ${slot.cy + 46}, ${edge} ${slot.cy}`
 }
 
-/** A cubic path through the four points, for an SVG `d` attribute. */
-export function curve(from: Point, c1: Point, c2: Point, to: Point): string {
-  return `M ${from.x} ${from.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${to.x} ${to.y}`
-}
-
-/**
- * A stem drawn as a gentle arc rather than a straight line.
- *
- * The bow is proportional to length and always away from vertical, so stems
- * on the left of a subject bend left and those on the right bend right.
- */
-export function stemPath(from: Point, to: Point): string {
-  const mx = (from.x + to.x) / 2
-  const my = (from.y + to.y) / 2
-  const bow = (to.x - from.x) * 0.22
-  return `M ${from.x} ${from.y} Q ${mx + bow} ${my}, ${to.x} ${to.y}`
+/** As a percentage of the viewBox, for positioning HTML over the SVG. */
+export function percent(p: Point): { left: string; top: string } {
+  return { left: `${(p.x / VIEW.width) * 100}%`, top: `${(p.y / VIEW.height) * 100}%` }
 }
