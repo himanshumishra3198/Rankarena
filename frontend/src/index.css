@@ -6576,7 +6576,11 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
 .mk-filter-n { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 20px; background: var(--lp-accent); color: #fff; font-size: 11px; font-weight: 800; }
 
 /* ── Subject tabs ─────────────────────────────────────────────────── */
-.mk-tabs { display: flex; gap: 8px; margin-bottom: 18px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+/* Wraps rather than scrolls: a subject scrolled off the right edge is a
+   subject nobody finds. (Note: this selector is defined twice in this file —
+   see the duplication noted in the handoff — so the later one is the one
+   that takes effect.) */
+.mk-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; padding-bottom: 2px; }
 .mk-tabs::-webkit-scrollbar { display: none; }
 .mk-tab {
   display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex-shrink: 0;
@@ -9069,4 +9073,124 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
     padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -12px 40px -16px rgba(0,0,0,.8);
   }
+}
+
+/* ── Mock tests: a catalogue ──────────────────────────────────────────────
+   The page was a marketing hero, four platform statistics, four subject
+   cards duplicating the subject bar, a catalogue, a recommendations block
+   that repeated rows from that catalogue, a contest promotion and a closing
+   call to action — seven sections and 3,071px before this. */
+.mkx-page {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 28px 24px 56px; max-width: 1080px;
+  --mkx-muted: #a5b1c4;
+}
+
+.mkx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.mkx-title { font-size: 28px; line-height: 1.2; margin: 0; font-weight: 700; color: var(--lp-heading); }
+.mkx-sub { margin: 6px 0 0; font-size: 14.5px; color: var(--mkx-muted); }
+.mkx-exam { display: inline-flex; gap: 2px; border: 1px solid var(--lp-border); border-radius: 9px; padding: 2px; }
+.mkx-exam-btn {
+  font: inherit; font-size: 13px; padding: 8px 14px; min-height: 36px;
+  background: none; border: 0; border-radius: 7px; color: var(--mkx-muted); cursor: pointer;
+}
+.mkx-exam-btn.is-on { background: var(--lp-surface); color: var(--lp-heading); font-weight: 600; }
+.mkx-exam-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+
+/* ── Toolbar ─────────────────────────────────────────────────────────── */
+.mkx-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mkx-search { flex: 1 1 260px; min-width: 0; }
+.mkx-search-input {
+  width: 100%; font: inherit; font-size: 14px; padding: 9px 13px; min-height: 42px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 9px; color: var(--lp-heading);
+}
+.mkx-search-input:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 1px; }
+.mkx-filter-btn, .mkx-sort select {
+  font: inherit; font-size: 13.5px; padding: 0 14px; min-height: 42px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 9px;
+  color: var(--lp-heading); cursor: pointer;
+}
+.mkx-filter-btn:hover, .mkx-sort select:hover { border-color: var(--lp-border-2); }
+.mkx-filter-btn:focus-visible, .mkx-sort select:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.mkx-filter-n {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 7px;
+  border-radius: 9px; background: var(--lp-accent); color: #fff; font-size: 11px; font-weight: 700;
+}
+.mkx-sort select { padding-right: 10px; }
+
+.mkx-count {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 2px 0 0; font-size: 13px; color: var(--lp-text);
+  border-top: 1px solid var(--lp-border); padding-top: 14px;
+}
+.mkx-count-note { color: var(--mkx-muted); font-size: 12.5px; }
+
+/* ── Rows ────────────────────────────────────────────────────────────── */
+.mkx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mkx-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 18px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 12px;
+}
+/* The recommendation is this row, bordered — never a second copy of it in
+   a block further down the page. */
+.mkx-row.is-pinned { border-color: var(--lp-accent); background: rgba(91, 140, 255, .07); }
+.mkx-row-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mkx-why { margin: 0 0 2px; font-size: 12.5px; color: var(--lp-accent); line-height: 1.5; }
+.mkx-why-tag { font-weight: 700; }
+.mkx-row-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--lp-heading); line-height: 1.3; }
+.mkx-row-meta { margin: 0; font-size: 12.5px; color: var(--mkx-muted); }
+.mkx-dot { margin: 0 7px; color: var(--mkx-muted); }
+.mkx-row-status { margin: 0; font-size: 12.5px; color: var(--mkx-muted); }
+.mkx-row-status.is-in_progress { color: #d9a441; }
+.mkx-row-status.is-completed { color: var(--lp-text); }
+
+.mkx-go {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 42px; padding: 0 16px; border-radius: 9px;
+  font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  background: var(--lp-surface-2, #141a26); border: 1px solid var(--lp-border-2); color: var(--lp-heading);
+}
+.mkx-go:hover { border-color: var(--lp-accent); }
+.mkx-go:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+/* One filled action on the page, and it is the recommended paper's. */
+.mkx-go.is-primary { background: var(--dh-cta, #3f6ae0); border-color: transparent; color: #fff; }
+.mkx-go.is-primary:hover { background: var(--dh-cta-hover, #3558c4); }
+
+.mkx-more { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+.mkx-more-btn {
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--lp-accent);
+  background: none; border: 0; cursor: pointer; min-height: 40px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 0;
+}
+.mkx-more-btn:hover { text-decoration: underline; }
+.mkx-more-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+.mkx-more-n { font-size: 12.5px; color: var(--mkx-muted); }
+
+/* ── Empty and failed ────────────────────────────────────────────────── */
+.mkx-empty {
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 12px;
+  padding: 26px 24px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start;
+}
+.mkx-empty-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--lp-heading); }
+.mkx-empty-body { margin: 0; font-size: 13.5px; color: var(--mkx-muted); line-height: 1.6; max-width: 58ch; }
+.mkx-reset {
+  margin-top: 6px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--lp-accent);
+  background: none; border: 0; cursor: pointer; min-height: 36px; padding: 0;
+}
+.mkx-reset:hover { text-decoration: underline; }
+.mkx-reset:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+
+@media (max-width: 760px) {
+  .mkx-page { padding: 20px 16px 44px; gap: 14px; }
+  .mkx-title { font-size: 23px; }
+  /* The row stacks and the action goes full width: a 42px button beside
+     wrapping text at 360px leaves neither enough room. */
+  .mkx-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .mkx-go { justify-content: center; min-height: 44px; }
+  .mkx-bar { gap: 8px; }
+  .mkx-search { flex: 1 1 100%; }
+  .mkx-filter-btn, .mkx-sort { flex: 1 1 0; }
+  .mkx-sort select { width: 100%; min-height: 44px; }
+  .mkx-filter-btn { min-height: 44px; }
 }

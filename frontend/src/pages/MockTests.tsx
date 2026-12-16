@@ -3,22 +3,17 @@ import { useSearchParams } from 'react-router-dom'
 import api from '../lib/api'
 import { usePageMeta } from '../lib/seo'
 import LandingNav from '../components/landing/LandingNav'
-import LandingFooter from '../components/landing/LandingFooter'
-import StatsOverview from '../components/mocks/StatsOverview'
-import SubjectCards from '../components/mocks/SubjectCards'
 import SubjectTabs from '../components/mocks/SubjectTabs'
-import MockTestGrid from '../components/mocks/MockTestGrid'
-import ContinuePracticing from '../components/mocks/ContinuePracticing'
-import RecommendedTests, { type SubjectAccuracy } from '../components/mocks/RecommendedTests'
-import FullLengthTests from '../components/mocks/FullLengthTests'
-import MocksCTA from '../components/mocks/MocksCTA'
+import MockRow from '../components/mocks/MockRow'
+import MinimalFooter from '../components/MinimalFooter'
+import type { SubjectAccuracy } from '../lib/mocks'
 import FilterPanel, { DEFAULT_FILTERS, type Filters } from '../components/mocks/FilterPanel'
 import { readDrafts, type MockDraft } from '../lib/mockDrafts'
-import { EXAM_KEYS, isSection, type Contest, type Exam, type MockTestListItem } from '../lib/types'
+import { rankMocks, type SortKey } from '../lib/mocks'
+import { EXAM_KEYS, isSection, type Exam, type MockTestListItem } from '../lib/types'
 import { examLabel } from '../components/ExamBadge'
 
 const PAGE = 9
-const DIFF_ORDER: Record<string, number> = { EASY: 0, MEDIUM: 1, HARD: 2 }
 
 /**
  * The mock test catalogue.
@@ -43,9 +38,11 @@ export default function MockTests() {
 
   const [mocks, setMocks] = useState<MockTestListItem[]>([])
   const [subjectStats, setSubjectStats] = useState<SubjectAccuracy[]>([])
-  const [contest, setContest] = useState<Contest | null>(null)
-  const [drafts, setDrafts] = useState<MockDraft[]>(readDrafts)
+  const [drafts] = useState<MockDraft[]>(readDrafts)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  /** Bumped to re-run the fetch after a failure. */
+  const [reloadKey, setReloadKey] = useState(0)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [shown, setShown] = useState(PAGE)
 
@@ -55,8 +52,11 @@ export default function MockTests() {
   // became "ALL" and a CAT candidate could not filter to their own paper.
   const subject = isSection(rawSubject) ? rawSubject : 'ALL'
   const search = params.get('q') ?? ''
+  /* The input is keyed on the committed search below, so a URL change
+     remounts it with the new value. That replaces an effect which set
+     state synchronously on every `search` change — a cascading render the
+     React compiler rejects, for a value that is simply derived. */
   const [draft, setDraft] = useState(search)
-  useEffect(() => setDraft(search), [search])
 
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
   // In the URL, not in state: the front page links straight to
@@ -94,6 +94,9 @@ export default function MockTests() {
       if (cancelled) return
       const [list, ...rest] = results
       if (list.status === 'fulfilled') setMocks((list.value as { data: MockTestListItem[] }).data ?? [])
+      // Only the catalogue failing is a failed page: the profile call is
+      // enrichment, and losing it costs a reason rather than the list.
+      else setFailed(true)
 
       if (signedIn) {
         const prof = rest[0]
@@ -102,21 +105,17 @@ export default function MockTests() {
           setSubjectStats(Object.entries(raw.subjectStats ?? {}).map(([s, v]) => ({ subject: s, ...v })))
         }
       }
-
-      const c = rest[signedIn ? 1 : 0]
-      if (c?.status === 'fulfilled') {
-        const data = (c.value as { data: { active?: Contest[] } }).data
-        const now = Date.now()
-        // The next paper that has not finished — live beats scheduled.
-        const upcoming = (data?.active ?? [])
-          .filter(x => now < new Date(x.startTime).getTime() + x.durationMinutes * 60_000)
-          .sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime))
-        setContest(upcoming[0] ?? null)
-      }
       setLoading(false)
     })
     return () => { cancelled = true }
-  }, [signedIn])
+  }, [signedIn, reloadKey])
+
+  /** Retry after a failed load, by re-running the effect. */
+  function load() {
+    setFailed(false)
+    setLoading(true)
+    setReloadKey(k => k + 1)
+  }
 
   // Scoped to the chosen exam, so switching to CAT does not leave four SSC
   // tabs sitting above a CAT-only catalogue.
@@ -130,9 +129,19 @@ export default function MockTests() {
     return c
   }, [inExam])
 
-  const visible = useMemo(() => {
+  /**
+   * The filtered catalogue, ranked once.
+   *
+   * The sort used to put unattempted papers first and then order them by
+   * how many other people had sat them, while a separate section below
+   * ranked by the reader's weakest subject — two different meanings of
+   * "recommended" on one screen, and the section's picks appeared again in
+   * the grid. `rankMocks` is now the only ranking, and the recommended
+   * paper is a row in this list rather than a copy of one.
+   */
+  const ranked = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const out = mocks.filter(m => {
+    const matching = mocks.filter(m => {
       if (examFilter !== 'ALL' && (m.exam ?? 'SSC_CGL') !== examFilter) return false
       if (subject !== 'ALL' && m.subject !== subject) return false
       if (filters.difficulty !== 'all' && m.difficulty !== filters.difficulty) return false
@@ -141,22 +150,13 @@ export default function MockTests() {
       if (q && !m.title.toLowerCase().includes(q) && !m.subject.toLowerCase().includes(q)) return false
       return true
     })
+    // Ranked after filtering, so a pinned paper is always one the reader
+    // can actually see — pinning an excluded test would put a row on screen
+    // that the count above it does not include.
+    return rankMocks(matching, filters.sort as SortKey, subjectStats, drafts)
+  }, [mocks, subject, search, filters, examFilter, subjectStats, drafts])
 
-    const pct = (m: MockTestListItem) => (m.attempted && m.lastTotal ? m.lastScore! / m.lastTotal : -1)
-    out.sort((a, b) => {
-      switch (filters.sort) {
-        case 'newest': return 0 // the API already returns oldest-first; reversed below
-        case 'difficulty': return (DIFF_ORDER[a.difficulty ?? ''] ?? 9) - (DIFF_ORDER[b.difficulty ?? ''] ?? 9)
-        case 'score': return pct(b) - pct(a)
-        case 'attempts': return b.attemptCount - a.attemptCount
-        // Recommended: what you have not sat yet, busiest first — the most
-        // useful default for somebody deciding what to open.
-        default: return Number(a.attempted) - Number(b.attempted) || b.attemptCount - a.attemptCount
-      }
-    })
-    if (filters.sort === 'newest') out.reverse()
-    return out
-  }, [mocks, subject, search, filters, examFilter])
+  const visible = ranked.items
 
   const activeCount = [
     filters.difficulty !== 'all', filters.status !== 'all', filters.sort !== 'recommended',
@@ -174,35 +174,39 @@ export default function MockTests() {
   }
 
   return (
-    <div className="lp mk-page">
+    <div className="lp db-page">
       <LandingNav active="Mock Tests" />
 
-      <main className="lp-shell">
-        <header className="mk-head">
-          {/* Names the exam only while there is one. Claiming "SSC CGL" over a
-              catalogue that also holds CAT papers is worse than saying
-              nothing. */}
-          <span className="mk-badge">
-            {exams.length === 1 ? `${examLabel(exams[0])} • MOCK TESTS` : 'MOCK TESTS'}
-          </span>
-          <h1 className="mk-title">Practice. Improve. <span className="lp-grad">Dominate.</span></h1>
-          <p className="mk-sub">
-            {exams.length === 1
-              ? `Sharpen your ${examLabel(exams[0])} preparation with subject-wise mock tests designed to help you identify weaknesses and improve your rank.`
-              : 'Subject-wise mock tests across every examination we run — timed, scored, and ranked against everyone else sitting them.'}
-          </p>
+      <main className="lp-shell mkx-page">
+        {/* Compact heading and exam context. The marketing hero, the four
+            platform statistics, the four subject cards that duplicated the
+            subject bar, the separate recommendations block, the contest
+            promotion and the closing call to action are all gone — this is
+            a catalogue, and everything above it was keeping the catalogue
+            off the screen. */}
+        <header className="mkx-head">
+          <div>
+            <h1 className="mkx-title">Mock Tests</h1>
+            <p className="mkx-sub">Practise exam-style questions at your own pace.</p>
+          </div>
+          {/* Rendered only when more than one examination actually has
+              published papers, so it never offers an empty catalogue. */}
           {exams.length > 1 && (
-            <div className="exam-switch" role="group" aria-label="Examination">
+            <div className="mkx-exam" role="group" aria-label="Examination">
               <button
-                className={`exam-switch-btn exam-all ${examFilter === 'ALL' ? 'is-active' : ''}`}
+                type="button"
+                className={`mkx-exam-btn ${examFilter === 'ALL' ? 'is-on' : ''}`}
+                aria-pressed={examFilter === 'ALL'}
                 onClick={() => setExamFilter('ALL')}
               >
-                All exams
+                All
               </button>
               {exams.map(e => (
                 <button
                   key={e}
-                  className={`exam-switch-btn exam-${e.toLowerCase()} ${examFilter === e ? 'is-active' : ''}`}
+                  type="button"
+                  className={`mkx-exam-btn ${examFilter === e ? 'is-on' : ''}`}
+                  aria-pressed={examFilter === e}
                   onClick={() => setExamFilter(e)}
                 >
                   {examLabel(e)}
@@ -212,79 +216,111 @@ export default function MockTests() {
           )}
         </header>
 
-        <StatsOverview mocks={inExam} signedIn={signedIn} />
+        <SubjectTabs value={subject} counts={counts} onChange={s => setUrl({ subject: s })} />
 
-        <ContinuePracticing drafts={drafts} mocks={mocks} onDiscard={() => setDrafts(readDrafts())} />
+        <div className="mkx-bar">
+          <form
+            className="mkx-search"
+            onSubmit={e => { e.preventDefault(); setUrl({ q: draft.trim() }) }}
+          >
+            <label className="dq-sr" htmlFor="mkx-q">Search mock tests</label>
+            <input
+              key={search}
+              id="mkx-q"
+              className="mkx-search-input"
+              type="search"
+              placeholder="Search mock tests…"
+              defaultValue={search}
+              onChange={e => setDraft(e.target.value)}
+              onBlur={() => setUrl({ q: draft.trim() })}
+            />
+          </form>
+          <button type="button" className="mkx-filter-btn" onClick={() => setSheetOpen(true)}>
+            Filters{activeCount > 0 && <span className="mkx-filter-n">{activeCount}</span>}
+          </button>
+          <label className="mkx-sort">
+            <span className="dq-sr">Sort by</span>
+            <select
+              value={filters.sort}
+              onChange={e => setFilters({ ...filters, sort: e.target.value as Filters['sort'] })}
+            >
+              <option value="recommended">Sort: Recommended</option>
+              <option value="newest">Sort: Newest</option>
+              <option value="difficulty">Sort: Difficulty</option>
+              <option value="attempts">Sort: Most sat</option>
+              {signedIn && <option value="score">Sort: My score</option>}
+            </select>
+          </label>
+        </div>
 
-        <SubjectCards mocks={inExam} onPick={s => setUrl({ subject: s })} />
+        <p className="mkx-count">
+          <span>{visible.length} test{visible.length === 1 ? '' : 's'}</span>
+          {/* Said once, plainly, instead of a section promising a rank. */}
+          <span className="mkx-count-note">Practice only — contest rating unaffected</span>
+        </p>
 
-        <section className="mk-section" id="all-tests">
-          <header className="mk-section-head">
-            <div>
-              <span className="lp-kicker">The catalogue</span>
-              <h2 className="mk-h2">Choose Your Next Test</h2>
-            </div>
-          </header>
-
-          <div className="mk-toolbar">
-            <form className="mk-search" onSubmit={e => { e.preventDefault(); setUrl({ q: draft.trim() }) }}>
-              <span className="mk-search-icon" aria-hidden="true">⌕</span>
-              <input
-                className="mk-search-input" type="search" placeholder="Search mock tests..."
-                aria-label="Search mock tests" value={draft}
-                onChange={e => setDraft(e.target.value)}
-                onBlur={() => { if (draft.trim() !== search) setUrl({ q: draft.trim() }) }}
-              />
-            </form>
-            <button className="mk-filter-btn" onClick={() => setSheetOpen(true)}>
-              Filters{activeCount > 0 && <span className="mk-filter-n">{activeCount}</span>}
-            </button>
+        {loading ? (
+          <ul className="mkx-list">
+            {[0, 1, 2, 3].map(i => (
+              <li key={i} className="mkx-row"><div className="db-skel" style={{ height: 62, width: '100%' }} /></li>
+            ))}
+          </ul>
+        ) : failed ? (
+          <div className="mkx-empty" role="status">
+            <p className="mkx-empty-title">The catalogue could not be loaded.</p>
+            <button className="lp-btn lp-btn-primary lp-btn-sm" onClick={() => void load()}>Try again</button>
           </div>
+        ) : visible.length === 0 ? (
+          <div className="mkx-empty" role="status">
+            <p className="mkx-empty-title">
+              {subjectIsBare ? 'No papers published for this selection yet.' : 'No test matches these filters.'}
+            </p>
+            <p className="mkx-empty-body">
+              {subjectIsBare
+                ? 'Papers appear here once they are published for this examination.'
+                : 'Try a different subject, or clear what you have set.'}
+            </p>
+            {!subjectIsBare && (
+              <button type="button" className="mkx-reset" onClick={clearAll}>Reset filters</button>
+            )}
+          </div>
+        ) : (
+          <>
+            <ul className="mkx-list">
+              {visible.slice(0, shown).map(m => (
+                <MockRow
+                  key={m.id}
+                  m={m}
+                  draft={drafts.find(d => d.mockTestId === m.id)}
+                  recommended={m.id === ranked.recommendedId}
+                  reason={m.id === ranked.recommendedId ? ranked.reason : null}
+                />
+              ))}
+            </ul>
+            {visible.length > shown && (
+              <div className="mkx-more">
+                <button type="button" className="mkx-more-btn" onClick={() => setShown(n => n + PAGE)}>
+                  Load more tests <span aria-hidden="true">→</span>
+                </button>
+                <span className="mkx-more-n">Showing {Math.min(shown, visible.length)} of {visible.length}</span>
+              </div>
+            )}
+          </>
+        )}
 
-          <SubjectTabs value={subject} counts={counts} onChange={s => setUrl({ subject: s })} />
-
+        {sheetOpen && (
           <FilterPanel
-            value={filters} onChange={setFilters} open={sheetOpen}
-            onClose={() => setSheetOpen(false)} signedIn={signedIn} activeCount={activeCount}
+            value={filters}
+            open={sheetOpen}
+            signedIn={signedIn}
+            activeCount={activeCount}
+            onChange={setFilters}
+            onClose={() => setSheetOpen(false)}
           />
-
-          <p className="mk-count">
-            {loading ? 'Loading tests…' : `${visible.length} ${visible.length === 1 ? 'test' : 'tests'}`}
-          </p>
-
-          {/* Two different empties. A subject with no papers at all is not
-              the reader's filters being wrong — telling them to adjust the
-              search would send them looking for something that isn't there. */}
-          <MockTestGrid
-            items={visible.slice(0, shown)}
-            loading={loading}
-            showExam={exams.length > 1 && examFilter === 'ALL'}
-            emptyTitle={subjectIsBare ? 'More tests are coming soon.' : 'No mock tests found.'}
-            emptyBody={subjectIsBare
-              ? "We're preparing new challenges for this subject."
-              : 'Try changing your search or filters.'}
-            onClear={subjectIsBare ? () => setUrl({ subject: 'ALL' }) : clearAll}
-            clearLabel={subjectIsBare ? 'Explore other subjects' : 'Clear filters'}
-          />
-
-          {visible.length > shown && (
-            <div className="mk-more">
-              <button className="lp-btn lp-btn-ghost lp-btn-lg" onClick={() => setShown(n => n + PAGE)}>
-                Load More Tests <span aria-hidden="true">→</span>
-              </button>
-              <span className="mk-more-n">Showing {Math.min(shown, visible.length)} of {visible.length}</span>
-            </div>
-          )}
-        </section>
-
-        {!loading && <RecommendedTests mocks={inExam} subjectStats={subjectStats} signedIn={signedIn} />}
-
-        <FullLengthTests contest={contest} />
-
-        <MocksCTA signedIn={signedIn} />
+        )}
       </main>
 
-      <LandingFooter />
+      <MinimalFooter />
     </div>
   )
 }
