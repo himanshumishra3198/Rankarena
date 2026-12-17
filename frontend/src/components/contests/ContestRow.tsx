@@ -43,9 +43,11 @@ export default function ContestRow({
             })}
           </time>
           <span className="ctx-sep" aria-hidden="true">·</span>{c.durationMinutes} min
-          {!!c.questionCount && <><span className="ctx-sep" aria-hidden="true">·</span>{c.questionCount} questions</>}
+          {!!c.questionCount && (
+            <><span className="ctx-sep" aria-hidden="true">·</span>{plural(c.questionCount, 'question')}</>
+          )}
           <span className="ctx-sep" aria-hidden="true">·</span>
-          {(c._count?.participations ?? 0).toLocaleString('en-IN')} participants
+          {plural(c._count?.participations ?? 0, 'participant')}
         </p>
       </div>
 
@@ -64,4 +66,9 @@ export default function ContestRow({
         )}
     </li>
   )
+}
+
+/** A field of one is "1 participant", not "1 participants". */
+function plural(n: number, word: string): string {
+  return `${n.toLocaleString('en-IN')} ${word}${n === 1 ? '' : 's'}`
 }
