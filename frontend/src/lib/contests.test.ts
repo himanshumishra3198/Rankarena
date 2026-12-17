@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
-  arenaStats, bucket, contestAction, countsOf, defaultTab, nextEvent,
-  placing, ratingMove, sortContests, type RatingRow,
+  arenaStats, bucket, contestAction, contestHref, countsOf, defaultTab,
+  fieldLabel, nextEvent, placing, ratingMove, sortContests,
+  type ExamRating, type RatingRow,
 } from './contests'
 import type { Contest } from './types'
 
@@ -152,12 +153,15 @@ describe('arenaStats', () => {
   })
 
   it('falls back to the current rating when nothing has settled yet', () => {
-    expect(arenaStats([], 1500)).toEqual({ rated: 0, rating: 1500, peak: 1500 })
+    expect(arenaStats([], 1500)).toEqual({ rated: 0, rating: 1500, peak: 1500, exam: null })
   })
 
   it('publishes no percentile — rank over field size is not one', () => {
     // "Best finish Top 100%" was round(1/1 * 100) on a one-person field.
-    expect(Object.keys(arenaStats(history, 1400))).toEqual(['rated', 'rating', 'peak'])
+    const keys = Object.keys(arenaStats(history, 1400))
+    expect(keys).toEqual(['rated', 'rating', 'peak', 'exam'])
+    expect(keys).not.toContain('bestFinish')
+    expect(keys).not.toContain('bestRank')
   })
 })
 
@@ -240,5 +244,129 @@ describe('sortContests', () => {
     const input = [a, b]
     sortContests(input, 'recent', 'past')
     expect(input.map(c => c.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('arenaStats, scoped to one examination', () => {
+  const ladders: ExamRating[] = [
+    { exam: 'SSC_CGL', rating: 1400, contests: 3 },
+    { exam: 'CAT', rating: 1620, contests: 1 },
+  ]
+  const history: RatingRow[] = [
+    { rank: 2, totalParticipants: 2, oldRating: 1450, newRating: 1400, exam: 'SSC_CGL' },
+    { rank: 1, totalParticipants: 1, oldRating: 1500, newRating: 1500, exam: 'SSC_CGL' },
+    { rank: 3, totalParticipants: 9, oldRating: 1600, newRating: 1620, exam: 'CAT' },
+  ]
+
+  it('shows the selected examination rating, not the platform figure', () => {
+    // A CAT result never moves an SSC rating, so an SSC number under a CAT
+    // selection describes a ladder nobody is looking at.
+    expect(arenaStats(history, 1400, ladders, 'CAT').rating).toBe(1620)
+    expect(arenaStats(history, 1400, ladders, 'SSC_CGL').rating).toBe(1400)
+  })
+
+  it('counts only the contests on that ladder', () => {
+    expect(arenaStats(history, 1400, ladders, 'CAT').rated).toBe(1)
+    expect(arenaStats(history, 1400, ladders, 'SSC_CGL').rated).toBe(2)
+  })
+
+  it('takes peak from that ladder too', () => {
+    expect(arenaStats(history, 1400, ladders, 'CAT').peak).toBe(1620)
+    expect(arenaStats(history, 1400, ladders, 'SSC_CGL').peak).toBe(1500)
+  })
+
+  it('names the scope it is reporting', () => {
+    expect(arenaStats(history, 1400, ladders, 'CAT').exam).toBe('CAT')
+    expect(arenaStats(history, 1400, ladders, 'ALL').exam).toBeNull()
+  })
+
+  it('reports no rating rather than another exam\u2019s when the ladder is empty', () => {
+    expect(arenaStats(history, 1400, ladders, 'SSC_CHSL').rating).toBeNull()
+  })
+})
+
+describe('contestHref', () => {
+  it('opens the room for a contest that can still be sat', () => {
+    expect(contestHref(upcoming({ id: 'a' }), NOW)).toBe('/contests/a')
+    expect(contestHref(live({ id: 'b' }), NOW)).toBe('/contests/b')
+  })
+
+  it('opens standings for a finished contest, not the room', () => {
+    // The room asks for the paper and is refused without a participation
+    // row — "You have not joined this contest" on a contest nobody can join.
+    expect(contestHref(past({ id: 'c' }), NOW)).toBe('/contests/c/standings')
+  })
+
+  it('does so even for somebody who registered and never sat it', () => {
+    // Worse for them: the room opens in its ended phase and submits.
+    expect(contestHref(past({ id: 'd', hasJoined: true }), NOW)).toBe('/contests/d/standings')
+  })
+})
+
+describe('past actions point somewhere that answers', () => {
+  it('sends a non-participant to standings, never to a personal result', () => {
+    expect(contestAction(past({ id: 'a' }), NOW).to).toBe('/contests/a/standings')
+  })
+
+  it('sends a registered absentee to standings', () => {
+    expect(contestAction(past({ id: 'a', hasJoined: true }), NOW).to).toBe('/contests/a/standings')
+  })
+
+  it('keeps the personal result for people who actually submitted', () => {
+    const settled = contestAction(past({
+      id: 'a', hasJoined: true, hasSubmitted: true, myRank: 1, myTotalParticipants: 4,
+    }), NOW)
+    expect(settled.to).toBe('/contests/a/result')
+    const pending = contestAction(past({ id: 'b', hasJoined: true, hasSubmitted: true }), NOW)
+    expect(pending.to).toBe('/contests/b/result')
+  })
+})
+
+describe('fieldLabel — registrations are not ranked finishers', () => {
+  it('counts registrations before a contest has run', () => {
+    expect(fieldLabel(upcoming({ id: 'a', _count: { participations: 8 } }), NOW)).toBe('8 registered')
+  })
+
+  it('names both populations once a contest has run and they differ', () => {
+    // SSC CGL Contest 1: eight registered, two ranked.
+    expect(fieldLabel(past({ id: 'a', _count: { participations: 8 }, rankedCount: 2 }), NOW))
+      .toBe('2 ranked of 8 registered')
+  })
+
+  it('says it once when everybody who registered was ranked', () => {
+    expect(fieldLabel(past({ id: 'a', _count: { participations: 3 }, rankedCount: 3 }), NOW))
+      .toBe('3 ranked')
+  })
+
+  it('handles a contest nobody entered', () => {
+    expect(fieldLabel(past({ id: 'a', _count: { participations: 0 }, rankedCount: 0 }), NOW))
+      .toBe('0 ranked')
+  })
+})
+
+describe('My contests ordering', () => {
+  const mine = [
+    past({ id: 'old', startTime: new Date(NOW - HOUR * 900).toISOString(), hasJoined: true }),
+    past({ id: 'recent', startTime: new Date(NOW - HOUR * 30).toISOString(), hasJoined: true }),
+    upcoming({ id: 'soon', startTime: new Date(NOW + HOUR * 5).toISOString(), hasJoined: true }),
+    live({ id: 'now', hasJoined: true }),
+  ]
+
+  it('puts what is running first, then what is next, then what just finished', () => {
+    expect(sortContests(mine, 'soon', 'mine', NOW).map(c => c.id))
+      .toEqual(['now', 'soon', 'recent', 'old'])
+  })
+
+  it('opens on the most recent completed contest when nothing is active', () => {
+    const finished = mine.filter(c => c.id === 'old' || c.id === 'recent')
+    expect(sortContests(finished, 'soon', 'mine', NOW)[0].id).toBe('recent')
+  })
+
+  it('still honours an explicit sort, which ignores the phase grouping', () => {
+    // "Newest" is start time descending, so a contest starting in five hours
+    // comes before one that started fifteen minutes ago. The grouping is the
+    // default's behaviour, not a rule the other sorts have to obey.
+    expect(sortContests(mine, 'recent', 'mine', NOW).map(c => c.id))
+      .toEqual(['soon', 'now', 'recent', 'old'])
   })
 })

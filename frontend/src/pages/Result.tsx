@@ -4,7 +4,17 @@ import { useConfirm, useNotify } from '../components/ConfirmDialog'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import api from '../lib/api'
 import RecoveryCta from '../components/RecoveryCta'
-import Navbar from '../components/Navbar'
+import LandingNav from '../components/landing/LandingNav'
+
+/**
+ * The shared RankArenas navigation, which lives on a dark arena palette and
+ * reads its tokens from `.lp`. Wrapped rather than applied to the page, so
+ * the header matches every other contest surface without restyling a result
+ * page the design review has already signed off.
+ */
+function Navbar() {
+  return <div className="lp"><LandingNav active="Contests" /></div>
+}
 import ReportModal from '../components/ReportModal'
 import QuestionDetail from '../components/QuestionDetail'
 import LanguageToggle from '../components/LanguageToggle'
@@ -320,7 +330,14 @@ export default function Result() {
   if (error)   return <><Navbar /><div className="page"><div className="alert alert-error">{error}</div></div></>
   if (!result) return null
 
-  const { answers, questions, totalMaxMarks, score, rank, totalParticipants, ratingChange, avgTimePerQuestion, isTest } = result
+  const { questions, totalMaxMarks, score, rank, totalParticipants, ratingChange, avgTimePerQuestion, isTest } = result
+  /* Defensive default. `answers` is indexed per question all over this page,
+     and a null one took the whole result down to a blank screen rather than
+     to an empty review. Every production attempt that has a submittedAt also
+     has answers — the submit endpoint writes both, and finalizeContest skips
+     attempts with no draft — so this is a guard against a shape the data does
+     not currently produce, not a fix for one it does. */
+  const answers = result.answers ?? {}
   const numScore = Number(score)
 
   // ── Overall derived stats ────────────────────────────────────────────────

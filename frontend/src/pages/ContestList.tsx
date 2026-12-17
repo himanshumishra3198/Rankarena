@@ -13,7 +13,7 @@ import { getTier } from '../lib/tiers'
 import { examLabel } from '../components/ExamBadge'
 import {
   arenaStats, bucket, countsOf, defaultTab, isTab, nextEvent,
-  sortContests, type RatingRow, type SortKey, type Tab,
+  sortContests, type ExamRating, type RatingRow, type SortKey, type Tab,
 } from '../lib/contests'
 import { EXAM_KEYS, contestPhase, type Contest, type Exam } from '../lib/types'
 
@@ -50,6 +50,10 @@ export default function ContestList() {
   const [pastTotal, setPastTotal] = useState<number | null>(null)
   const [history, setHistory] = useState<RatingRow[]>([])
   const [rating, setRating] = useState<number | null>(null)
+  /* Per-examination ladders. A CAT result never moves an SSC rating, so the
+     metrics have to follow the examination in view rather than showing the
+     whole-platform display figure under every selection. */
+  const [examRatings, setExamRatings] = useState<ExamRating[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -110,9 +114,12 @@ export default function ContestList() {
       // The profile call is enrichment: losing it costs the three metrics,
       // not the catalogue.
       if (p?.status === 'fulfilled') {
-        const d = (p.value as { data: { ratingHistory?: RatingRow[]; user?: { rating: number } } }).data
+        const d = (p.value as {
+          data: { ratingHistory?: RatingRow[]; user?: { rating: number }; examRatings?: ExamRating[] }
+        }).data
         setHistory(d?.ratingHistory ?? [])
         setRating(d?.user?.rating ?? null)
+        setExamRatings(d?.examRatings ?? [])
       }
       setLoading(false)
     })
@@ -138,7 +145,14 @@ export default function ContestList() {
   const tab = defaultTab(counts, explicitTab)
   const event = useMemo(() => nextEvent(buckets), [buckets])
 
-  const stats = useMemo(() => arenaStats(history, rating), [history, rating])
+  /* Scoped to the examination in view. With one examination running, that is
+     also the one scope that can be correct — a whole-platform number next to
+     an SSC-only catalogue describes a ladder nobody is looking at. */
+  const scope = examFilter !== 'ALL' ? examFilter : (exams.length === 1 ? exams[0] : 'ALL')
+  const stats = useMemo(
+    () => arenaStats(history, rating, examRatings, scope),
+    [history, rating, examRatings, scope],
+  )
   const tier = stats.rating !== null ? getTier(stats.rating) : null
 
   const visible = useMemo(() => {
@@ -250,7 +264,9 @@ export default function ContestList() {
         {signedIn && (
           <section className="ctx-stats" aria-label="Your contest record">
             <div className="ctx-stat">
-              <span className="ctx-stat-label">Contest rating</span>
+              <span className="ctx-stat-label">
+                {stats.exam ? `${examLabel(stats.exam as Exam)} rating` : 'Contest rating'}
+              </span>
               <b style={tier ? { color: tier.fg } : undefined}>
                 {stats.rating ?? '—'}
                 {tier && <span className="ctx-stat-tier">{tier.label}</span>}

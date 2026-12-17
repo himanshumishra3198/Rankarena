@@ -8,6 +8,7 @@ import { Prisma } from "../generated/prisma/client";
 import { Language } from "../generated/prisma/enums";
 import { finalizeContest } from "../lib/finalizeContest";
 import { settleContest, settleEndedContests } from "../lib/settleContest";
+import { contestStandings, settledPlacing } from "../lib/contestStandings";
 import { MARKABLE_SELECT, evaluate, markableOf, revealAnswer, stripAnswerKey, submittedAnswersSchema } from "../lib/answers";
 import {
   parseLanguage, translationSelect, passageTranslationSelect, localizeQuestion, DEFAULT_LANGUAGE,
@@ -60,6 +61,15 @@ router.get("/", async (req, res: Response) => {
     // without this the listing counts its own page and calls it the archive.
     prisma.contest.count({ where: { status: "ENDED" } }),
   ]);
+
+  // Registrations and ranked finishers are different populations and were
+  // printed as one number. Eight people registered for SSC CGL Contest 1;
+  // two were ranked. The listing says which it means.
+  const rankedRows = await prisma.ratingHistory.groupBy({
+    by: ["contestId"],
+    _count: { _all: true },
+  });
+  const rankedOf = new Map(rankedRows.map((r) => [r.contestId, r._count._all]));
 
   // Re-split by wall-clock time: a SCHEDULED/LIVE contest whose end time has
   // already passed should be treated as ended regardless of its DB status.
@@ -137,6 +147,9 @@ router.get("/", async (req, res: Response) => {
       // Work saved on the server for this contest — the difference between
       // "Enter contest" and "Resume contest".
       hasDraft: draftedIds.has(c.id),
+      // Finishers who were actually ranked, which is not the same as the
+      // registrations in `_count.participations`.
+      rankedCount: rankedOf.get(c.id) ?? 0,
       // Null until the contest has settled; a card shows a result only when
       // there is a real one to show.
       myRank: mine?.rank ?? null,
@@ -479,6 +492,83 @@ router.post("/:id/submit", authenticate, requireVerifiedEmail, async (req: AuthR
   res.json({ score });
 });
 
+/**
+ * Public standings for one contest.
+ *
+ * Deliberately separate from `/result`, which is a personal result plus the
+ * answer key and refuses anyone who has not submitted. Asking that endpoint
+ * for the standings of a contest you did not sit returned "Not submitted
+ * yet", which is true and useless: how a finished contest turned out is not
+ * private to the people who were in it.
+ *
+ * So this returns placings and nothing else — no answers, no questions, no
+ * drafts — and it refuses while the contest is still running, because a live
+ * ranking visible to a non-participant is a scoreboard the people sitting
+ * the paper cannot see. The live board stays on `/leaderboard`, which is
+ * where the room already reads it.
+ */
+router.get("/:id/standings", authenticate, async (req: AuthRequest, res: Response) => {
+  const contestId = req.params.id as string;
+
+  const contest = await prisma.contest.findUnique({
+    where: { id: contestId },
+    select: {
+      id: true, title: true, exam: true, startTime: true,
+      durationMinutes: true, status: true,
+      _count: { select: { contestQuestions: true } },
+    },
+  });
+  if (!contest) {
+    res.status(404).json({ error: "Contest not found" });
+    return;
+  }
+
+  const endsAt = new Date(contest.startTime).getTime() + contest.durationMinutes * 60_000;
+  const ended = Date.now() >= endsAt;
+  if (!ended) {
+    res.status(403).json({ error: "Standings are published when the contest ends." });
+    return;
+  }
+
+  // Settle first: there is no scheduler here, so a contest that simply ran
+  // out of time is closed out by whoever reads it next.
+  await settleContest(contestId).catch((err) =>
+    console.error(`Settling contest ${contestId} failed:`, err)
+  );
+
+  const standings = await contestStandings(contestId);
+  const mine = await settledPlacing(contestId, req.user!.id);
+  const myParticipation = await prisma.participation.findUnique({
+    where: { userId_contestId: { userId: req.user!.id, contestId } },
+    select: { submittedAt: true },
+  });
+
+  res.json({
+    contest: {
+      id: contest.id,
+      title: contest.title,
+      exam: contest.exam,
+      startTime: contest.startTime,
+      durationMinutes: contest.durationMinutes,
+      questionCount: contest._count.contestQuestions,
+    },
+    entries: standings.entries.map((e) => ({
+      ...e,
+      isCurrentUser: e.userId === req.user!.id,
+    })),
+    totalRanked: standings.totalRanked,
+    totalRegistered: standings.totalRegistered,
+    settled: standings.settled,
+    source: standings.source,
+    me: {
+      registered: myParticipation !== null,
+      submitted: myParticipation?.submittedAt !== null && myParticipation !== null,
+      rank: mine?.rank ?? null,
+      totalParticipants: mine?.totalParticipants ?? null,
+    },
+  });
+});
+
 // Real-time leaderboard — ?filter=friends shows only followed users + self
 router.get("/:id/leaderboard", authenticate, async (req: AuthRequest, res: Response) => {
   const contestId = req.params.id as string;
@@ -537,6 +627,35 @@ router.get("/:id/leaderboard", authenticate, async (req: AuthRequest, res: Respo
     const inTop = userRank !== null && userRank < limit;
     if (!inTop && userRank !== null) {
       ranked.push({ rank: userRank + 1, userId: myId });
+    }
+  }
+
+  /* Redis holds nothing for this contest — either nobody entered, or the key
+     is gone. Postgres still has the settled standings, so answer from those
+     rather than returning an empty board for a contest that has one. The
+     friends filter still applies, and a live contest with no submissions yet
+     has nothing in either store, which is correctly empty. */
+  if (ranked.length === 0) {
+    const standings = await contestStandings(contestId, limit);
+    if (standings.entries.length > 0) {
+      let rows = standings.entries;
+      if (friendsFilter) {
+        const follows = await prisma.follow.findMany({
+          where: { followerId: myId },
+          select: { followingId: true },
+        });
+        const friendSet = new Set([...follows.map((f) => f.followingId), myId]);
+        rows = rows.filter((e) => friendSet.has(e.userId));
+      }
+      res.json(rows.map((e) => ({
+        rank: e.rank,
+        userId: e.userId,
+        score: e.score,
+        name: e.name,
+        rating: e.rating,
+        isCurrentUser: e.userId === myId,
+      })));
+      return;
     }
   }
 
@@ -665,7 +784,7 @@ router.get("/:id/result", authenticate, async (req: AuthRequest, res: Response) 
     redis.zcard(`contest:${contestId}:leaderboard`),
     prisma.ratingHistory.findUnique({
       where: { userId_contestId: { userId: req.user!.id, contestId } },
-      select: { oldRating: true, newRating: true, rank: true },
+      select: { oldRating: true, newRating: true, rank: true, totalParticipants: true },
     }),
     prisma.participation.findMany({
       where: { contestId, submittedAt: { not: null }, isTest: false },
@@ -702,13 +821,18 @@ router.get("/:id/result", authenticate, async (req: AuthRequest, res: Response) 
 
   const totalMaxMarks = cqs.reduce((sum, cq) => sum + Number(cq.marks), 0);
 
+  /* The settled row first, Redis second.
+     Both agree while the key is warm, but Redis is a cache: a contest whose
+     key has been evicted reported `rank: null` and `totalParticipants: 0` to
+     a candidate whose placing was in Postgres the whole time. A test attempt
+     never enters either, so it still reports an absent rank rather than an
+     invented one. */
+  const settled = ratingHistory;
   res.json({
     score: participation.score,
-    // A test attempt is never added to the Redis leaderboard, so zrevrank
-    // returns null and the rank is reported as absent rather than invented.
-    rank: rank !== null ? rank + 1 : null,
+    rank: settled?.rank ?? (rank !== null ? rank + 1 : null),
     isTest: participation.isTest,
-    totalParticipants: total,
+    totalParticipants: settled?.totalParticipants ?? total,
     submittedAt: participation.submittedAt,
     answers: participation.answers,
     markedForReview: participation.markedForReview ?? [],

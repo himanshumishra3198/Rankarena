@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { contestAction } from '../../lib/contests'
+import { contestAction, contestHref, fieldLabel } from '../../lib/contests'
 import { examLabel } from '../ExamBadge'
 import type { Contest } from '../../lib/types'
 
@@ -29,7 +29,7 @@ export default function ContestRow({
     <li className={`ctx-row is-${action.phase}`}>
       <div className="ctx-row-main">
         <h3 className="ctx-row-title">
-          <Link to={`/contests/${c.id}`}>{c.title}</Link>
+          <Link to={contestHref(c)}>{c.title}</Link>
           {action.phase === 'live' && (
             <span className="ctx-state is-live"><i className="ctx-dot" aria-hidden="true" />Live</span>
           )}
@@ -46,8 +46,9 @@ export default function ContestRow({
           {!!c.questionCount && (
             <><span className="ctx-sep" aria-hidden="true">·</span>{plural(c.questionCount, 'question')}</>
           )}
-          <span className="ctx-sep" aria-hidden="true">·</span>
-          {plural(c._count?.participations ?? 0, 'participant')}
+          {/* Registered before the contest, ranked after it — two different
+              populations that were printed as one number. */}
+          <span className="ctx-sep" aria-hidden="true">·</span>{fieldLabel(c)}
         </p>
       </div>
 

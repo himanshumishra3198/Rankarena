@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard'
 import Landing from './pages/Landing'
 import RoadmapPage from './pages/RoadmapPage'
 import ContestList from './pages/ContestList'
+import ContestStandings from './pages/ContestStandings'
 import ContestRoom from './pages/ContestRoom'
 import Result from './pages/Result'
 import MockTests from './pages/MockTests'
@@ -68,6 +69,9 @@ export default function App() {
         <Route path="/contests" element={<ContestList />} />
         <Route path="/contests/:id" element={<PrivateRoute><ContestRoom /></PrivateRoute>} />
         <Route path="/contests/:id/result" element={<PrivateRoute><Result /></PrivateRoute>} />
+        {/* Public standings, separate from the personal result above: how a
+            finished contest turned out is not private to the people in it. */}
+        <Route path="/contests/:id/standings" element={<PrivateRoute><ContestStandings /></PrivateRoute>} />
         {/* Open to guests: the catalogue is what convinces somebody to sign
             up, and /mocks/public serves it without anyone's scores. The room
             and the result behind it still require an account. */}

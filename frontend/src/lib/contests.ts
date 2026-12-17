@@ -111,13 +111,37 @@ export function contestAction(c: Contest, now = Date.now()): ContestAction {
     }
   }
   if (submitted) {
-    return { state: 'PENDING', phase, status: 'Submitted · results pending', label: 'View standings', to: `/contests/${c.id}/result`, joins: false }
+    // They did sit it, so their own paper is there to read; only the placing
+    // is outstanding.
+    return { state: 'PENDING', phase, status: 'Submitted · results pending', label: 'View your paper', to: `/contests/${c.id}/result`, joins: false }
   }
+  /* Neither of the two below has a personal result, and both used to be sent
+     to `/result` anyway — which answers "Not submitted yet" and stops. How a
+     finished contest turned out is not private to the people who were in it,
+     so they go to the standings. */
   if (joined) {
     // The honest half of "My Contests 5, played 3": registered, never sat.
-    return { state: 'MISSED', phase, status: 'Registered · did not sit', label: 'View standings', to: `/contests/${c.id}/result`, joins: false }
+    return { state: 'MISSED', phase, status: 'Registered · did not sit', label: 'View standings', to: `/contests/${c.id}/standings`, joins: false }
   }
-  return { state: 'ARCHIVE', phase, status: 'Not entered', label: 'View standings', to: `/contests/${c.id}/result`, joins: false }
+  return { state: 'ARCHIVE', phase, status: 'Not entered', label: 'View standings', to: `/contests/${c.id}/standings`, joins: false }
+}
+
+/**
+ * Where a contest's name leads.
+ *
+ * Not the room, once a contest is over. `/contests/:id` loads the room,
+ * which asks for the paper and is refused without a participation row —
+ * "You have not joined this contest" on a finished contest nobody can join,
+ * because `/join` refuses anything past its end time. Worse for somebody who
+ * did register and never sat it: the room opens in its `ended` phase and
+ * submits an empty paper on arrival.
+ *
+ * A finished contest has standings, so that is what its name opens.
+ */
+export function contestHref(c: Contest, now = Date.now()): string {
+  return contestPhase(c, now) === 'past'
+    ? `/contests/${c.id}/standings`
+    : `/contests/${c.id}`
 }
 
 export type Tab = 'upcoming' | 'live' | 'past' | 'mine'
@@ -190,13 +214,19 @@ export interface RatingRow {
   totalParticipants: number
   oldRating: number
   newRating: number
+  /** The ladder this row belongs to; rows predate the column's default. */
+  exam?: string
 }
+
+export interface ExamRating { exam: string; rating: number; contests: number }
 
 export interface ArenaStats {
   /** Rated finishes — contests that settled with this reader in the field. */
   rated: number
   rating: number | null
   peak: number | null
+  /** The examination this reading belongs to, or null for the whole platform. */
+  exam: string | null
 }
 
 /**
@@ -208,11 +238,34 @@ export interface ArenaStats {
  * placing still appears — on the contest it belongs to, next to its field
  * size, where it can be read for what it is.
  */
-export function arenaStats(history: RatingRow[], currentRating: number | null): ArenaStats {
+export function arenaStats(
+  history: RatingRow[],
+  currentRating: number | null,
+  /** Per-examination ladders from /profile. */
+  examRatings: ExamRating[] = [],
+  /** The examination in view, or 'ALL'. */
+  exam: string | 'ALL' = 'ALL',
+): ArenaStats {
+  /* Ratings are per examination: `computeContestRatings` writes to the
+     ladder of the contest's own exam, and a CAT result never moves an SSC
+     rating. The page showed `user.rating` — the whole-platform display
+     figure — under the label "Contest rating" no matter which examination
+     was selected, so choosing CAT left an SSC number on screen. */
+  if (exam !== 'ALL') {
+    const ladder = examRatings.find(r => r.exam === exam)
+    const own = history.filter(h => h.exam === exam)
+    return {
+      rated: own.length,
+      rating: ladder?.rating ?? null,
+      peak: own.length > 0 ? Math.max(...own.map(h => h.newRating)) : ladder?.rating ?? null,
+      exam,
+    }
+  }
   return {
     rated: history.length,
     rating: currentRating,
     peak: history.length > 0 ? Math.max(...history.map(h => h.newRating)) : currentRating,
+    exam: null,
   }
 }
 
@@ -224,7 +277,7 @@ export type SortKey = 'soon' | 'recent' | 'participants'
  * "Starting soon" means forward in time for anything pending and most recent
  * first for anything finished — a finished contest has no soon.
  */
-export function sortContests(xs: Contest[], sort: SortKey, tab: Tab): Contest[] {
+export function sortContests(xs: Contest[], sort: SortKey, tab: Tab, now = Date.now()): Contest[] {
   const out = [...xs]
   const start = (c: Contest) => +new Date(c.startTime)
   if (sort === 'participants') {
@@ -235,6 +288,41 @@ export function sortContests(xs: Contest[], sort: SortKey, tab: Tab): Contest[] 
     out.sort((a, b) => start(b) - start(a))
     return out
   }
+  /* My contests spans all three phases at once, so a single direction is
+     wrong for it: ascending buried the most recent finished contest under
+     every older one, and descending would push a contest starting tomorrow
+     below one from August. Grouped by phase instead — what is running, then
+     what is next, then what happened most recently. */
+  if (tab === 'mine') {
+    const group = (c: Contest) => ({ live: 0, upcoming: 1, past: 2 })[contestPhase(c, now)]
+    out.sort((a, b) => {
+      const ga = group(a), gb = group(b)
+      if (ga !== gb) return ga - gb
+      // Pending things run forward in time, finished things backward.
+      return ga === 1 ? start(a) - start(b) : start(b) - start(a)
+    })
+    return out
+  }
   out.sort((a, b) => (tab === 'past' ? start(b) - start(a) : start(a) - start(b)))
   return out
+}
+
+/**
+ * How many people a contest row should claim, and what to call them.
+ *
+ * Registrations and ranked finishers are different populations and the row
+ * printed one number for both: SSC CGL Contest 1 shows eight participants
+ * and ranks two, because six registered and never submitted. Before a
+ * contest is over only registrations exist; afterwards the ranked field is
+ * the one a placing is measured against, so that is the one named.
+ */
+export function fieldLabel(c: Contest, now = Date.now()): string {
+  const registered = c._count?.participations ?? 0
+  if (contestPhase(c, now) !== 'past') {
+    return `${registered.toLocaleString('en-IN')} registered`
+  }
+  const ranked = c.rankedCount ?? 0
+  const word = `${ranked.toLocaleString('en-IN')} ranked`
+  // Only worth both numbers when they actually disagree.
+  return ranked === registered ? word : `${word} of ${registered.toLocaleString('en-IN')} registered`
 }

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { splitDuration, useCountdown } from '../landing/hooks'
-import { contestAction } from '../../lib/contests'
+import { contestAction, contestHref } from '../../lib/contests'
 import { examLabel } from '../ExamBadge'
 import type { Contest } from '../../lib/types'
 
@@ -34,8 +34,14 @@ function QuietArena() {
     <section className="ctx-quiet" aria-labelledby="ctx-quiet-h">
       <div>
         <h2 className="ctx-quiet-title" id="ctx-quiet-h">No contest scheduled right now</h2>
+        {/* This used to say finished contests stay open for practice. They do
+            not: `/join` refuses anything past its end time and there is no
+            virtual or upsolve path, so the claim pointed at a door that is
+            shut. What is true is that an ended paper releases its questions
+            into the practice archive, one at a time. */}
         <p className="ctx-quiet-body">
-          Finished contests stay open for practice, and their papers are archived below.
+          Finished contests are listed below with their standings. Their questions
+          join the practice archive once a contest closes.
         </p>
       </div>
       <div className="ctx-quiet-actions">
@@ -74,7 +80,7 @@ function Event({ contest, onJoin, joining }: { contest: Contest; onJoin: (c: Con
         </p>
 
         <h2 className="ctx-event-title" id="ctx-event-h">
-          <Link to={`/contests/${contest.id}`}>{contest.title}</Link>
+          <Link to={contestHref(contest)}>{contest.title}</Link>
         </h2>
 
         <p className="ctx-event-when">
