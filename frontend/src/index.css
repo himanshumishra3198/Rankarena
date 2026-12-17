@@ -9194,3 +9194,275 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
   .mkx-sort select { width: 100%; min-height: 44px; }
   .mkx-filter-btn { min-height: 44px; }
 }
+
+/* ── Contest arena: a catalogue, not a landing page ───────────────────────
+   What stood here was a full-height hero with a leaderboard preview, a
+   "featured contest" panel showing the contest the list showed below it, a
+   week calendar, a rating chart that lives on /profile, a four-step guide,
+   a rating explainer headed "Every Contest Changes Your Rating" and a
+   closing call to action — 3,776px of page above an empty list whenever
+   nothing was scheduled.
+
+   The superseded `.ct-*` rules above are left in place deliberately: this
+   stylesheet has 758 selectors with duplicate top-level definitions, and
+   removing a block here once took live media queries with it. Dead rules
+   are cheaper than that. */
+.ctx-page {
+  display: flex; flex-direction: column; gap: 18px;
+  padding: 28px 24px 56px; max-width: 1080px;
+  --ctx-muted: #a5b1c4;
+}
+
+.ctx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.ctx-title { font-size: 28px; line-height: 1.2; margin: 0; font-weight: 700; color: var(--lp-heading); }
+.ctx-sub { margin: 6px 0 0; font-size: 14.5px; color: var(--ctx-muted); }
+.ctx-exam { display: inline-flex; gap: 2px; border: 1px solid var(--lp-border); border-radius: 9px; padding: 2px; }
+.ctx-exam-btn {
+  font: inherit; font-size: 13px; padding: 8px 14px; min-height: 36px;
+  background: none; border: 0; border-radius: 7px; color: var(--ctx-muted); cursor: pointer;
+}
+.ctx-exam-btn.is-on { background: var(--lp-surface); color: var(--lp-heading); font-weight: 600; }
+.ctx-exam-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+
+.ctx-notice {
+  margin: 0; padding: 11px 15px; border-radius: 10px; font-size: 13.5px;
+  background: rgba(91,140,255,.1); border: 1px solid rgba(91,140,255,.3); color: #cfe0ff;
+}
+
+.ctx-sep { margin: 0 7px; color: var(--ctx-muted); }
+.ctx-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0;
+  animation: lp-blink 1.4s infinite;
+}
+@media (prefers-reduced-motion: reduce) { .ctx-dot { animation: none; } }
+
+/* ── The one event, or the quiet arena ───────────────────────────────── */
+.ctx-event {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex-wrap: wrap;
+  padding: 20px 22px; background: var(--lp-surface);
+  border: 1px solid var(--lp-border); border-radius: 12px;
+}
+/* A running contest is the one thing on this page worth a colour. */
+.ctx-event.is-live { border-color: rgba(244,63,94,.4); }
+.ctx-event-skel { display: block; }
+.ctx-event-main { min-width: 0; flex: 1 1 320px; }
+.ctx-event-kicker { margin: 0 0 8px; font-size: 12.5px; color: var(--ctx-muted); display: flex; align-items: center; flex-wrap: wrap; }
+.ctx-state { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #93b4ff; }
+.ctx-state.is-live { color: #fb7185; }
+.ctx-event-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+.ctx-event-title a { color: var(--lp-heading); text-decoration: none; }
+.ctx-event-title a:hover { text-decoration: underline; }
+.ctx-event-title a:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 3px; }
+.ctx-event-when { margin: 7px 0 0; font-size: 13.5px; color: var(--lp-text); }
+
+.ctx-facts { display: flex; gap: 26px; flex-wrap: wrap; margin: 14px 0 0; }
+.ctx-facts dt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ctx-muted); }
+.ctx-facts dd { margin: 3px 0 0; font-size: 15px; font-weight: 700; color: var(--lp-heading); font-variant-numeric: tabular-nums; }
+
+.ctx-event-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 190px; }
+.ctx-clock { margin: 0; display: flex; flex-direction: column; gap: 3px; }
+.ctx-clock-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ctx-muted); }
+.ctx-clock-value { font-size: 24px; font-weight: 700; color: var(--lp-heading); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.ctx-event-status { margin: 0; font-size: 13px; color: var(--ctx-muted); }
+.ctx-event-status.is-registered, .ctx-event-status.is-live_resume { color: var(--lp-up); }
+
+.ctx-quiet {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  padding: 18px 22px; background: var(--lp-surface);
+  border: 1px solid var(--lp-border); border-radius: 12px;
+}
+.ctx-quiet-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--lp-heading); }
+.ctx-quiet-body { margin: 5px 0 0; font-size: 13.5px; color: var(--ctx-muted); max-width: 56ch; }
+.ctx-quiet-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ── Three metrics, borderless ───────────────────────────────────────── */
+.ctx-stats {
+  display: flex; align-items: flex-end; gap: 38px; flex-wrap: wrap;
+  padding: 2px 2px 16px; border-bottom: 1px solid var(--lp-border);
+}
+.ctx-stat { display: flex; flex-direction: column; gap: 4px; }
+.ctx-stat-label { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--ctx-muted); }
+.ctx-stat b {
+  font-size: 24px; font-weight: 700; color: var(--lp-heading);
+  font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1.1;
+  display: flex; align-items: baseline; gap: 8px;
+}
+.ctx-stat-tier { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.ctx-help-btn {
+  margin-left: auto; font: inherit; font-size: 13px; color: var(--lp-accent);
+  background: none; border: 0; cursor: pointer; padding: 0; min-height: 36px;
+}
+.ctx-help-btn:hover { text-decoration: underline; }
+.ctx-help-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+
+/* ── Tabs ────────────────────────────────────────────────────────────── */
+/* Wrapping, not scrolling: a tab off the right edge is a tab nobody finds. */
+.ctx-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.ctx-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: inherit; font-size: 13.5px; padding: 0 14px; min-height: 40px;
+  background: none; border: 1px solid var(--lp-border); border-radius: 9px;
+  color: var(--ctx-muted); cursor: pointer;
+}
+.ctx-tab:hover { color: var(--lp-heading); border-color: var(--lp-border-2); }
+.ctx-tab.is-on { background: var(--lp-surface); border-color: var(--lp-accent); color: var(--lp-heading); font-weight: 600; }
+.ctx-tab.has-live { color: #fb7185; border-color: rgba(244,63,94,.35); }
+.ctx-tab.has-live.is-on { border-color: #f43f5e; color: #fff; }
+.ctx-tab:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.ctx-tab-n { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: .8; }
+
+/* ── Toolbar ─────────────────────────────────────────────────────────── */
+.ctx-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ctx-search { flex: 1 1 260px; min-width: 0; }
+.ctx-search-input {
+  width: 100%; font: inherit; font-size: 14px; padding: 9px 13px; min-height: 42px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 9px; color: var(--lp-heading);
+}
+.ctx-search-input:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 1px; }
+.ctx-filter-btn, .ctx-sort select {
+  font: inherit; font-size: 13.5px; padding: 0 14px; min-height: 42px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 9px;
+  color: var(--lp-heading); cursor: pointer;
+}
+.ctx-filter-btn:hover, .ctx-sort select:hover { border-color: var(--lp-border-2); }
+.ctx-filter-btn:focus-visible, .ctx-sort select:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.ctx-filter-n {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 7px;
+  border-radius: 9px; background: var(--lp-accent); color: #fff; font-size: 11px; font-weight: 700;
+}
+.ctx-sort select { padding-right: 10px; }
+.ctx-count { margin: 0; font-size: 13px; color: var(--lp-text); font-variant-numeric: tabular-nums; }
+.ctx-count-note { color: var(--ctx-muted); }
+
+/* ── Rows ────────────────────────────────────────────────────────────── */
+.ctx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ctx-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center; gap: 20px;
+  padding: 13px 18px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 11px;
+}
+.ctx-row.is-live { border-color: rgba(244,63,94,.34); }
+.ctx-row-main { min-width: 0; }
+.ctx-row-title {
+  margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+/* Padded to a real pointer target rather than the 20px a bare inline link
+   gives. The row's own action button is the 44px control; this is the
+   title, so it gets the room an inline link can take without the row
+   growing around it. */
+.ctx-row-title a { display: inline-block; padding: 6px 0; color: var(--lp-heading); text-decoration: none; }
+.ctx-row-title a:hover { text-decoration: underline; }
+.ctx-row-title a:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 3px; }
+.ctx-row-title .ctx-state { font-size: 11.5px; }
+.ctx-row-meta { margin: 4px 0 0; font-size: 12.5px; color: var(--ctx-muted); }
+.ctx-row-status {
+  margin: 0; font-size: 12.5px; color: var(--ctx-muted);
+  font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap;
+}
+/* Status is carried by the words; colour only reinforces it. */
+.ctx-row-status.is-result { color: var(--lp-text); }
+.ctx-row-status.is-live_resume, .ctx-row-status.is-registered { color: var(--lp-up); }
+.ctx-row-status.is-missed { color: #d9a441; }
+
+.ctx-go {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 42px; padding: 0 16px; border-radius: 9px;
+  font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  background: var(--lp-surface-2); border: 1px solid var(--lp-border-2); color: var(--lp-heading); cursor: pointer;
+}
+.ctx-go:hover { border-color: var(--lp-accent); }
+.ctx-go:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.ctx-go[disabled] { opacity: .6; cursor: default; }
+/* The filled action belongs to the event above; a row earns one only when
+   it is the thing the reader can act on right now. */
+.ctx-go.is-primary { background: var(--dh-cta, #3f6ae0); border-color: transparent; color: #fff; }
+.ctx-go.is-primary:hover { background: var(--dh-cta-hover, #3558c4); border-color: transparent; }
+
+/* ── Empty ───────────────────────────────────────────────────────────── */
+.ctx-empty {
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 12px;
+  padding: 26px 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+}
+.ctx-empty-title { margin: 0; font-size: 15.5px; font-weight: 700; color: var(--lp-heading); }
+.ctx-reset {
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--lp-accent);
+  background: none; border: 0; cursor: pointer; min-height: 36px; padding: 0;
+}
+.ctx-reset:hover { text-decoration: underline; }
+.ctx-reset:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+
+/* ── Dialogs: filters, and how rating works ──────────────────────────── */
+.ctx-modal-wrap { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; }
+.ctx-modal-scrim { position: absolute; inset: 0; background: rgba(4,7,14,.72); }
+.ctx-modal {
+  position: relative; width: min(520px, 100%); max-height: 86vh; overflow-y: auto;
+  background: var(--lp-bg-2); border: 1px solid var(--lp-border-2); border-radius: 14px;
+  padding: 20px 22px 18px;
+}
+.ctx-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.ctx-modal-head h2 { margin: 0; font-size: 17px; font-weight: 700; color: var(--lp-heading); }
+.ctx-modal-close {
+  font: inherit; font-size: 22px; line-height: 1; width: 36px; height: 36px;
+  background: none; border: 0; border-radius: 8px; color: var(--ctx-muted); cursor: pointer;
+}
+.ctx-modal-close:hover { color: var(--lp-heading); }
+.ctx-modal-close:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 1px; }
+.ctx-modal-foot { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+
+.ctx-fgroup { display: flex; flex-direction: column; gap: 9px; }
+.ctx-flabel { font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ctx-muted); }
+.ctx-fchips { display: flex; gap: 8px; flex-wrap: wrap; }
+.ctx-chip {
+  font: inherit; font-size: 13px; padding: 0 14px; min-height: 40px;
+  background: none; border: 1px solid var(--lp-border); border-radius: 9px;
+  color: var(--ctx-muted); cursor: pointer;
+}
+.ctx-chip.is-on { background: var(--lp-surface); border-color: var(--lp-accent); color: var(--lp-heading); font-weight: 600; }
+.ctx-chip:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+
+.ctx-help { margin: 0; }
+.ctx-help dt { font-size: 13px; font-weight: 700; color: var(--lp-heading); margin-top: 14px; }
+.ctx-help dt:first-child { margin-top: 0; }
+.ctx-help dd { margin: 5px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--lp-text); }
+.ctx-help dd strong { color: var(--lp-heading); }
+
+@media (max-width: 860px) {
+  .ctx-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; }
+  .ctx-row-status { grid-column: 1 / -1; text-align: left; white-space: normal; }
+}
+
+@media (max-width: 760px) {
+  .ctx-page { padding: 20px 16px 44px; gap: 15px; }
+  .ctx-title { font-size: 23px; }
+  .ctx-stats { gap: 24px 30px; }
+  .ctx-help-btn { margin-left: 0; flex-basis: 100%; text-align: left; }
+  .ctx-event, .ctx-quiet { padding: 17px 16px; gap: 16px; }
+  .ctx-event-side { min-width: 0; width: 100%; }
+  /* The row stacks and the action goes full width: a 42px button beside
+     wrapping text at 360px leaves neither enough room. */
+  .ctx-row { grid-template-columns: 1fr; gap: 9px; padding: 14px 16px; }
+  .ctx-row-status { grid-column: auto; }
+  .ctx-go { width: 100%; min-height: 44px; }
+  .ctx-quiet-actions { width: 100%; flex-direction: column; }
+  .ctx-bar { gap: 8px; }
+  .ctx-search { flex: 1 1 100%; }
+  .ctx-filter-btn, .ctx-sort { flex: 1 1 0; }
+  .ctx-sort select { width: 100%; min-height: 44px; }
+  .ctx-filter-btn { min-height: 44px; }
+  .ctx-modal { padding: 18px 16px 16px; }
+  .ctx-modal-foot .ctx-go { flex: 1 1 0; }
+}
+
+/* Every control reaches 44px wherever the pointer is a finger — keyed on the
+   input device first, with a width fallback for tablets that report a fine
+   pointer. Separate from the layout breakpoint above, which is about how the
+   row stacks rather than how big a target has to be. */
+@media (pointer: coarse), (max-width: 900px) {
+  .ctx-tab, .ctx-search-input, .ctx-filter-btn, .ctx-sort select,
+  .ctx-help-btn, .ctx-chip, .ctx-reset, .ctx-exam-btn, .ctx-go, .ctx-modal-close {
+    min-height: 44px;
+  }
+  .ctx-row-title a { padding: 12px 0; }
+}

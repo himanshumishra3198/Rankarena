@@ -43,7 +43,7 @@ router.get("/", async (req, res: Response) => {
     },
   } as const;
 
-  const [active, past] = await Promise.all([
+  const [active, past, pastTotal] = await Promise.all([
     prisma.contest.findMany({
       where: { status: { in: ["SCHEDULED", "LIVE"] } },
       orderBy: { startTime: "asc" },
@@ -55,6 +55,10 @@ router.get("/", async (req, res: Response) => {
       take: 20,
       select: contestSelect,
     }),
+    // How many finished contests exist, as opposed to how many are in this
+    // answer. The take above is a cap with no offset to go with it, so
+    // without this the listing counts its own page and calls it the archive.
+    prisma.contest.count({ where: { status: "ENDED" } }),
   ]);
 
   // Re-split by wall-clock time: a SCHEDULED/LIVE contest whose end time has
@@ -80,6 +84,7 @@ router.get("/", async (req, res: Response) => {
   // how each rated one turned out for them.
   let joinedIds = new Set<string>();
   let submittedIds = new Set<string>();
+  let draftedIds = new Set<string>();
   type Outcome = { rank: number; totalParticipants: number; oldRating: number; newRating: number };
   let outcomes = new Map<string, Outcome>();
   if (userId && allContests.length > 0) {
@@ -87,7 +92,12 @@ router.get("/", async (req, res: Response) => {
     const [participations, rated] = await Promise.all([
       prisma.participation.findMany({
         where: { userId, contestId: { in: ids } },
-        select: { contestId: true, submittedAt: true },
+        // draftAnswers so the listing can tell "registered" from "attempt in
+        // progress". One participation row is both the registration and the
+        // attempt — `startedAt` is stamped by the join, not by entering the
+        // room — so saved work is the only honest evidence that a candidate
+        // has actually begun, and it decides Enter versus Resume.
+        select: { contestId: true, submittedAt: true, draftAnswers: true },
       }),
       // The settle step writes one of these per participant per contest, so
       // it is the record of where somebody placed and what it did to their
@@ -104,6 +114,14 @@ router.get("/", async (req, res: Response) => {
     submittedIds = new Set(
       participations.filter((p) => p.submittedAt !== null).map((p) => p.contestId)
     );
+    draftedIds = new Set(
+      participations
+        .filter((p) => {
+          const d = p.draftAnswers;
+          return d !== null && typeof d === "object" && Object.keys(d).length > 0;
+        })
+        .map((p) => p.contestId)
+    );
     outcomes = new Map(rated.map((r) => [r.contestId, r]));
   }
 
@@ -116,6 +134,9 @@ router.get("/", async (req, res: Response) => {
       questionCount: _count.contestQuestions,
       hasJoined: joinedIds.has(c.id),
       hasSubmitted: submittedIds.has(c.id),
+      // Work saved on the server for this contest — the difference between
+      // "Enter contest" and "Resume contest".
+      hasDraft: draftedIds.has(c.id),
       // Null until the contest has settled; a card shows a result only when
       // there is a real one to show.
       myRank: mine?.rank ?? null,
@@ -125,7 +146,7 @@ router.get("/", async (req, res: Response) => {
     };
   };
 
-  res.json({ active: effectivelyActive.map(withJoined), past: allPast.map(withJoined) });
+  res.json({ active: effectivelyActive.map(withJoined), past: allPast.map(withJoined), pastTotal });
 });
 
 // Contest detail

@@ -108,6 +108,8 @@ export interface Contest {
   status: 'SCHEDULED' | 'LIVE' | 'ENDED'
   hasJoined?: boolean
   hasSubmitted?: boolean
+  /** Answers saved on the server — an attempt begun, not merely registered. */
+  hasDraft?: boolean
   /** Questions actually attached to the paper. */
   questionCount?: number
   _count?: { participations: number; contestQuestions?: number }

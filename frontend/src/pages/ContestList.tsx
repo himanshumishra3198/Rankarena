@@ -3,32 +3,37 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../lib/api'
 import { usePageMeta } from '../lib/seo'
 import LandingNav from '../components/landing/LandingNav'
-import LandingFooter from '../components/landing/LandingFooter'
-import ContestHero from '../components/contests/ContestHero'
-import ContestTabs, { type Tab } from '../components/contests/ContestTabs'
-import FeaturedContest from '../components/contests/FeaturedContest'
-import ContestCard from '../components/contests/ContestCard'
-import { examLabel } from '../components/ExamBadge'
-import ContestCalendar from '../components/contests/ContestCalendar'
-import MyContestPerformance from '../components/contests/MyContestPerformance'
-import RatingExplanation from '../components/contests/RatingExplanation'
-import HowContestsWork from '../components/contests/HowContestsWork'
-import ContestsCTA from '../components/contests/ContestsCTA'
+import MinimalFooter from '../components/MinimalFooter'
+import NextContest from '../components/contests/NextContest'
+import ArenaTabs from '../components/contests/ArenaTabs'
+import ContestRow from '../components/contests/ContestRow'
+import RatingHelp from '../components/contests/RatingHelp'
 import ContestFilters, { DEFAULT_FILTERS, type Filters } from '../components/contests/ContestFilters'
-import type { RatingPoint } from '../components/RatingChart'
-import type { RankedUser } from '../components/landing/types'
+import { getTier } from '../lib/tiers'
+import { examLabel } from '../components/ExamBadge'
+import {
+  arenaStats, bucket, countsOf, defaultTab, isTab, nextEvent,
+  sortContests, type RatingRow, type SortKey, type Tab,
+} from '../lib/contests'
 import { EXAM_KEYS, contestPhase, type Contest, type Exam } from '../lib/types'
 
 /**
- * The contests page.
+ * The contest arena.
  *
- * Open to guests — GET /contests already answers without a token, returning
- * the schedule and entrant counts but none of the caller's own results, so
- * the arena is visible before you join it.
+ * Open to guests — GET /contests answers without a token, returning the
+ * schedule and entrant counts but none of the caller's own results.
  *
- * Registration is a POST to /contests/:id/join, which is the same call the
- * room makes on entry; the card just does it earlier. The backend requires a
- * verified email for it, and that refusal is surfaced rather than swallowed.
+ * What was here before was a landing page with a catalogue at the bottom of
+ * it: a full-height hero, a leaderboard preview duplicating /leaderboard, a
+ * "featured contest" panel showing the same contest the list showed under
+ * it, a week calendar that was empty whenever the arena was, a rating chart
+ * that already lives on /profile, a four-step participation guide, a rating
+ * explainer headed "Every Contest Changes Your Rating", and a closing call
+ * to action. With nothing scheduled that was 3,776px of page above an empty
+ * list, and seven finished contests one unprompted click away.
+ *
+ * Everything that is not the catalogue has either moved to the page that
+ * owns it or become one line.
  */
 export default function ContestList() {
   usePageMeta(
@@ -40,69 +45,72 @@ export default function ContestList() {
   const [params, setParams] = useSearchParams()
 
   const [contests, setContests] = useState<Contest[]>([])
-  const [leaders, setLeaders] = useState<RankedUser[]>([])
-  const [history, setHistory] = useState<RatingPoint[]>([])
+  /* How many finished contests exist, which is not how many came back: the
+     endpoint takes the 20 most recent and has no offset to go with it. */
+  const [pastTotal, setPastTotal] = useState<number | null>(null)
+  const [history, setHistory] = useState<RatingRow[]>([])
   const [rating, setRating] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [sheet, setSheet] = useState(false)
-  const [day, setDay] = useState<string | null>(null)
+  const [help, setHelp] = useState(false)
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
-  // In the URL for the same reason as the mock catalogue: the front page
-  // links to /contests?exam=CAT.
-  const rawExam = (params.get('exam') ?? 'ALL').toUpperCase()
-  const examFilter: 'ALL' | Exam = (EXAM_KEYS as string[]).includes(rawExam)
-    ? (rawExam as Exam)
-    : 'ALL'
-  const setExamFilter = (e: 'ALL' | Exam) => {
-    const p = new URLSearchParams(params)
-    if (e === 'ALL') p.delete('exam')
-    else p.set('exam', e)
-    setParams(p, { replace: true })
-  }
 
-  // The exams actually running contests. One of them means the switch is
-  // hidden and the hero can name it; more than one means neither.
-  const exams = useMemo(
-    () => EXAM_KEYS.filter(e => contests.some(c => (c.exam ?? 'SSC_CGL') === e)),
-    [contests],
-  )
-  const soleExam = exams.length === 1 ? exams[0] : null
-  // One clock for every countdown and phase check on the page.
-  const [, setNow] = useState(Date.now())
+  /* One clock for every countdown and phase check on the page.
+     Lazily initialised: reading the clock during render makes the render
+     impure, which React is entitled to repeat. */
+  const [, setNow] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
 
-  const rawTab = (params.get('tab') ?? '') as Tab
-  const tab: Tab = (['upcoming', 'live', 'past', 'mine'] as const).includes(rawTab)
-    ? (rawTab === 'mine' && !signedIn ? 'upcoming' : rawTab)
-    : 'upcoming'
+  // Exam, tab and search live in the URL: the front page links straight to
+  // /contests?exam=CAT, and a filtered arena should be a shareable link.
+  const rawExam = (params.get('exam') ?? 'ALL').toUpperCase()
+  const examFilter: 'ALL' | Exam = (EXAM_KEYS as string[]).includes(rawExam)
+    ? (rawExam as Exam)
+    : 'ALL'
+
+  const rawTab = params.get('tab') ?? ''
+  /* An explicit tab is honoured even when it is empty — landing on Upcoming
+     after clicking Upcoming is the right answer, and a page that keeps
+     moving you somewhere else is a page you cannot navigate. */
+  const explicitTab: Tab | null = isTab(rawTab)
+    ? (rawTab === 'mine' && !signedIn ? null : rawTab)
+    : null
   const search = params.get('q') ?? ''
   const [draft, setDraft] = useState(search)
-  useEffect(() => setDraft(search), [search])
 
-  function setUrl(next: { tab?: Tab; q?: string }) {
-    const merged = { tab, q: search, ...next }
+  function setUrl(next: { tab?: Tab | null; q?: string; exam?: string }) {
+    const merged = { tab: explicitTab, q: search, exam: params.get('exam') ?? 'ALL', ...next }
     const p = new URLSearchParams()
-    if (merged.tab !== 'upcoming') p.set('tab', merged.tab)
+    if (merged.exam && merged.exam !== 'ALL') p.set('exam', merged.exam)
+    if (merged.tab) p.set('tab', merged.tab)
     if (merged.q) p.set('q', merged.q)
     setParams(p, { replace: true })
   }
 
   const load = useCallback(() => {
-    const calls: Promise<unknown>[] = [api.get('/contests'), api.get('/ratings/leaderboard?limit=3')]
+    const calls: Promise<unknown>[] = [api.get('/contests')]
     if (signedIn) calls.push(api.get('/profile'))
-    return Promise.allSettled(calls).then(([c, l, p]) => {
+    return Promise.allSettled(calls).then(([c, p]) => {
+      /* Set from the outcome rather than cleared on the way in. Clearing it
+         first was a synchronous setState inside the effect that starts this,
+         and it also blanked the error for the length of a retry that might
+         fail again. */
+      setFailed(c.status !== 'fulfilled')
       if (c.status === 'fulfilled') {
-        const d = (c.value as { data: { active?: Contest[]; past?: Contest[] } }).data
+        const d = (c.value as { data: { active?: Contest[]; past?: Contest[]; pastTotal?: number } }).data
         setContests([...(d?.active ?? []), ...(d?.past ?? [])])
+        setPastTotal(d?.pastTotal ?? null)
       }
-      if (l.status === 'fulfilled') setLeaders((l.value as { data: { entries: RankedUser[] } }).data?.entries ?? [])
+      // The profile call is enrichment: losing it costs the three metrics,
+      // not the catalogue.
       if (p?.status === 'fulfilled') {
-        const d = (p.value as { data: { ratingHistory?: RatingPoint[]; user?: { rating: number } } }).data
+        const d = (p.value as { data: { ratingHistory?: RatingRow[]; user?: { rating: number } } }).data
         setHistory(d?.ratingHistory ?? [])
         setRating(d?.user?.rating ?? null)
       }
@@ -112,191 +120,243 @@ export default function ContestList() {
 
   useEffect(() => { load() }, [load])
 
-  const byPhase = useMemo(() => ({
-    upcoming: contests.filter(c => contestPhase(c) === 'upcoming'),
-    live: contests.filter(c => contestPhase(c) === 'live'),
-    past: contests.filter(c => contestPhase(c) === 'past'),
-    mine: contests.filter(c => c.hasJoined),
-  }), [contests])
+  // The exams actually running contests, in a stable order.
+  const exams = useMemo(
+    () => EXAM_KEYS.filter(e => contests.some(c => (c.exam ?? 'SSC_CGL') === e)),
+    [contests],
+  )
 
-  const counts: Record<Tab, number> = {
-    upcoming: byPhase.upcoming.length, live: byPhase.live.length,
-    past: byPhase.past.length, mine: byPhase.mine.length,
-  }
+  // Scoped to the chosen exam before anything is counted, so the tab badges
+  // describe the catalogue the reader is actually looking at.
+  const inExam = useMemo(
+    () => examFilter === 'ALL' ? contests : contests.filter(c => (c.exam ?? 'SSC_CGL') === examFilter),
+    [contests, examFilter],
+  )
 
-  const liveNow = byPhase.live[0] ?? null
-  const nextUp = byPhase.upcoming[0] ?? null
-  // The hero shows whatever is most urgent: something running, else the next.
-  const heroContest = liveNow ?? nextUp
+  const buckets = useMemo(() => bucket(inExam), [inExam])
+  const counts = useMemo(() => countsOf(buckets), [buckets])
+  const tab = defaultTab(counts, explicitTab)
+  const event = useMemo(() => nextEvent(buckets), [buckets])
+
+  const stats = useMemo(() => arenaStats(history, rating), [history, rating])
+  const tier = stats.rating !== null ? getTier(stats.rating) : null
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     const now = new Date()
-    const endOf = (k: Filters['date']) => {
+    const horizon = (k: Filters['date']) => {
       if (k === 'today') { const d = new Date(now); d.setHours(23, 59, 59, 999); return d.getTime() }
       if (k === 'week') return now.getTime() + 7 * 86400_000
       if (k === 'month') return now.getTime() + 30 * 86400_000
       return Infinity
     }
-    const limit = endOf(filters.date)
+    const limit = horizon(filters.date)
 
-    const out = byPhase[tab].filter(c => {
-      if (examFilter !== 'ALL' && (c.exam ?? 'SSC_CGL') !== examFilter) return false
+    const matching = buckets[tab].filter(c => {
       if (q && !c.title.toLowerCase().includes(q)) return false
-      if (day && new Date(c.startTime).toDateString() !== day) return false
-      // Date windows only constrain things that have not happened yet.
-      if (filters.date !== 'all' && tab !== 'past' && new Date(c.startTime).getTime() > limit) return false
+      // A date window only constrains things that have not happened yet.
+      if (filters.date !== 'all' && contestPhase(c) !== 'past'
+        && new Date(c.startTime).getTime() > limit) return false
       return true
     })
+    return sortContests(matching, filters.sort as SortKey, tab)
+  }, [buckets, tab, search, filters])
 
-    out.sort((a, b) => {
-      if (filters.sort === 'participants') return (b._count?.participations ?? 0) - (a._count?.participations ?? 0)
-      if (filters.sort === 'newest') return +new Date(b.startTime) - +new Date(a.startTime)
-      // Starting soon: forward in time for anything pending, most recent
-      // first once it is history.
-      return tab === 'past'
-        ? +new Date(b.startTime) - +new Date(a.startTime)
-        : +new Date(a.startTime) - +new Date(b.startTime)
-    })
-    return out
-  }, [byPhase, tab, search, day, filters])
-
-  async function register(c: Contest) {
+  /**
+   * Register, or enter a contest already running.
+   *
+   * Both are the same POST — one participation row is the registration and
+   * the attempt — so the button differs only in where it goes afterwards.
+   */
+  async function join(c: Contest) {
     if (!signedIn) { navigate('/login'); return }
     setBusyId(c.id); setNotice(null)
     try {
       if (!c.hasJoined) await api.post(`/contests/${c.id}/join`)
-      if (contestPhase(c) === 'live') navigate(`/contests/${c.id}`)
-      else { await load(); setNotice(`You're registered for ${c.title}.`) }
+      if (contestPhase(c) === 'live') { navigate(`/contests/${c.id}`); return }
+      await load()
+      setNotice(`You are registered for ${c.title}.`)
     } catch (e) {
-      const err = e as { response?: { data?: { error?: string; code?: string } } }
+      const err = e as { response?: { data?: { error?: string } } }
       setNotice(err.response?.data?.error ?? 'Could not register for this contest.')
     } finally {
       setBusyId(null)
     }
   }
 
-  const activeCount = [filters.date !== 'all', filters.sort !== 'soon'].filter(Boolean).length
+  // Sort has its own control in the bar, so only the date window counts
+  // towards the Filters badge — a badge for a control in a different place
+  // is a badge nobody can clear.
+  const narrowed = Boolean(search) || filters.date !== 'all'
+  const activeCount = filters.date !== 'all' ? 1 : 0
+  // True when the server capped the archive rather than returning all of it.
+  const truncated = (tab === 'past' || tab === 'mine')
+    && pastTotal !== null && pastTotal > counts.past && !narrowed
 
-  const empties: Record<Tab, { title: string; body: string }> = {
-    upcoming: { title: 'No contests scheduled yet.', body: 'The next battle is being prepared.' },
-    live: { title: 'Nothing running right now.', body: 'Register for the next one and be ready when it opens.' },
-    past: { title: 'No finished contests yet.', body: 'The archive fills up as contests run.' },
-    mine: { title: "You haven't entered a contest yet.", body: 'Your first rank is waiting.' },
+  const EMPTY: Record<Tab, string> = {
+    upcoming: 'No contests scheduled yet.',
+    live: 'Nothing running right now.',
+    past: 'No finished contests yet.',
+    mine: 'You have not entered a contest yet.',
   }
-  const filtered = (search || day || filters.date !== 'all') && byPhase[tab].length > 0
+
+  function clearAll() {
+    setFilters(DEFAULT_FILTERS)
+    setUrl({ q: '' })
+  }
 
   return (
-    <div className="lp ct-page">
+    <div className="lp db-page">
       <LandingNav active="Contests" />
 
-      <ContestHero contest={heroContest} leaders={leaders} loading={loading} soleExam={soleExam} />
-
-      <main className="lp-shell">
-        {notice && <div className="ct-notice" role="status">{notice}</div>}
-
-        <FeaturedContest contest={nextUp} onRegister={register} registering={busyId === nextUp?.id} />
-
-        <section className="ct-section" id="contest-list">
-          <header className="mk-section-head">
-            <div>
-              <span className="lp-kicker">The arena</span>
-              <h2 className="mk-h2">{liveNow ? 'Live Now' : 'Contests'}</h2>
-            </div>
-          </header>
-
-          {/* Only where there is a choice to make. */}
-
-          {exams.length > 1 && (
-
-            <div className="exam-switch" role="group" aria-label="Examination" style={{ marginBottom: 14 }}>
-
-              <button
-
-                className={`exam-switch-btn exam-all ${examFilter === 'ALL' ? 'is-active' : ''}`}
-
-                onClick={() => setExamFilter('ALL')}
-
-              >All exams</button>
-
-              {exams.map(e => (
-
-                <button
-
-                  key={e}
-
-                  className={`exam-switch-btn exam-${e.toLowerCase()} ${examFilter === e ? 'is-active' : ''}`}
-
-                  onClick={() => setExamFilter(e)}
-
-                >{examLabel(e)}</button>
-
-              ))}
-
-            </div>
-
-          )}
-
-          <ContestTabs value={tab} counts={counts} onChange={t => setUrl({ tab: t })} signedIn={signedIn} />
-
-          <div className="mk-toolbar">
-            <form className="mk-search" onSubmit={e => { e.preventDefault(); setUrl({ q: draft.trim() }) }}>
-              <span className="mk-search-icon" aria-hidden="true">⌕</span>
-              <input
-                className="mk-search-input" type="search" placeholder="Search contests..."
-                aria-label="Search contests" value={draft}
-                onChange={e => setDraft(e.target.value)}
-                onBlur={() => { if (draft.trim() !== search) setUrl({ q: draft.trim() }) }}
-              />
-            </form>
-            <button className="mk-filter-btn" onClick={() => setSheet(true)}>
-              Filters{activeCount > 0 && <span className="mk-filter-n">{activeCount}</span>}
-            </button>
+      <main className="lp-shell ctx-page">
+        <header className="ctx-head">
+          <div>
+            <h1 className="ctx-title">Contest Arena</h1>
+            <p className="ctx-sub">Timed papers against the field. Your rank is your result.</p>
           </div>
-
-          <ContestFilters
-            value={filters} onChange={setFilters} open={sheet}
-            onClose={() => setSheet(false)} activeCount={activeCount}
-          />
-
-          {loading && <div className="ct-grid">{[0, 1, 2].map(i => <div className="mk-card-skel" key={i} />)}</div>}
-
-          {!loading && visible.length === 0 && (
-            <div className="mk-empty">
-              <div className="mk-empty-icon" aria-hidden="true">{tab === 'live' ? '⏳' : '🗓'}</div>
-              <p className="mk-empty-title">{filtered ? 'No contests found.' : empties[tab].title}</p>
-              <p className="mk-empty-body">{filtered ? 'Try a different search or filter.' : empties[tab].body}</p>
-              {filtered
-                ? <button className="lp-btn lp-btn-ghost lp-btn-sm" onClick={() => { setFilters(DEFAULT_FILTERS); setDay(null); setUrl({ q: '' }) }}>Clear filters</button>
-                : <button className="lp-btn lp-btn-ghost lp-btn-sm" onClick={() => navigate('/mocks')}>Explore Mock Tests →</button>}
-            </div>
-          )}
-
-          {!loading && visible.length > 0 && (
-            <div className="ct-grid">
-              {visible.map(c => (
-                <ContestCard
-                  key={c.id} c={c} onRegister={register} registering={busyId === c.id}
-                  showExam={exams.length > 1 && examFilter === 'ALL'}
-                />
+          {/* Only where there is a choice to make. */}
+          {exams.length > 1 && (
+            <div className="ctx-exam" role="group" aria-label="Examination">
+              <button
+                type="button"
+                className={`ctx-exam-btn ${examFilter === 'ALL' ? 'is-on' : ''}`}
+                aria-pressed={examFilter === 'ALL'}
+                onClick={() => setUrl({ exam: 'ALL' })}
+              >All</button>
+              {exams.map(e => (
+                <button
+                  key={e}
+                  type="button"
+                  className={`ctx-exam-btn ${examFilter === e ? 'is-on' : ''}`}
+                  aria-pressed={examFilter === e}
+                  onClick={() => setUrl({ exam: e })}
+                >{examLabel(e)}</button>
               ))}
             </div>
           )}
-        </section>
+        </header>
 
-        <ContestCalendar
-          contests={[...byPhase.upcoming, ...byPhase.live]}
-          selected={day}
-          onSelect={d => { setDay(d); if (d) setUrl({ tab: 'upcoming' }) }}
+        {notice && <p className="ctx-notice" role="status">{notice}</p>}
+
+        {loading
+          ? <div className="ctx-event ctx-event-skel"><div className="db-skel" style={{ height: 96, width: '100%' }} /></div>
+          : <NextContest contest={event} onJoin={join} joining={busyId === event?.id} />}
+
+        {/* Three figures, borderless, with the detail one link away on the
+            page that owns it. The rating chart was here and is on /profile;
+            "Best rank #1 / Best finish Top 100%" was one contest with one
+            participant, where rank over field size is 100% by construction. */}
+        {signedIn && (
+          <section className="ctx-stats" aria-label="Your contest record">
+            <div className="ctx-stat">
+              <span className="ctx-stat-label">Contest rating</span>
+              <b style={tier ? { color: tier.fg } : undefined}>
+                {stats.rating ?? '—'}
+                {tier && <span className="ctx-stat-tier">{tier.label}</span>}
+              </b>
+            </div>
+            <div className="ctx-stat">
+              <span className="ctx-stat-label">Peak rating</span>
+              <b>{stats.peak ?? '—'}</b>
+            </div>
+            <div className="ctx-stat">
+              <span className="ctx-stat-label">Rated contests</span>
+              <b>{stats.rated}</b>
+            </div>
+            <button type="button" className="ctx-help-btn" onClick={() => setHelp(true)}>
+              How rating works
+            </button>
+          </section>
+        )}
+
+        <ArenaTabs value={tab} counts={counts} onChange={t => setUrl({ tab: t })} signedIn={signedIn} />
+
+        <div className="ctx-bar">
+          <form className="ctx-search" onSubmit={e => { e.preventDefault(); setUrl({ q: draft.trim() }) }}>
+            <label className="dq-sr" htmlFor="ctx-q">Search contests</label>
+            <input
+              key={search}
+              id="ctx-q"
+              className="ctx-search-input"
+              type="search"
+              placeholder="Search contests…"
+              defaultValue={search}
+              onChange={e => setDraft(e.target.value)}
+              onBlur={() => setUrl({ q: draft.trim() })}
+            />
+          </form>
+          <button type="button" className="ctx-filter-btn" onClick={() => setSheet(true)}>
+            Filters{activeCount > 0 && <span className="ctx-filter-n">{activeCount}</span>}
+          </button>
+          <label className="ctx-sort">
+            <span className="dq-sr">Sort by</span>
+            <select
+              value={filters.sort}
+              onChange={e => setFilters({ ...filters, sort: e.target.value as Filters['sort'] })}
+            >
+              <option value="soon">{tab === 'past' ? 'Sort: Most recent' : 'Sort: Starting soon'}</option>
+              <option value="recent">Sort: Newest</option>
+              <option value="participants">Sort: Most participants</option>
+            </select>
+          </label>
+        </div>
+
+        <p className="ctx-count">
+          {visible.length} contest{visible.length === 1 ? '' : 's'}
+          {/* Said plainly when the archive is longer than the answer, rather
+              than letting a capped page pass itself off as the whole of it. */}
+          {truncated && (
+            <span className="ctx-count-note">
+              {' '}· most recent {counts.past} of {pastTotal} finished contests
+            </span>
+          )}
+        </p>
+
+        {loading ? (
+          <ul className="ctx-list">
+            {[0, 1, 2, 3].map(i => (
+              <li key={i} className="ctx-row"><div className="db-skel" style={{ height: 48, width: '100%' }} /></li>
+            ))}
+          </ul>
+        ) : failed ? (
+          <div className="ctx-empty" role="status">
+            <p className="ctx-empty-title">The contest list could not be loaded.</p>
+            <button type="button" className="ctx-go is-primary" onClick={() => void load()}>Try again</button>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="ctx-empty" role="status">
+            <p className="ctx-empty-title">{narrowed ? 'No contest matches this search.' : EMPTY[tab]}</p>
+            {narrowed
+              ? <button type="button" className="ctx-reset" onClick={clearAll}>Clear search and filters</button>
+              : counts.past > 0 && tab !== 'past' && (
+                <button type="button" className="ctx-reset" onClick={() => setUrl({ tab: 'past' })}>
+                  See {counts.past} past contest{counts.past === 1 ? '' : 's'} →
+                </button>
+              )}
+          </div>
+        ) : (
+          <ul className="ctx-list">
+            {visible.map(c => (
+              <ContestRow
+                key={c.id}
+                c={c}
+                onJoin={join}
+                joining={busyId === c.id}
+                showExam={exams.length > 1 && examFilter === 'ALL'}
+              />
+            ))}
+          </ul>
+        )}
+
+        <ContestFilters
+          value={filters} onChange={setFilters} open={sheet}
+          onClose={() => setSheet(false)} activeCount={activeCount}
         />
-
-        <MyContestPerformance history={history} currentRating={rating} signedIn={signedIn} />
-        <RatingExplanation />
-        <HowContestsWork />
-        <ContestsCTA signedIn={signedIn} />
+        {help && <RatingHelp onClose={() => setHelp(false)} />}
       </main>
 
-      <LandingFooter />
+      <MinimalFooter />
     </div>
   )
 }
