@@ -1,5 +1,4 @@
 import { TIERS, getTier } from '../../lib/tiers'
-import { useReveal } from '../landing/hooks'
 
 export interface Bucket { min: number; max: number; count: number }
 
@@ -15,25 +14,21 @@ export default function RatingDistribution({
 }: {
   buckets: Bucket[]; total: number; myRating: number | null
 }) {
-  const ref = useReveal<HTMLElement>()
   if (!buckets.length || total === 0) return null
 
   const peak = Math.max(...buckets.map(b => b.count), 1)
   const mine = myRating !== null ? getTier(myRating) : null
 
+  /* Secondary, inside a collapsed panel the summary already names — so no
+     heading of its own, and no "Where Do You Stand?" above the table that
+     answers exactly that. */
   return (
-    <section className="lb-section lp-reveal" ref={ref}>
-      <header className="mk-section-head">
-        <div>
-          <span className="lp-kicker">The field</span>
-          <h2 className="mk-h2">Where Do You Stand?</h2>
-          <p className="mk-section-sub">
-            Every rated aspirant, by tier. {mine && <>You are in <b style={{ color: mine.fg }}>{mine.label}</b>.</>}
-          </p>
-        </div>
-      </header>
-
-      <div className="card lb-dist">
+    <div className="lbx-dist">
+      <p className="lbx-dist-lead">
+        {total.toLocaleString('en-IN')} ranked {total === 1 ? 'aspirant' : 'aspirants'}, by tier.
+        {mine && <> You are in <b style={{ color: mine.fg }}>{mine.label}</b>.</>}
+      </p>
+      <div className="lb-dist">
         {/* Highest tier first, so the chart reads like a ladder. */}
         {[...buckets].reverse().map(b => {
           const tier = TIERS.find(t => t.min === b.min) ?? getTier(b.min)
@@ -57,6 +52,6 @@ export default function RatingDistribution({
           )
         })}
       </div>
-    </section>
+    </div>
   )
 }

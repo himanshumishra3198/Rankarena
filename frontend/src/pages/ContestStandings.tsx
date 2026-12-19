@@ -157,7 +157,7 @@ export default function ContestStandings() {
                 return (
                   <li key={e.userId} className={`ctx-srow ${e.isCurrentUser ? 'is-me' : ''}`}>
                     <span className="ctx-srank">{placing(e.rank, data.totalRanked)}</span>
-                    <Link className="ctx-sname" to={`/profile/${e.userId}`} style={{ color: tier.fg }}>
+                    <Link className="ctx-sname" to={`/profile/${e.userId}`} style={{ color: tier.dark }}>
                       {e.name}
                     </Link>
                     <span className="ctx-sscore">{e.score}</span>

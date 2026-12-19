@@ -9575,3 +9575,243 @@ button.dq-seg-hit:hover { transform: scaleY(1.5); }
   .ctx-sub { display: none; }
   .ctx-stat-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ── Leaderboard: a ladder ────────────────────────────────────────────────
+   What stood here was a marketing hero, a gradient personal card with five
+   metrics and a percentile bar, a three-card emoji podium repeating the top
+   of the table beneath it, a second set of period controls inside a filter
+   sheet, a neighbours strip, a rating chart that lives on /profile, a tier
+   histogram and a closing call to action — with a sticky bar over the
+   bottom of the rows.
+
+   The superseded `.lb-*` rules are left in place deliberately, as the
+   `.ct-*` ones were: this stylesheet has 758 selectors with duplicate
+   top-level definitions and removing a block here once took live media
+   queries with it. `.lb-dist` is still used by the collapsed panel. */
+.lbx-page {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 24px 24px 56px; max-width: 1080px;
+  --lbx-muted: #a5b1c4;
+}
+
+.lbx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.lbx-title { font-size: 28px; line-height: 1.2; margin: 0; font-weight: 700; color: var(--lp-heading); }
+.lbx-sub { margin: 6px 0 0; font-size: 14px; color: var(--lbx-muted); }
+.lbx-sep { margin: 0 8px; color: var(--lbx-muted); }
+.lbx-exam { display: inline-flex; gap: 2px; border: 1px solid var(--lp-border); border-radius: 9px; padding: 2px; }
+.lbx-exam-btn {
+  font: inherit; font-size: 13px; padding: 8px 15px; min-height: 36px;
+  background: none; border: 0; border-radius: 7px; color: var(--lbx-muted); cursor: pointer;
+}
+.lbx-exam-btn.is-on { background: var(--lp-surface); color: var(--lp-heading); font-weight: 600; }
+.lbx-exam-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+
+/* ── The personal strip ──────────────────────────────────────────────── */
+.lbx-strip {
+  display: flex; align-items: flex-end; gap: 40px; flex-wrap: wrap;
+  padding: 2px 2px 16px; border-bottom: 1px solid var(--lp-border);
+}
+.lbx-strip-unrated, .lbx-strip-guest { align-items: center; gap: 18px; padding-bottom: 18px; }
+.lbx-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lbx-stat-label { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--lbx-muted); }
+.lbx-stat b {
+  font-size: 23px; font-weight: 700; color: var(--lp-heading); line-height: 1.15;
+  font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+}
+.lbx-stat-tier { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.lbx-stat-sub { font-size: 12px; color: var(--lbx-muted); }
+.lbx-unrated-why { margin: 0; font-size: 13.5px; color: var(--lbx-muted); max-width: 52ch; line-height: 1.6; }
+.lbx-guest-line { margin: 0; font-size: 14px; color: var(--lp-text); }
+.lbx-strip-links { margin-left: auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+.lbx-link, .lbx-help-btn {
+  font: inherit; font-size: 13px; color: var(--lp-accent); text-decoration: none;
+  background: none; border: 0; padding: 0; cursor: pointer;
+  display: inline-flex; align-items: center; min-height: 36px;
+}
+.lbx-link:hover, .lbx-help-btn:hover { text-decoration: underline; }
+.lbx-link:focus-visible, .lbx-help-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+
+.lbx-go {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 42px; padding: 0 16px; border-radius: 9px;
+  font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  background: var(--lp-surface-2); border: 1px solid var(--lp-border-2); color: var(--lp-heading); cursor: pointer;
+}
+.lbx-go:hover { border-color: var(--lp-accent); }
+.lbx-go:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.lbx-go.is-primary { background: var(--dh-cta, #3f6ae0); border-color: transparent; color: #fff; }
+.lbx-go.is-primary:hover { background: var(--dh-cta-hover, #3558c4); border-color: transparent; }
+
+.lbx-notice {
+  margin: 0; padding: 10px 14px; border-radius: 9px; font-size: 13.5px;
+  background: rgba(91,140,255,.1); border: 1px solid rgba(91,140,255,.3); color: #cfe0ff;
+}
+
+/* ── Controls ────────────────────────────────────────────────────────── */
+.lbx-controls { display: flex; flex-direction: column; gap: 10px; }
+/* One period selector. There used to be two — a tab row and the same three
+   chips again inside the filter sheet — changing the same state. */
+.lbx-periods { display: flex; gap: 8px; flex-wrap: wrap; }
+.lbx-period {
+  font: inherit; font-size: 13.5px; padding: 0 15px; min-height: 40px;
+  background: none; border: 1px solid var(--lp-border); border-radius: 9px;
+  color: var(--lbx-muted); cursor: pointer;
+}
+.lbx-period:hover { color: var(--lp-heading); border-color: var(--lp-border-2); }
+.lbx-period.is-on { background: var(--lp-surface); border-color: var(--lp-accent); color: var(--lp-heading); font-weight: 600; }
+.lbx-period:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+
+.lbx-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lbx-search { flex: 1 1 240px; min-width: 0; }
+.lbx-search-input {
+  width: 100%; font: inherit; font-size: 14px; padding: 9px 13px; min-height: 42px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 9px; color: var(--lp-heading);
+}
+.lbx-search-input:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 1px; }
+.lbx-min select {
+  font: inherit; font-size: 13.5px; padding: 0 10px 0 14px; min-height: 42px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 9px;
+  color: var(--lp-heading); cursor: pointer;
+}
+.lbx-min select:hover { border-color: var(--lp-border-2); }
+.lbx-min select:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+
+.lbx-count {
+  margin: 0; font-size: 13px; color: var(--lp-text);
+  font-variant-numeric: tabular-nums; min-height: 20px;
+}
+.lbx-count-note { color: var(--lbx-muted); }
+
+/* ── The table ───────────────────────────────────────────────────────── */
+.lbx-table-wrap { overflow-x: auto; }
+.lbx-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-variant-numeric: tabular-nums; }
+.lbx-table thead th {
+  text-align: left; font-size: 11px; font-weight: 500;
+  letter-spacing: .07em; text-transform: uppercase; color: var(--lbx-muted);
+  padding: 0 14px 6px; white-space: nowrap;
+}
+.lbx-table th.lbx-c-num { text-align: right; }
+.lbx-table tbody tr { background: var(--lp-surface); }
+.lbx-table tbody td {
+  padding: 11px 14px; font-size: 14px; color: var(--lp-text);
+  border-top: 1px solid var(--lp-border); border-bottom: 1px solid var(--lp-border);
+}
+.lbx-table tbody td:first-child { border-left: 1px solid var(--lp-border); border-radius: 9px 0 0 9px; }
+.lbx-table tbody td:last-child { border-right: 1px solid var(--lp-border); border-radius: 0 9px 9px 0; }
+/* The reader's own row: a border rather than a fill, so a tier colour on
+   the name stays readable against it. */
+.lbx-table tbody tr.is-me td { border-color: var(--lp-accent); background: rgba(91,140,255,.07); }
+.lbx-table tbody tr.is-found td { background: rgba(91,140,255,.16); }
+.lbx-table tbody tr:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: -2px; }
+
+.lbx-c-rank { width: 4.5rem; color: var(--lp-heading); font-weight: 600; }
+.lbx-c-num { text-align: right; white-space: nowrap; }
+.lbx-c-name a { font-weight: 600; text-decoration: none; }
+.lbx-c-name a:hover { text-decoration: underline; }
+.lbx-c-name a:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 3px; }
+.lbx-tier { display: block; font-size: 11.5px; color: var(--lbx-muted); margin-top: 1px; }
+.lbx-rating { font-weight: 700; }
+.lbx-delta { color: var(--lbx-muted); }
+.lbx-delta.is-up { color: var(--lp-up); }
+.lbx-delta.is-down { color: #f87171; }
+
+/* ── Pager ───────────────────────────────────────────────────────────── */
+.lbx-pager { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.lbx-page-btn {
+  font: inherit; font-size: 13.5px; min-width: 40px; min-height: 40px; padding: 0 10px;
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 8px;
+  color: var(--lp-text); cursor: pointer;
+}
+.lbx-page-btn:hover:not(:disabled) { border-color: var(--lp-border-2); color: var(--lp-heading); }
+.lbx-page-btn.is-on { border-color: var(--lp-accent); color: var(--lp-heading); font-weight: 700; }
+.lbx-page-btn:disabled { opacity: .45; cursor: default; }
+.lbx-page-btn:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.lbx-page-gap { color: var(--lbx-muted); padding: 0 2px; }
+
+/* ── Empty states ────────────────────────────────────────────────────── */
+.lbx-empty {
+  background: var(--lp-surface); border: 1px solid var(--lp-border); border-radius: 12px;
+  padding: 26px 24px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+}
+.lbx-empty-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--lp-heading); }
+.lbx-empty-body { margin: 0; font-size: 13.5px; color: var(--lbx-muted); line-height: 1.6; max-width: 60ch; }
+.lbx-reset {
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--lp-accent);
+  background: none; border: 0; cursor: pointer; min-height: 36px; padding: 0;
+}
+.lbx-reset:hover { text-decoration: underline; }
+.lbx-reset:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+
+/* ── Collapsed secondary panel ───────────────────────────────────────── */
+.lbx-details { border-top: 1px solid var(--lp-border); padding-top: 14px; }
+.lbx-details > summary {
+  font-size: 13.5px; font-weight: 600; color: var(--lp-text); cursor: pointer;
+  list-style: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
+}
+.lbx-details > summary::-webkit-details-marker { display: none; }
+.lbx-details > summary::before { content: '▸'; color: var(--lbx-muted); font-size: 11px; }
+.lbx-details[open] > summary::before { content: '▾'; }
+.lbx-details > summary:hover { color: var(--lp-heading); }
+.lbx-details > summary:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 3px; border-radius: 4px; }
+.lbx-dist-lead { margin: 4px 0 12px; font-size: 13px; color: var(--lbx-muted); }
+.lbx-dist .lb-dist { background: none; border: 0; padding: 0; }
+
+@media (max-width: 760px) {
+  .lbx-page { padding: 14px 16px 44px; gap: 12px; }
+  .lbx-title { font-size: 22px; }
+  .lbx-head { gap: 10px; }
+  /* Three figures across one row, as on the arena. */
+  .lbx-strip {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px; align-items: start; padding-bottom: 12px;
+  }
+  .lbx-strip-unrated, .lbx-strip-guest { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .lbx-stat-label { font-size: 10px; letter-spacing: .03em; line-height: 1.3; }
+  .lbx-stat b { font-size: 17px; gap: 0 6px; }
+  .lbx-stat-tier { font-size: 11px; }
+  .lbx-strip-links { grid-column: 1 / -1; margin-left: 0; gap: 18px; }
+
+  .lbx-periods { gap: 6px; }
+  .lbx-period { font-size: 12.5px; padding: 0 12px; }
+  .lbx-search { flex: 1 1 100%; }
+  .lbx-min, .lbx-go { flex: 1 1 0; }
+  .lbx-min select { width: 100%; }
+
+  /* The table reflows rather than scrolling sideways: rank and identity on
+     one line, rating and its delta beneath. The two secondary columns are
+     dropped — they are on the profile the name links to. */
+  .lbx-table-wrap { overflow-x: visible; }
+  .lbx-table, .lbx-table tbody, .lbx-table tr, .lbx-table td { display: block; width: 100%; }
+  .lbx-table thead { display: none; }
+  .lbx-table tbody tr {
+    display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto;
+    align-items: center; gap: 2px 12px;
+    border: 1px solid var(--lp-border); border-radius: 10px; padding: 11px 14px; margin-bottom: 8px;
+  }
+  .lbx-table tbody td { border: 0; padding: 0; }
+  .lbx-table tbody td:first-child, .lbx-table tbody td:last-child { border: 0; border-radius: 0; }
+  .lbx-table tbody tr.is-me { border-color: var(--lp-accent); background: rgba(91,140,255,.07); }
+  .lbx-table tbody tr.is-me td, .lbx-table tbody tr.is-found td { background: none; }
+  .lbx-table tbody tr.is-found { background: rgba(91,140,255,.16); }
+  .lbx-c-rank { grid-row: 1 / span 2; font-size: 15px; }
+  .lbx-c-name { grid-column: 2; }
+  .lbx-rating { grid-column: 3; grid-row: 1; }
+  .lbx-delta { grid-column: 3; grid-row: 2; font-size: 12.5px; }
+  .lbx-c-hide { display: none; }
+}
+
+/* 44px wherever the pointer is a finger, keyed on the device first. */
+@media (pointer: coarse), (max-width: 900px) {
+  .lbx-exam-btn, .lbx-period, .lbx-search-input, .lbx-min select,
+  .lbx-go, .lbx-link, .lbx-help-btn, .lbx-reset, .lbx-page-btn,
+  .lbx-details > summary {
+    min-height: 44px;
+  }
+  /* The name is the row's tap target, so it fills a 44px line rather than
+     wrapping its text height. The cell's own padding comes back out, so a
+     touch row is taller than a mouse row by the tier line and nothing more. */
+  .lbx-c-name a { display: flex; align-items: center; min-height: 44px; }
+  .lbx-table tbody td { padding-top: 4px; padding-bottom: 4px; }
+}

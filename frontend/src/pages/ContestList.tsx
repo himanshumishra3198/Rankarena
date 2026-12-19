@@ -267,7 +267,7 @@ export default function ContestList() {
               <span className="ctx-stat-label">
                 {stats.exam ? `${examLabel(stats.exam as Exam)} rating` : 'Contest rating'}
               </span>
-              <b style={tier ? { color: tier.fg } : undefined}>
+              <b style={tier ? { color: tier.dark } : undefined}>
                 {stats.rating ?? '—'}
                 {tier && <span className="ctx-stat-tier">{tier.label}</span>}
               </b>

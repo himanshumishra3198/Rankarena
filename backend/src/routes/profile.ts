@@ -4,6 +4,7 @@ import { authenticate, AuthRequest } from "../middleware/auth";
 import { verifyUnsubscribeToken } from "../lib/unsubscribe";
 import { z } from "zod";
 import { settleEndedContests } from "../lib/settleContest";
+import { placingFor } from "../lib/ladder";
 import { judge } from "../lib/answers";
 import type { Exam, QuestionType, Subject } from "../generated/prisma/enums";
 
@@ -319,18 +320,25 @@ async function buildProfileData(userId: string) {
    * anything: a CAT result and an SSC result are not the same achievement
    * and were not earned against the same field.
    */
+  /* Ranked against the people on the ladder, which is not everybody holding
+     a `user_ratings` row: the per-exam migration backfilled one for every
+     account, so counting those ranked this candidate among 34 people of whom
+     28 had never sat a contest. `placingFor` is the one definition, shared
+     with the leaderboard — so a rank here and a rank there are the same
+     number, and `rated: false` is reported rather than a position in a field
+     nobody earned a place in. */
   const examRatings = user.role === "STUDENT"
-    ? await Promise.all(examRatingRows.map(async (r) => ({
-        exam: r.exam,
-        rating: r.rating,
-        rank: (await prisma.userRating.count({
-          where: { exam: r.exam, rating: { gt: r.rating }, user: { role: "STUDENT" } },
-        })) + 1,
-        total: await prisma.userRating.count({
-          where: { exam: r.exam, user: { role: "STUDENT" } },
-        }),
-        contests: await prisma.ratingHistory.count({ where: { userId, exam: r.exam } }),
-      })))
+    ? await Promise.all(examRatingRows.map(async (r) => {
+        const p = await placingFor(userId, r.exam);
+        return {
+          exam: r.exam,
+          rating: r.rating,
+          rated: p.rated,
+          rank: p.rank,
+          total: p.total,
+          contests: p.contests,
+        };
+      }))
     : [];
 
   // The headline placing stays whole-platform, on the display rating, so the

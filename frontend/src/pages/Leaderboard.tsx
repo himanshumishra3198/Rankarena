@@ -3,77 +3,78 @@ import { Link, useSearchParams } from 'react-router-dom'
 import api from '../lib/api'
 import { usePageMeta } from '../lib/seo'
 import LandingNav from '../components/landing/LandingNav'
-import LandingFooter from '../components/landing/LandingFooter'
-import LeaderboardRow from '../components/leaderboard/LeaderboardRow'
-import TopThreePodium from '../components/leaderboard/TopThreePodium'
-import MyRankingCard from '../components/leaderboard/MyRankingCard'
-import RankNeighbors from '../components/leaderboard/RankNeighbors'
+import MinimalFooter from '../components/MinimalFooter'
+import LadderTable from '../components/leaderboard/LadderTable'
+import RankStrip from '../components/leaderboard/RankStrip'
+import RatingHelp from '../components/contests/RatingHelp'
 import RatingDistribution, { type Bucket } from '../components/leaderboard/RatingDistribution'
-import StickyMyRank from '../components/leaderboard/StickyMyRank'
-import LeaderboardFilters, { PERIODS } from '../components/leaderboard/LeaderboardFilters'
-import { RatingChart } from '../components/RatingChart'
 import { TIERS } from '../lib/tiers'
-import { useReveal } from '../components/landing/hooks'
-import type { LeaderEntry, LeaderPage, Period } from '../components/leaderboard/types'
-import type { ProfileData } from '../components/dashboard/types'
-import { EXAM_KEYS, type Exam } from '../lib/types'
 import { examLabel } from '../components/ExamBadge'
+import {
+  PERIODS, isPeriod, pageWindow, planJump, tableState,
+  type LeaderPage, type Period, type Placing,
+} from '../lib/leaderboard'
+import { EXAM_KEYS, type Exam } from '../lib/types'
 
 const PAGE = 25
 const BANDS = TIERS.map(t => `${t.min}:${t.max}`).join(',')
-
-/** Page numbers around the current one, gaps marked by null. */
-function pageWindow(page: number, count: number): (number | null)[] {
-  if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1)
-  const want = new Set([1, count, page, page - 1, page + 1])
-  const sorted = [...want].filter(p => p >= 1 && p <= count).sort((a, b) => a - b)
-  const out: (number | null)[] = []
-  sorted.forEach((p, i) => { if (i > 0 && p - sorted[i - 1] > 1) out.push(null); out.push(p) })
-  return out
-}
+const RATING_BANDS = [0, 1200, 1400, 1600, 1900]
 
 /**
- * The ranking.
+ * The ladder.
  *
- * Paginated server-side: the table asks for one page at a time and the rank
- * on each row is a window function over the whole field, so searching for
- * one person still reports where they sit globally rather than first of one.
+ * Everything on this page now describes one population: the candidates who
+ * have actually been rated on the selected examination, inside the selected
+ * window. That was the whole of the audit.
  *
- * Open to guests, who get the board and a prompt instead of a rank card.
- * Nothing here is live — the platform has no WebSocket layer and the brief
- * said not to introduce one for this, so the board is a fetch per page.
+ * Three numbers used to answer three different questions side by side — the
+ * table ranked the exam ladder (34), the personal card read a whole-platform
+ * placing over `users.rating` ("#38 of 38"), and the histogram counted a
+ * third set. The ladder itself was wrong too: `user_ratings` was backfilled
+ * from every account when per-exam ratings landed, so 28 of those 34 SSC
+ * rows were seeded 1500s belonging to people who had never sat a contest.
+ *
+ * And three of the four secondary fetches — podium, histogram, neighbours —
+ * omitted `exam` entirely, which is why selecting CAT left an SSC podium and
+ * an SSC distribution above an empty CAT board.
+ *
+ * Every request from this page now carries exam and period, every response
+ * is checked against the selection that is current when it lands, and the
+ * personal strip reads the same endpoint the table is ranked by.
  */
 export default function Leaderboard() {
-  usePageMeta(
-    'Leaderboard — RankArenas',
-    'Live SSC CGL and CAT rankings — a separate ladder per exam, with ratings, tiers and contest performance.',
-  )
   const signedIn = Boolean(localStorage.getItem('token'))
   const [params, setParams] = useSearchParams()
   const tableRef = useRef<HTMLDivElement | null>(null)
-  const topRef = useReveal<HTMLElement>()
 
-  const [data, setData] = useState<LeaderPage | null>(null)
-  const [top3, setTop3] = useState<LeaderEntry[]>([])
-  const [profile, setProfile] = useState<ProfileData | null>(null)
-  const [neighbours, setNeighbours] = useState<LeaderEntry[]>([])
-  const [dist, setDist] = useState<{ total: number; buckets: Bucket[] } | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [nbLoading, setNbLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [sheet, setSheet] = useState(false)
-
-  const rawPeriod = (params.get('period') ?? 'all') as Period
-  const period: Period = PERIODS.some(p => p.k === rawPeriod) ? rawPeriod : 'all'
+  const rawPeriod = params.get('period') ?? 'all'
+  const period: Period = isPeriod(rawPeriod) ? rawPeriod : 'all'
   const minRating = Number(params.get('min')) || 0
-  // Which ladder. In the URL so a board is a link, and defaulting to SSC so
-  // an existing bookmark still opens the board it always did.
   const rawExam = (params.get('exam') ?? 'SSC_CGL') as Exam
   const exam: Exam = EXAM_KEYS.includes(rawExam) ? rawExam : 'SSC_CGL'
   const search = params.get('q') ?? ''
   const page = Math.max(Number(params.get('page')) || 1, 1)
+
+  usePageMeta(
+    `${examLabel(exam)} Leaderboard — RankArenas`,
+    'Rated SSC CGL and CAT rankings — one ladder per examination, with ratings, tiers and contest performance.',
+  )
+
+  /* The ladder, its placing and the histogram are each stored with the scope
+     they were fetched for. Loading is then derived — `payload.key !== key` —
+     rather than set at the top of an effect, which is both a cascading render
+     the compiler rejects and the thing that let a stale response paint: a
+     response for the previous exam simply never matches the current key. */
+  const [payload, setPayload] = useState<{ key: string; data: LeaderPage | null; failed: boolean } | null>(null)
+  const [mine, setMine] = useState<{ key: string; placing: Placing | null } | null>(null)
+  const [distState, setDistState] = useState<{ key: string; dist: { total: number; buckets: Bucket[] } | null } | null>(null)
+  const [meId, setMeId] = useState<string | null>(null)
+  const [help, setHelp] = useState(false)
+  const [showDist, setShowDist] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [highlightId, setHighlightId] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const [draft, setDraft] = useState(search)
-  useEffect(() => setDraft(search), [search])
 
   function setUrl(next: Record<string, string>) {
     const merged: Record<string, string> = {
@@ -88,10 +89,22 @@ export default function Leaderboard() {
     setParams(p, { replace: true })
   }
 
-  // Typing shouldn't cost a request per keystroke.
+  /**
+   * Typing should not cost a request per keystroke.
+   *
+   * The committed value is re-read when the timer fires rather than captured
+   * when it is scheduled. Find my rank clears the search and jumps in one
+   * action; comparing against the `search` of the render that scheduled the
+   * timer saw the old term, so 350ms later it committed an empty search —
+   * and `setUrl` defaults the page back to 1, landing the reader on page 1
+   * of the board they had just been sent to page 2 of.
+   */
   useEffect(() => {
-    if (draft.trim() === search) return
-    const t = setTimeout(() => setUrl({ q: draft.trim() }), 350)
+    const t = setTimeout(() => {
+      const committed = new URLSearchParams(window.location.search).get('q') ?? ''
+      if (draft.trim() === committed) return
+      setUrl({ q: draft.trim() })
+    }, 350)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft])
@@ -103,227 +116,297 @@ export default function Leaderboard() {
     return p.toString()
   }, [page, period, minRating, search, exam])
 
+  const boardKey = `${query}|${reloadKey}`
+  const scopeKey = `${exam}|${period}|${reloadKey}`
+  const loading = payload?.key !== boardKey
+  const data = payload?.key === boardKey ? payload.data : null
+  const failed = payload?.key === boardKey ? payload.failed : false
+  const placing = mine?.key === scopeKey ? mine.placing : null
+  const dist = distState?.key === scopeKey ? distState.dist : null
+
+  /**
+   * The ladder itself.
+   *
+   * The response is dropped unless the exam and period it was asked for are
+   * still the ones selected. Switching SSC → CAT → SSC quickly used to land
+   * whichever request finished last, which is how an SSC board appeared
+   * under a CAT heading.
+   */
   useEffect(() => {
     let cancelled = false
-    setLoading(true); setFailed(false)
+    const want = `${exam}|${period}`
     api.get(`/ratings/leaderboard?${query}`)
-      .then(r => { if (!cancelled) setData(r.data) })
-      .catch(() => { if (!cancelled) setFailed(true) })
-      .finally(() => { if (!cancelled) setLoading(false) })
+      .then(r => {
+        if (cancelled) return
+        // The server echoes what it ranked. A response whose scope is no
+        // longer the selected one is dropped rather than painted.
+        const got = `${r.data?.exam ?? exam}|${r.data?.period ?? period}`
+        setPayload({ key: boardKey, data: got === want ? r.data : null, failed: false })
+      })
+      .catch(() => { if (!cancelled) setPayload({ key: boardKey, data: null, failed: true }) })
     return () => { cancelled = true }
-  }, [query])
+  }, [query, exam, period, boardKey])
 
-  // The podium is the top of the unfiltered board, so it does not change
-  // when somebody searches — it is the state of the arena, not of the query.
+  // The reader's own placing, on this ladder and in this window, resolved by
+  // id on the server — the same computation the table is ranked by.
   useEffect(() => {
+    if (!signedIn) return
     let cancelled = false
-    Promise.allSettled([
-      api.get(`/ratings/leaderboard?limit=3&period=${period}`),
-      api.get(`/ratings/distribution?bands=${encodeURIComponent(BANDS)}`),
-      signedIn ? api.get('/profile') : Promise.resolve(null),
-    ]).then(([t, d, p]) => {
-      if (cancelled) return
-      if (t.status === 'fulfilled') setTop3(t.value.data?.entries ?? [])
-      if (d.status === 'fulfilled') setDist(d.value.data)
-      if (p.status === 'fulfilled' && p.value) setProfile(p.value.data)
-    })
+    const want = `${exam}|${period}`
+    api.get(`/ratings/leaderboard/me?exam=${exam}&period=${period}&limit=${PAGE}`)
+      .then(r => {
+        if (cancelled) return
+        const ok = `${r.data?.exam}|${r.data?.period}` === want
+        setMine({ key: scopeKey, placing: ok ? r.data : null })
+      })
+      .catch(() => { if (!cancelled) setMine({ key: scopeKey, placing: null }) })
     return () => { cancelled = true }
-  }, [period, signedIn])
+  }, [signedIn, exam, period, scopeKey])
 
-  // A window centred on the reader, fetched by rank rather than by page.
-  const myRank = profile?.stats.globalRank ?? null
+  // Identity for the "this row is you" highlight, by id and never by name.
   useEffect(() => {
-    if (!myRank) return
+    if (!signedIn) return
     let cancelled = false
-    setNbLoading(true)
-    const offset = Math.max(myRank - 4, 0)
-    api.get(`/ratings/leaderboard?offset=${offset}&limit=7&period=all`)
-      .then(r => { if (!cancelled) setNeighbours(r.data?.entries ?? []) })
-      .catch(() => { if (!cancelled) setNeighbours([]) })
-      .finally(() => { if (!cancelled) setNbLoading(false) })
+    api.get('/profile')
+      .then(r => { if (!cancelled) setMeId(r.data?.user?.id ?? null) })
+      .catch(() => { if (!cancelled) setMeId(null) })
     return () => { cancelled = true }
-  }, [myRank])
+  }, [signedIn])
 
-  const meId = profile?.user.id ?? null
-  const gapToNext = useMemo(() => {
-    if (!meId) return null
-    const i = neighbours.findIndex(n => n.id === meId)
-    return i > 0 ? neighbours[i - 1].rating - neighbours[i].rating : null
-  }, [neighbours, meId])
+  // Only fetched when opened, and scoped like everything else.
+  useEffect(() => {
+    if (!showDist) return
+    let cancelled = false
+    api.get(`/ratings/distribution?bands=${encodeURIComponent(BANDS)}&exam=${exam}&period=${period}`)
+      .then(r => { if (!cancelled) setDistState({ key: scopeKey, dist: r.data }) })
+      .catch(() => { if (!cancelled) setDistState({ key: scopeKey, dist: null }) })
+    return () => { cancelled = true }
+  }, [showDist, exam, period, scopeKey])
 
-  const jumpToMe = useCallback(() => {
-    if (!myRank) return
-    setUrl({ q: '', page: String(Math.ceil(myRank / PAGE)) })
-    setTimeout(() => tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  /** Jump to the reader's own row, by id, clearing only what hides it. */
+  const findMe = useCallback(() => {
+    const plan = planJump(placing, period, { search, minRating })
+    setNotice(plan.notice)
+    if (plan.page === null) return
+    const next: Record<string, string> = { page: String(plan.page) }
+    if (plan.clears.includes('search')) { next.q = ''; setDraft('') }
+    if (plan.clears.includes('minRating')) next.min = '0'
+    setUrl(next)
+    setHighlightId(meId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myRank, period, minRating])
+  }, [placing, period, search, minRating, meId])
 
-  const activeCount = [period !== 'all', minRating > 0].filter(Boolean).length
+  // Bring the found row into view once the page it is on has rendered.
+  useEffect(() => {
+    if (!highlightId) return
+    const el = document.getElementById(`lbx-row-${highlightId}`)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    ;(el as HTMLElement).focus?.()
+    const t = setTimeout(() => setHighlightId(null), 2600)
+    return () => clearTimeout(t)
+  }, [highlightId, data])
+
+  const filtered = Boolean(search) || minRating > 0
+  const state = tableState({ loading, failed, data, period, filtered })
   const firstRow = data ? data.offset + 1 : 0
   const lastRow = data ? Math.min(data.offset + data.pageSize, data.total) : 0
+  const periodLabel = PERIODS.find(p => p.k === period)?.label ?? 'Overall'
+
+  function clearFilters() {
+    setDraft('')
+    setUrl({ q: '', min: '0' })
+  }
 
   return (
-    <div className="lp lb-page">
+    <div className="lp db-page">
       <LandingNav active="Leaderboard" />
 
-      <main className="lp-shell">
-        <header className="lb-hero lp-reveal" ref={topRef}>
-          <span className="mk-badge">LIVE RANKINGS</span>
-          <h1 className="mk-title">The Arena <span className="lp-grad">Leaderboard</span></h1>
-          <p className="mk-sub">
-            See where you stand among {examLabel(exam)} aspirants and compete your way to the top.
-          </p>
-          {/* One board per exam, because the two are not comparable: a CAT
-              rating and an SSC rating were earned against different fields
-              sitting different papers. */}
-          <div className="exam-switch" role="group" aria-label="Examination" style={{ marginTop: 14 }}>
+      <main className="lp-shell lbx-page">
+        <header className="lbx-head">
+          <div>
+            <h1 className="lbx-title">Leaderboard</h1>
+            <p className="lbx-sub">
+              {examLabel(exam)}
+              <span className="lbx-sep" aria-hidden="true">·</span>
+              {data
+                ? <>{data.rankedTotal.toLocaleString('en-IN')} ranked {data.rankedTotal === 1 ? 'aspirant' : 'aspirants'}</>
+                : '…'}
+              {period !== 'all' && <> in {periodLabel.toLowerCase()}</>}
+            </p>
+          </div>
+          <div className="lbx-exam" role="group" aria-label="Examination">
             {EXAM_KEYS.map(e => (
               <button
                 key={e}
-                className={`exam-switch-btn exam-${e.toLowerCase()} ${exam === e ? 'is-active' : ''}`}
+                type="button"
+                className={`lbx-exam-btn ${exam === e ? 'is-on' : ''}`}
+                aria-pressed={exam === e}
                 onClick={() => setUrl({ exam: e, page: '1' })}
               >
                 {examLabel(e)}
               </button>
             ))}
           </div>
-          {data && (
-            <p className="lb-hero-count">
-              <b>{data.rankedTotal.toLocaleString('en-IN')}</b> rated {data.rankedTotal === 1 ? 'aspirant' : 'aspirants'} on {examLabel(exam)}
-            </p>
-          )}
         </header>
 
-        <MyRankingCard profile={profile} signedIn={signedIn} />
+        <RankStrip placing={placing} exam={exam} signedIn={signedIn} onHelp={() => setHelp(true)} />
 
-        <TopThreePodium top={top3} meId={meId} />
+        {notice && <p className="lbx-notice" role="status">{notice}</p>}
 
-        <section className="lb-section" ref={tableRef}>
-          <div className="lb-tabs">
+        <div className="lbx-controls" ref={tableRef}>
+          <div className="lbx-periods" role="group" aria-label="Ranking period">
             {PERIODS.map(p => (
               <button
                 key={p.k}
-                className={`ct-tab ${period === p.k ? 'is-active' : ''}`}
-                onClick={() => setUrl({ period: p.k })}
+                type="button"
+                className={`lbx-period ${period === p.k ? 'is-on' : ''}`}
+                aria-pressed={period === p.k}
+                onClick={() => { setNotice(null); setUrl({ period: p.k }) }}
               >
                 {p.label}
               </button>
             ))}
-            <Link to="/contests?tab=past" className="ct-tab lb-tab-link">Contest rankings →</Link>
           </div>
 
-          <div className="mk-toolbar">
-            <div className="mk-search">
-              <span className="mk-search-icon" aria-hidden="true">⌕</span>
+          <div className="lbx-bar">
+            <form className="lbx-search" onSubmit={e => { e.preventDefault(); setUrl({ q: draft.trim() }) }}>
+              <label className="dq-sr" htmlFor="lbx-q">Search aspirants</label>
               <input
-                className="mk-search-input" type="search" placeholder="Search aspirants…"
-                aria-label="Search aspirants" value={draft} onChange={e => setDraft(e.target.value)}
+                id="lbx-q"
+                className="lbx-search-input"
+                type="search"
+                placeholder="Search aspirants…"
+                value={draft}
+                onChange={e => setDraft(e.target.value)}
               />
-            </div>
-            <button className="mk-filter-btn" onClick={() => setSheet(true)}>
-              Filters{activeCount > 0 && <span className="mk-filter-n">{activeCount}</span>}
+            </form>
+            <label className="lbx-min">
+              <span className="dq-sr">Minimum rating</span>
+              <select value={minRating} onChange={e => setUrl({ min: e.target.value })}>
+                {RATING_BANDS.map(b => (
+                  <option key={b} value={b}>{b === 0 ? 'Min. rating: All' : `Min. rating: ${b}+`}</option>
+                ))}
+              </select>
+            </label>
+            {signedIn && (
+              <button type="button" className="lbx-go" onClick={findMe}>Find my rank</button>
+            )}
+            <Link className="lbx-link" to="/contests?tab=past">Contest standings →</Link>
+          </div>
+        </div>
+
+        {/* A live count of what the filters matched, kept separate from the
+            population: narrowing the view never renumbers the ladder. */}
+        <p className="lbx-count" role="status" aria-live="polite">
+          {state === 'rows' && data
+            ? <>Showing {firstRow}–{lastRow} of {data.total.toLocaleString('en-IN')}
+                {filtered && <span className="lbx-count-note"> matching · {data.rankedTotal.toLocaleString('en-IN')} on the ladder</span>}</>
+            : state === 'loading' ? 'Loading rankings…' : ''}
+        </p>
+
+        {state === 'loading' && (
+          <div className="lbx-table-wrap" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5].map(i => (
+              <div key={i} className="db-skel" style={{ height: 44, width: '100%', marginBottom: 6 }} />
+            ))}
+          </div>
+        )}
+
+        {state === 'error' && (
+          <div className="lbx-empty" role="status">
+            <p className="lbx-empty-title">The rankings could not be loaded.</p>
+            <button type="button" className="lbx-go is-primary" onClick={() => setReloadKey(k => k + 1)}>
+              Try again
             </button>
           </div>
-
-          <LeaderboardFilters
-            period={period} minRating={minRating}
-            onPeriod={p => setUrl({ period: p })} onMin={n => setUrl({ min: String(n) })}
-            open={sheet} onClose={() => setSheet(false)} activeCount={activeCount}
-          />
-
-          {data && !loading && data.total > 0 && (
-            <p className="mk-count">
-              Showing <b>{firstRow}–{lastRow}</b> of <b>{data.total.toLocaleString('en-IN')}</b>
-              {search && <> matching “{search}”</>}
-            </p>
-          )}
-
-          <div className="card lb-table">
-            <div className="lb-row lb-head">
-              <span>Rank</span><span>Aspirant</span><span>Rating</span>
-              <span title="Change in rating, not in position">Change</span><span>Contests</span><span>Best</span>
-            </div>
-
-            {loading && [...Array(8)].map((_, i) => (
-              <div className="lb-row" key={i}><span className="lp-skel" style={{ width: '100%' }} /></div>
-            ))}
-
-            {!loading && failed && (
-              <div className="lb-state">
-                <p>Unable to load the leaderboard.</p>
-                <button className="lp-btn lp-btn-ghost lp-btn-sm" onClick={() => setUrl({})}>Retry</button>
-              </div>
-            )}
-
-            {!loading && !failed && data?.total === 0 && (
-              <div className="lb-state">
-                <p className="mk-empty-title">{search ? 'No aspirants found.' : 'No rankings yet.'}</p>
-                <p>{search ? 'Try another username.' : 'Be the first to enter the arena.'}</p>
-                {search && <button className="lp-btn lp-btn-ghost lp-btn-sm" onClick={() => { setDraft(''); setUrl({ q: '' }) }}>Clear search</button>}
-              </div>
-            )}
-
-            {!loading && !failed && data?.entries.map(e => (
-              <LeaderboardRow key={e.id} e={e} isMe={e.id === meId} />
-            ))}
-          </div>
-
-          {data && data.pageCount > 1 && (
-            <nav className="ps-pager" aria-label="Leaderboard pages">
-              <button className="ps-pager-btn" disabled={page <= 1} onClick={() => setUrl({ page: String(page - 1) })}>←</button>
-              {pageWindow(page, data.pageCount).map((p, i) =>
-                p === null
-                  ? <span key={`g${i}`} className="ps-pager-gap">…</span>
-                  : <button key={p} className={`ps-pager-btn ${p === page ? 'active' : ''}`} onClick={() => setUrl({ page: String(p) })}>{p}</button>,
-              )}
-              <button className="ps-pager-btn" disabled={page >= data.pageCount} onClick={() => setUrl({ page: String(page + 1) })}>→</button>
-            </nav>
-          )}
-        </section>
-
-        {meId && <RankNeighbors rows={neighbours} meId={meId} loading={nbLoading} />}
-
-        {dist && (
-          <RatingDistribution
-            buckets={dist.buckets} total={dist.total}
-            myRating={profile?.user.rating ?? null}
-          />
         )}
 
-        {profile && profile.ratingHistory.length > 0 && (
-          <section className="lb-section">
-            <header className="mk-section-head">
-              <div>
-                <span className="lp-kicker">Your climb</span>
-                <h2 className="mk-h2">Rating History</h2>
-              </div>
-            </header>
-            <div className="card"><RatingChart history={profile.ratingHistory} /></div>
-          </section>
+        {state === 'ladder-empty' && (
+          <div className="lbx-empty" role="status">
+            <p className="lbx-empty-title">No {examLabel(exam)} rankings yet</p>
+            <p className="lbx-empty-body">
+              The ladder opens when the first {examLabel(exam)} contest settles. A rating is
+              earned in a rated contest, so nobody is listed before then.
+            </p>
+            <Link className="lbx-go is-primary" to={`/contests?exam=${exam}`}>
+              Browse {examLabel(exam)} contests <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         )}
 
-        <section className="lb-section">
-          <div className="lp-final">
-            <h2 className="lp-h2">Ready to Climb?</h2>
-            <p className="lp-final-sub">
-              Your current rank is just a starting point. Enter the next contest and challenge yourself.
+        {state === 'period-empty' && (
+          <div className="lbx-empty" role="status">
+            <p className="lbx-empty-title">No {examLabel(exam)} contest was rated {periodLabel.toLowerCase()}</p>
+            <p className="lbx-empty-body">
+              {/* Said plainly rather than "be the first", which is what the
+                  old page offered above an all-time board that was full. */}
+              The all-time ladder still stands — this window simply had no rated contest in it.
             </p>
-            <div className="lp-final-cta">
-              <Link to="/contests" className="lp-btn lp-btn-primary lp-btn-lg">Join Next Contest <span aria-hidden="true">→</span></Link>
-              <Link to="/mocks" className="lp-btn lp-btn-ghost lp-btn-lg">Practise Now</Link>
-            </div>
+            <button type="button" className="lbx-go is-primary" onClick={() => setUrl({ period: 'all' })}>
+              See the overall ladder <span aria-hidden="true">→</span>
+            </button>
           </div>
-        </section>
+        )}
+
+        {state === 'no-matches' && data && (
+          <div className="lbx-empty" role="status">
+            <p className="lbx-empty-title">No aspirant matches these filters</p>
+            <p className="lbx-empty-body">
+              {data.rankedTotal.toLocaleString('en-IN')} {data.rankedTotal === 1 ? 'aspirant is' : 'aspirants are'} on
+              this ladder; none of them match{search && <> “{search}”</>}
+              {minRating > 0 && <> at {minRating}+</>}.
+            </p>
+            <button type="button" className="lbx-reset" onClick={clearFilters}>Clear filters</button>
+          </div>
+        )}
+
+        {state === 'rows' && data && (
+          <>
+            <LadderTable entries={data.entries} period={period} meId={meId} highlightId={highlightId} />
+
+            {data.pageCount > 1 && (
+              <nav className="lbx-pager" aria-label="Leaderboard pages">
+                <button
+                  type="button" className="lbx-page-btn" disabled={page <= 1}
+                  onClick={() => setUrl({ page: String(page - 1) })}
+                >← <span className="dq-sr">Previous page</span></button>
+                {pageWindow(page, data.pageCount).map((p, i) =>
+                  p === null
+                    ? <span key={`g${i}`} className="lbx-page-gap" aria-hidden="true">…</span>
+                    : (
+                      <button
+                        key={p} type="button"
+                        className={`lbx-page-btn ${p === page ? 'is-on' : ''}`}
+                        aria-current={p === page ? 'page' : undefined}
+                        onClick={() => setUrl({ page: String(p) })}
+                      >{p}</button>
+                    ),
+                )}
+                <button
+                  type="button" className="lbx-page-btn" disabled={page >= data.pageCount}
+                  onClick={() => setUrl({ page: String(page + 1) })}
+                >→ <span className="dq-sr">Next page</span></button>
+              </nav>
+            )}
+          </>
+        )}
+
+        {/* Secondary, and collapsed. It describes the same population the
+            table ranks — it used to count every `user_ratings` row, which
+            drew a 28-high spike at 1500 made of accounts not on the board. */}
+        {data && data.rankedTotal > 0 && (
+          <details className="lbx-details" open={showDist} onToggle={e => setShowDist((e.target as HTMLDetailsElement).open)}>
+            <summary>Rating distribution · {examLabel(exam)}</summary>
+            {showDist && (dist
+              ? <RatingDistribution buckets={dist.buckets} total={dist.total} myRating={placing?.rated ? placing.rating : null} />
+              : <div className="db-skel" style={{ height: 120, width: '100%' }} />)}
+          </details>
+        )}
       </main>
 
-      {signedIn && profile && profile.ratingHistory.length > 0 && (
-        <StickyMyRank
-          rank={myRank} name={profile.user.name} rating={profile.user.rating}
-          gapToNext={gapToNext} onJump={jumpToMe}
-        />
-      )}
-
-      <LandingFooter />
+      {help && <RatingHelp onClose={() => setHelp(false)} />}
+      <MinimalFooter />
     </div>
   )
 }

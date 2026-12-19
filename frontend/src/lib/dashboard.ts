@@ -323,7 +323,7 @@ export interface Standing {
 export function selectStanding(
   p: {
     user: { rating: number; preferredExam?: string | null }
-    examRatings: { exam: string; rating: number; rank: number; total: number; contests: number }[]
+    examRatings: { exam: string; rating: number; rated?: boolean; rank: number | null; total: number; contests: number }[]
     stats: { globalRank: number | null; totalRanked: number; totalContests: number }
   },
   exam: string | undefined,

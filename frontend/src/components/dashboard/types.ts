@@ -11,7 +11,8 @@ export interface ProfileData {
    * with like — `stats.globalRank` counts every student on the platform
    * whatever they are sitting.
    */
-  examRatings: { exam: string; rating: number; rank: number; total: number; contests: number }[]
+  /** `rank` is null for a ladder this candidate has never been rated on. */
+  examRatings: { exam: string; rating: number; rated?: boolean; rank: number | null; total: number; contests: number }[]
   ratingHistory: RatingPoint[]
   heatmap: Record<string, number>
   stats: {
